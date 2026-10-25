@@ -87,6 +87,7 @@
 
     <footer class="min-w-0 border-t border-gray-200 px-4 py-5 text-center text-sm text-gray-500 [overflow-wrap:anywhere] sm:px-6 dark:border-dark-800 dark:text-dark-400">
       &copy; {{ currentYear }} {{ siteName }}
+      <router-link to="/announcements" class="ml-3 hover:text-primary-600">{{ t('announcements.title') }}</router-link>
     </footer>
   </div>
 
@@ -469,7 +470,8 @@
         <p class="text-sm text-gray-500 dark:text-dark-400">
           &copy; {{ currentYear }} {{ siteName }}. {{ t('home.footer.allRightsReserved') }}
         </p>
-        <div class="flex items-center gap-4">
+        <div class="flex flex-wrap items-center justify-center gap-4">
+          <router-link to="/announcements" class="text-sm text-gray-500 hover:text-gray-700 dark:text-dark-400 dark:hover:text-white">{{ t('announcements.title') }}</router-link>
           <a
             v-if="docUrl"
             :href="docUrl"

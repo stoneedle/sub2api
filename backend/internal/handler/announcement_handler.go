@@ -24,6 +24,21 @@ func NewAnnouncementHandler(announcementService *service.AnnouncementService) *A
 	}
 }
 
+// ListPublic exposes only explicitly public, currently active announcements.
+// GET /api/v1/announcements/public
+func (h *AnnouncementHandler) ListPublic(c *gin.Context) {
+	items, err := h.announcementService.ListPublic(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	out := make([]dto.PublicAnnouncement, 0, len(items))
+	for _, item := range items {
+		out = append(out, dto.PublicAnnouncement{ID: item.ID, Title: item.Title, Content: item.Content, CreatedAt: item.CreatedAt})
+	}
+	response.Success(c, out)
+}
+
 // List handles listing announcements visible to current user
 // GET /api/v1/announcements
 func (h *AnnouncementHandler) List(c *gin.Context) {

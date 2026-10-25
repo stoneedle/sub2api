@@ -15,11 +15,11 @@ import (
 
 func dataActionAccess(action string) (targetAccess, error) {
 	switch action {
-	case "user-map", "routing-map", "access-map", "page-map", "plan-users", "plan-routing", "plan-access", "plan-pages", "plan-media", "plan-obligations", "gift-map", "plan-gifts", "plan-branding", "plan-smtp", "plan-auth":
+	case "user-map", "routing-map", "access-map", "page-map", "plan-users", "plan-routing", "plan-access", "plan-pages", "plan-media", "plan-obligations", "gift-map", "plan-gifts", "plan-branding", "plan-smtp", "plan-auth", "announcement-map", "plan-announcements":
 		return targetOffline, nil
-	case "verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts", "branding-map", "verify-branding", "smtp-map", "verify-smtp", "prepare-routing-defaults", "auth-map", "verify-auth":
+	case "verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts", "branding-map", "verify-branding", "smtp-map", "verify-smtp", "prepare-routing-defaults", "auth-map", "verify-auth", "verify-announcements":
 		return targetReadOnly, nil
-	case "check-users", "import-users", "check-routing", "import-routing", "check-access", "import-access", "check-pages", "import-pages", "check-gifts", "import-gifts", "check-branding", "import-branding", "check-smtp", "import-smtp", "check-routing-defaults", "configure-routing-defaults", "check-auth", "import-auth":
+	case "check-users", "import-users", "check-routing", "import-routing", "check-access", "import-access", "check-pages", "import-pages", "check-gifts", "import-gifts", "check-branding", "import-branding", "check-smtp", "import-smtp", "check-routing-defaults", "configure-routing-defaults", "check-auth", "import-auth", "check-announcements", "import-announcements":
 		return targetWrite, nil
 	default:
 		return targetOffline, fmt.Errorf("unknown data action %q", action)
@@ -74,9 +74,12 @@ func runDataAction(action, bundlePath, mappingPath string, options migrationTarg
 		}
 		return newapi.PlanObligations(bundle)
 	}
-	if action == "user-map" || action == "routing-map" || action == "access-map" || action == "page-map" || action == "gift-map" {
+	if action == "user-map" || action == "routing-map" || action == "access-map" || action == "page-map" || action == "gift-map" || action == "announcement-map" {
 		if mappingPath != "" {
 			return nil, errors.New("mapping generation does not read -mapping-file")
+		}
+		if action == "announcement-map" {
+			return newapi.AnnouncementMappingTemplate(bundle)
 		}
 		if action == "gift-map" {
 			return newapi.GiftMappingTemplate(bundle)
@@ -94,6 +97,9 @@ func runDataAction(action, bundlePath, mappingPath string, options migrationTarg
 	}
 	if mappingPath == "" {
 		return nil, errors.New("this data action requires -mapping-file")
+	}
+	if strings.HasSuffix(action, "announcements") {
+		return runAnnouncementsAction(action, bundle, mappingPath, options)
 	}
 	if strings.HasSuffix(action, "gifts") {
 		return runGiftsAction(action, bundle, mappingPath, options)

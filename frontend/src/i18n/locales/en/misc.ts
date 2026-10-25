@@ -90,6 +90,8 @@ export default {
   // Announcements Page
   announcements: {
     title: 'Announcements',
+    loadFailed: 'Could not load announcements',
+    retry: 'Retry',
     description: 'View system announcements',
     unreadOnly: 'Show unread only',
     markRead: 'Mark as read',

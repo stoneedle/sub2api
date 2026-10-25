@@ -6,11 +6,22 @@
           {{ t('admin.announcements.form.targetingMode') }}
         </div>
         <div class="mt-1 text-xs text-gray-500 dark:text-dark-400">
-          {{ mode === 'all' ? t('admin.announcements.form.targetingAll') : t('admin.announcements.form.targetingCustom') }}
+          {{ mode === 'public' ? t('admin.announcements.form.targetingPublicHint') : mode === 'all' ? t('admin.announcements.form.targetingAll') : t('admin.announcements.form.targetingCustom') }}
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <input
+            type="radio"
+            name="announcement-targeting-mode"
+            value="public"
+            :checked="mode === 'public'"
+            @change="setMode('public')"
+            class="h-4 w-4"
+          />
+          {{ t('admin.announcements.form.targetingPublic') }}
+        </label>
         <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
           <input
             type="radio"
@@ -193,8 +204,8 @@ const emit = defineEmits<{
 
 const anyOf = computed(() => props.modelValue?.any_of ?? [])
 
-type Mode = 'all' | 'custom'
-const mode = computed<Mode>(() => (anyOf.value.length === 0 ? 'all' : 'custom'))
+type Mode = 'all' | 'custom' | 'public'
+const mode = computed<Mode>(() => props.modelValue?.public ? 'public' : (anyOf.value.length === 0 ? 'all' : 'custom'))
 
 const conditionTypeOptions = computed(() => [
   { value: 'subscription', label: t('admin.announcements.form.conditionSubscription') },
@@ -210,6 +221,10 @@ const balanceOperatorOptions = computed(() => [
 ])
 
 function setMode(next: Mode) {
+  if (next === 'public') {
+    emit('update:modelValue', { public: true, any_of: [] })
+    return
+  }
   if (next === 'all') {
     emit('update:modelValue', { any_of: [] })
     return
@@ -235,7 +250,7 @@ function defaultBalanceCondition(): AnnouncementCondition {
   }
 }
 
-type TargetingDraft = {
+type TargetingDraft = AnnouncementTargeting & {
   any_of: AnnouncementConditionGroup[]
 }
 

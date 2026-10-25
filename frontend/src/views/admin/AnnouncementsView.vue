@@ -339,6 +339,7 @@ const statusLabel = (status: string) => {
 }
 
 const targetingSummary = (targeting: AnnouncementTargeting) => {
+  if (targeting?.public) return t('admin.announcements.form.targetingPublic')
   const anyOf = targeting?.any_of ?? []
   if (!anyOf || anyOf.length === 0) return t('admin.announcements.targetingSummaryAll')
   return t('admin.announcements.targetingSummaryCustom', { groups: anyOf.length })

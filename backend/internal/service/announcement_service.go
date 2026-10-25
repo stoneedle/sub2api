@@ -40,7 +40,8 @@ type CreateAnnouncementInput struct {
 	Targeting  AnnouncementTargeting
 	StartsAt   *time.Time
 	EndsAt     *time.Time
-	ActorID    *int64 // 管理员用户ID
+	ActorID    *int64    // 管理员用户ID
+	CreatedAt  time.Time // optional original publication time for imports; never a display schedule
 }
 
 type UpdateAnnouncementInput struct {
@@ -73,7 +74,7 @@ func (s *AnnouncementService) Create(ctx context.Context, input *CreateAnnouncem
 		return nil, ErrAnnouncementNilInput
 	}
 
-	if !isJSONTimeInRange(input.StartsAt) || !isJSONTimeInRange(input.EndsAt) {
+	if !isJSONTimeInRange(input.StartsAt) || !isJSONTimeInRange(input.EndsAt) || (!input.CreatedAt.IsZero() && !isJSONTimeInRange(&input.CreatedAt)) {
 		return nil, ErrAnnouncementInvalidSchedule
 	}
 
@@ -121,6 +122,7 @@ func (s *AnnouncementService) Create(ctx context.Context, input *CreateAnnouncem
 		Targeting:  targeting,
 		StartsAt:   input.StartsAt,
 		EndsAt:     input.EndsAt,
+		CreatedAt:  input.CreatedAt,
 	}
 	if input.ActorID != nil && *input.ActorID > 0 {
 		a.CreatedBy = input.ActorID
@@ -222,6 +224,23 @@ func (s *AnnouncementService) GetByID(ctx context.Context, id int64) (*Announcem
 
 func (s *AnnouncementService) List(ctx context.Context, params pagination.PaginationParams, filters AnnouncementListFilters) ([]Announcement, *pagination.PaginationResult, error) {
 	return s.announcementRepo.List(ctx, params, filters)
+}
+
+// ListPublic never consults users, subscriptions or read receipts. Empty
+// targeting alone is not public: only an explicit public audience is exposed.
+func (s *AnnouncementService) ListPublic(ctx context.Context) ([]Announcement, error) {
+	now := time.Now()
+	items, err := s.announcementRepo.ListPublicActive(ctx, now)
+	if err != nil {
+		return nil, fmt.Errorf("list public announcements: %w", err)
+	}
+	out := make([]Announcement, 0, len(items))
+	for _, item := range items {
+		if item.IsPublicAt(now) {
+			out = append(out, item)
+		}
+	}
+	return out, nil
 }
 
 func (s *AnnouncementService) ListForUser(ctx context.Context, userID int64, unreadOnly bool) ([]UserAnnouncement, error) {

@@ -353,7 +353,15 @@ export interface AnnouncementConditionGroup {
 }
 
 export interface AnnouncementTargeting {
+  public?: boolean
   any_of?: AnnouncementConditionGroup[]
+}
+
+export interface PublicAnnouncement {
+  id: number
+  title: string
+  content: string
+  created_at: string
 }
 
 export interface Announcement {

@@ -13,6 +13,11 @@ func TestPrivateSourceExportCannotReachStdout(t *testing.T) {
 	for _, args := range [][]string{
 		{"-export-source", "not-opened.env"},
 		{"-data-action", "page-map", "-bundle-file", "not-opened.json"},
+		{"-data-action", "announcement-map", "-bundle-file", "not-opened.json"},
+		{"-data-action", "plan-announcements", "-bundle-file", "not-opened.json"},
+		{"-data-action", "check-announcements", "-bundle-file", "not-opened.json"},
+		{"-data-action", "import-announcements", "-bundle-file", "not-opened.json"},
+		{"-data-action", "verify-announcements", "-bundle-file", "not-opened.json"},
 		{"-data-action", "gift-map", "-bundle-file", "not-opened.json"},
 		{"-data-action", "plan-gifts", "-bundle-file", "not-opened.json"},
 		{"-data-action", "check-gifts", "-bundle-file", "not-opened.json"},

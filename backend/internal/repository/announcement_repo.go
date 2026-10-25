@@ -11,6 +11,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
 	entsql "entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqljson"
 )
 
 type announcementRepository struct {
@@ -43,6 +44,9 @@ func (r *announcementRepository) Create(ctx context.Context, a *service.Announce
 		builder.SetUpdatedBy(*a.UpdatedBy)
 	}
 
+	if !a.CreatedAt.IsZero() {
+		builder.SetCreatedAt(a.CreatedAt)
+	}
 	created, err := builder.Save(ctx)
 	if err != nil {
 		return err
@@ -198,14 +202,30 @@ func announcementListOrders(params pagination.PaginationParams) []func(*entsql.S
 }
 
 func (r *announcementRepository) ListActive(ctx context.Context, now time.Time) ([]service.Announcement, error) {
-	q := r.client.Announcement.Query().
+	return r.listActive(ctx, now, false)
+}
+
+func (r *announcementRepository) ListPublicActive(ctx context.Context, now time.Time) ([]service.Announcement, error) {
+	return r.listActive(ctx, now, true)
+}
+
+func (r *announcementRepository) listActive(ctx context.Context, now time.Time, publicOnly bool) ([]service.Announcement, error) {
+	q := clientFromContext(ctx, r.client).Announcement.Query().
 		Where(
 			announcement.StatusEQ(service.AnnouncementStatusActive),
 			announcement.Or(announcement.StartsAtIsNil(), announcement.StartsAtLTE(now)),
 			announcement.Or(announcement.EndsAtIsNil(), announcement.EndsAtGT(now)),
 		).
-		Order(dbent.Desc(announcement.FieldID)).
 		Limit(200)
+	if publicOnly {
+		// Filter before the limit: private rows must neither leak nor hide older
+		// public notices. Existing empty targeting is deliberately not public.
+		q.Where(func(s *entsql.Selector) {
+			s.Where(sqljson.ValueEQ(announcement.FieldTargeting, true, sqljson.Path("public")))
+		}).Order(dbent.Desc(announcement.FieldCreatedAt), dbent.Desc(announcement.FieldID))
+	} else {
+		q.Order(dbent.Desc(announcement.FieldID))
+	}
 
 	items, err := q.All(ctx)
 	if err != nil {

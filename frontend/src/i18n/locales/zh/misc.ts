@@ -88,6 +88,8 @@ export default {
   // Announcements Page
   announcements: {
     title: '公告',
+    loadFailed: '暂时无法加载公告',
+    retry: '重试',
     description: '查看系统公告',
     unreadOnly: '仅显示未读',
     markRead: '标记已读',

@@ -247,6 +247,10 @@ func RegisterAuthRoutes(
 		settings.GET("/email-unsubscribe", h.Setting.UnsubscribeNotificationEmail)
 	}
 
+	// Anonymous announcements share the existing public-panel limiter; the
+	// Announcement owner alone decides which active items have a public audience.
+	v1.GET("/announcements/public", panelRateLimiter.PublicIP(), h.Announcement.ListPublic)
+
 	// 需要认证的当前用户信息
 	authenticated := v1.Group("")
 	authenticated.Use(gin.HandlerFunc(jwtAuth))
