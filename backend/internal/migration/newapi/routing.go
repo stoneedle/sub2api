@@ -135,6 +135,14 @@ func PlanRouting(b Bundle, m RoutingMapping) (*RoutingPlan, error) {
 	if m.Policy != "native" || m.Concurrency <= 0 {
 		return nil, errors.New("choose explicit native routing policy and positive account concurrency")
 	}
+	// The existing policy owns this cutover: no copied affinity rules, header
+	// templates, retry settings or Redis counter/cache state become a runtime.
+	p.Differences = append(p.Differences,
+		Finding{Code: "NATIVE_SESSION_AFFINITY", Detail: "native group-isolated sticky scheduling rechecks platform/model/account eligibility. OpenAI explicit session headers outrank prompt_cache_key; Claude metadata must contain a recognized session identity, otherwise native content fallback applies. Native scheduling bindings, TTL/config and fallbacks replace source regex/gjson/rule/success-only-switch behavior; source affinity caches and observations are not imported"},
+		Finding{Code: "NATIVE_UPSTREAM_HEADERS", Detail: "native protocol whitelists and account-owned static overrides replace conditional pass_headers/keep_origin templates. Force-CC deliberately excludes Codex-only headers; Responses and Anthropic use their existing protocol-specific whitelists. Standard prompt_cache_key survives OpenAI protocol conversion; client credentials/cookies and arbitrary headers are not forwarded"},
+		Finding{Code: "NATIVE_FAILOVER_POLICY", Detail: "native status/error eligibility, same-account pool retries and configured account-switch budgets replace source RetryTimes/skip/status/constraint rules, not a numerical retry-count conversion. Composite routes do not fail over across platforms. Candidate exhaustion and rejected requests create no paid usage; completed failover attempts settle once. Native config remains the only retry/TTL configuration owner"},
+		Finding{Code: "NATIVE_STICKY_SWITCH_BILLING_REVIEW", Detail: "existing native Anthropic bound-session account switches can reclassify ordinary input as cache-read billing. This disabled-routing plan is not approval of that financial difference; include it in the pending settlement-policy decision before price bindings or traffic activation"},
+	)
 	channels, err := decodeRows[sourceChannel](b, "channels")
 	if err != nil {
 		return nil, err

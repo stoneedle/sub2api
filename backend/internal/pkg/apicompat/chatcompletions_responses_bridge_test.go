@@ -8,6 +8,28 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestOpenAIProtocolBridgePreservesExplicitPromptCacheKey(t *testing.T) {
+	for _, key := range []string{"", "client-cache-key"} {
+		t.Run("key="+key, func(t *testing.T) {
+			responses := &ResponsesRequest{Model: "gpt-5", Input: json.RawMessage(`"hello"`), PromptCacheKey: key}
+			chat, err := ResponsesToChatCompletionsRequest(responses)
+			require.NoError(t, err)
+			body, err := json.Marshal(chat)
+			require.NoError(t, err)
+			var wire map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(body, &wire))
+			if key == "" {
+				assert.NotContains(t, wire, "prompt_cache_key", "do not invent a cache identity")
+			} else {
+				assert.JSONEq(t, `"client-cache-key"`, string(wire["prompt_cache_key"]))
+			}
+			back, err := ChatCompletionsToResponses(chat)
+			require.NoError(t, err)
+			assert.Equal(t, key, back.PromptCacheKey, "both native protocol directions retain the client identity")
+		})
+	}
+}
+
 func TestResponsesInputToChatMessages_DeveloperRoleMapsToSystem(t *testing.T) {
 	messages, err := responsesInputToChatMessages("", json.RawMessage(`[{"role":"developer","content":"follow project instructions"}]`))
 	require.NoError(t, err)

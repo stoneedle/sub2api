@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Wei-Shaw/sub2api/internal/config"
 	nativehandler "github.com/Wei-Shaw/sub2api/internal/handler"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/openai_compat"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/tlsfingerprint"
@@ -35,9 +36,10 @@ type migrationMemoryUpstream struct {
 	concurrency service.ConcurrencyCache
 	redis       *redis.Client
 	calls       int
-	mode        string
+	statuses    []int
 	variant     string
 	accountIDs  []int64
+	inspect     func(*http.Request, []byte, int64)
 }
 
 func (u *migrationMemoryUpstream) DoWithTLS(req *http.Request, proxy string, accountID int64, concurrency int, _ *tlsfingerprint.Profile) (*http.Response, error) {
@@ -71,9 +73,14 @@ func (u *migrationMemoryUpstream) Do(req *http.Request, proxy string, accountID 
 	require.NoError(u.t, json.Unmarshal(body, &input))
 	u.calls++
 	u.accountIDs = append(u.accountIDs, accountID)
+	if u.inspect != nil {
+		u.inspect(req, body, accountID)
+	}
 	response := &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}, "X-Request-Id": []string{fmt.Sprintf("migration-http-%d", u.calls)}}, Request: req}
-	if u.mode == "reject" {
-		response.StatusCode = 400
+	if len(u.statuses) > 0 {
+		response.StatusCode, u.statuses = u.statuses[0], u.statuses[1:]
+	}
+	if response.StatusCode >= 400 {
 		response.Body = io.NopCloser(strings.NewReader(`{"error":{"type":"invalid_request_error","message":"synthetic upstream refusal"}}`))
 		return response, nil
 	}
@@ -123,7 +130,7 @@ func (u *migrationMemoryUpstream) Do(req *http.Request, proxy string, accountID 
 			output = fmt.Sprintf("data: {\"id\":\"controlled-stream\",\"object\":\"chat.completion.chunk\",\"model\":%q,\"choices\":[{\"index\":0,\"delta\":{\"content\":\"controlled reply\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"controlled-stream\",\"object\":\"chat.completion.chunk\",\"choices\":[],\"usage\":%s}\n\ndata: [DONE]\n\n", model, usage)
 		}
 	case "/v1/responses":
-		require.Equal(u.t, u.f.account.ID, accountID)
+		require.Equal(u.t, service.PlatformOpenAI, selected.Platform)
 		require.Equal(u.t, "Bearer synthetic-not-real", req.Header.Get("Authorization"))
 		output = `{"id":"resp-controlled","object":"response","status":"completed","model":"migration-settlement-token","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"controlled reply"}]}],"usage":{"input_tokens":10,"output_tokens":5,"total_tokens":15}}`
 		if stream, _ := input["stream"].(bool); stream {
@@ -131,7 +138,7 @@ func (u *migrationMemoryUpstream) Do(req *http.Request, proxy string, accountID 
 			output = "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"delta\":\"controlled reply\",\"output_index\":0,\"content_index\":0}\n\nevent: response.completed\ndata: {\"type\":\"response.completed\",\"response\":" + output + "}\n\n"
 		}
 	case "/v1/messages":
-		require.Equal(u.t, u.f.claudeAccount.ID, accountID)
+		require.Equal(u.t, service.PlatformAnthropic, selected.Platform)
 		require.Equal(u.t, "synthetic-not-real", req.Header.Get("X-Api-Key"))
 		output = `{"id":"msg-controlled","type":"message","role":"assistant","model":"migration-settlement-token","content":[{"type":"text","text":"controlled reply"}],"stop_reason":"end_turn","usage":{"input_tokens":10,"output_tokens":5,"cache_read_input_tokens":20,"cache_creation_input_tokens":10,"cache_creation":{"ephemeral_5m_input_tokens":6,"ephemeral_1h_input_tokens":4}}}`
 	case "/v1beta/models/gemini-3.6-flash:generateContent", "/v1beta/models/gemini-3.6-flash:streamGenerateContent":
@@ -164,7 +171,23 @@ func (u *migrationMemoryUpstream) Do(req *http.Request, proxy string, accountID 
 	return response, nil
 }
 
-func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
+type nativeMigrationHTTPFixture struct {
+	nativeSettlementFixture
+	cfg              *config.Config
+	router           *gin.Engine
+	upstream         *migrationMemoryUpstream
+	accountRepo      service.AccountRepository
+	billingCache     *service.BillingCacheService
+	cache            service.BillingCache
+	gatewayCache     service.GatewayCache
+	openai           *service.OpenAIGatewayService
+	claude           *service.GatewayService
+	concurrencyCache service.ConcurrencyCache
+	rdb              *redis.Client
+}
+
+func newNativeMigrationHTTPFixture(t *testing.T) *nativeMigrationHTTPFixture {
+	t.Helper()
 	f := newNativeSettlementFixture(t)
 	ctx, db, client := f.ctx, f.db, f.client
 	cfg := nativeMigrationTargetConfig(t)
@@ -180,12 +203,22 @@ func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 	concurrencyCache := repository.NewConcurrencyCache(rdb, 1, 10)
 	concurrency := service.NewConcurrencyService(concurrencyCache)
 	cache := repository.NewBillingCache(rdb)
+	gatewayCache := repository.NewGatewayCache(rdb)
+	tempUnsched := repository.NewTempUnschedCache(rdb)
 	t.Cleanup(func() {
 		clean := context.Background()
 		require.NoError(t, cache.InvalidateUserBalance(clean, f.owner.ID))
 		require.NoError(t, cache.InvalidateAPIKeyRateLimit(clean, f.key.ID))
+		for _, prefix := range []string{"sticky_session:", "openai_responses_session_window:"} {
+			iter := rdb.Scan(clean, 0, fmt.Sprintf("%s%d:*", prefix, f.group.ID), 100).Iterator()
+			for iter.Next(clean) {
+				require.NoError(t, rdb.Del(clean, iter.Val()).Err())
+			}
+			require.NoError(t, iter.Err())
+		}
 		// Remove only members owned by this fixture, not shared indices/cache data.
 		for _, a := range f.upstreamAccounts() {
+			require.NoError(t, tempUnsched.DeleteTempUnsched(clean, a.ID))
 			require.NoError(t, rdb.ZRem(clean, "concurrency:account:active_index", a.ID).Err())
 		}
 		require.NoError(t, rdb.ZRem(clean, "concurrency:user:active_index", f.owner.ID).Err())
@@ -216,10 +249,11 @@ func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 	composite := service.NewCompositeRouteResolver(repository.NewCompositeModelRouteRepository(client))
 	usage := repository.NewUsageLogRepository(client, db)
 	ledger := repository.NewUsageBillingRepository(client, db)
+	rateLimit := service.NewRateLimitService(accountRepo, usage, cfg, nil, tempUnsched)
 	keyService := service.NewAPIKeyService(keys, users, groups, nil, rates, nil, cfg)
 	upstream := &migrationMemoryUpstream{t: t, f: f, concurrency: concurrencyCache, redis: rdb}
-	openai := service.NewOpenAIGatewayService(accountRepo, usage, ledger, users, nil, rates, nil, cfg, nil, concurrency, billing, nil, billingCache, upstream, &service.DeferredService{}, nil, nil, pricing, channels, nil, nil, nil)
-	claude := service.NewGatewayService(accountRepo, groups, usage, ledger, users, nil, rates, nil, cfg, nil, concurrency, billing, nil, billingCache, nil, upstream, &service.DeferredService{}, nil, nil, nil, nil, nil, nil, channels, pricing, composite, nil, nil)
+	openai := service.NewOpenAIGatewayService(accountRepo, usage, ledger, users, nil, rates, gatewayCache, cfg, nil, concurrency, billing, rateLimit, billingCache, upstream, &service.DeferredService{}, nil, nil, pricing, channels, nil, nil, nil)
+	claude := service.NewGatewayService(accountRepo, groups, usage, ledger, users, nil, rates, gatewayCache, cfg, nil, concurrency, billing, rateLimit, billingCache, nil, upstream, &service.DeferredService{}, nil, nil, nil, nil, nil, nil, channels, pricing, composite, nil, nil)
 	gemini := service.NewGeminiMessagesCompatService(accountRepo, groups, nil, nil, nil, nil, upstream, nil, cfg)
 	h := &nativehandler.Handlers{
 		Gateway:       nativehandler.NewGatewayHandler(claude, openai, gemini, nil, nil, concurrency, billingCache, nil, keyService, nil, nil, nil, nil, cfg, nil),
@@ -230,6 +264,15 @@ func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 	router := gin.New()
 	router.Use(gin.Recovery())
 	routes.RegisterGatewayRoutes(router, h, middleware.NewAPIKeyAuthMiddleware(keyService, nil, cfg), keyService, nil, nil, nil, composite, cfg)
+	return &nativeMigrationHTTPFixture{nativeSettlementFixture: f, cfg: cfg, router: router, upstream: upstream, accountRepo: accountRepo, billingCache: billingCache, cache: cache, gatewayCache: gatewayCache, openai: openai, claude: claude, concurrencyCache: concurrencyCache, rdb: rdb}
+}
+
+func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
+	h := newNativeMigrationHTTPFixture(t)
+	f := h.nativeSettlementFixture
+	ctx, db := f.ctx, f.db
+	accountRepo, upstream, router := h.accountRepo, h.upstream, h.router
+	billingCache, cache, concurrencyCache, rdb := h.billingCache, h.cache, h.concurrencyCache, h.rdb
 	initial := decimal.RequireFromString("1.000002")
 	expectedTotal := decimal.Zero
 	for _, tc := range []struct {
@@ -272,7 +315,7 @@ func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 			f.account.Extra[openai_compat.ExtraKeyResponsesMode] = string(mode)
 			require.NoError(t, accountRepo.Update(ctx, f.account))
 			if tc.name == "upstream-refusal-no-charge" {
-				upstream.mode = "reject"
+				upstream.statuses = []int{400}
 			}
 			before := upstream.calls
 			req := httptest.NewRequest("POST", tc.path, strings.NewReader(tc.body))

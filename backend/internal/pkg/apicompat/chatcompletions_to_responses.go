@@ -44,6 +44,7 @@ func ChatCompletionsToResponsesWithMinOutputTokens(req *ChatCompletionsRequest, 
 		Stream:             true, // upstream always streams
 		Include:            []string{"reasoning.encrypted_content"},
 		ServiceTier:        req.ServiceTier,
+		PromptCacheKey:     req.PromptCacheKey,
 		PromptCacheOptions: req.PromptCacheOptions,
 		ParallelToolCalls:  req.ParallelToolCalls,
 	}
