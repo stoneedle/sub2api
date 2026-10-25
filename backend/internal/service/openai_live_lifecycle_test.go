@@ -568,6 +568,11 @@ func (r *liveTestBestEffortUsageRepo) CreateBestEffort(_ context.Context, _ *Usa
 	return r.bestEffortErr
 }
 
+func (r *liveTestBestEffortUsageRepo) CreateBestEffortSync(ctx context.Context, log *UsageLog) error {
+	_, err := r.Create(ctx, log)
+	return err
+}
+
 // TestFinalizeLiveCallUsageLogFallsBackToSyncCreate 锁定：finalize 是该会话唯一一次
 // 落库机会（MarkLiveCallClosed 已标记 first），best-effort 写入失败必须走同步 Create
 // 兜底，而不是丢弃错误。

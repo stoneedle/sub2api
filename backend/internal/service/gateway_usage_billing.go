@@ -69,6 +69,7 @@ type apiKeyAuthCacheInvalidator interface {
 
 type usageLogBestEffortWriter interface {
 	CreateBestEffort(ctx context.Context, log *UsageLog) error
+	CreateBestEffortSync(ctx context.Context, log *UsageLog) error
 }
 
 // postUsageBillingParams 统一扣费所需的参数
@@ -377,6 +378,15 @@ func applyUsageBilling(ctx context.Context, requestID string, usageLog *UsageLog
 		return false, err
 	}
 
+	// The repository quantizes monetary effects to NUMERIC(20,8). Keep the
+	// reported charge and post-commit caches on that SAME amount, not the
+	// pre-rounding calculation. Build the command/fingerprint first so this
+	// does not change the native request-deduplication contract.
+	p.Cost.ActualCost = QuantizeUsageBillingAmount(p.Cost.ActualCost)
+	if usageLog != nil {
+		usageLog.ActualCost = p.Cost.ActualCost
+	}
+
 	if result == nil || !result.Applied {
 		deps.deferredService.ScheduleLastUsedUpdate(p.Account.ID)
 		return false, nil
@@ -640,7 +650,7 @@ func writeUsageLogBestEffort(ctx context.Context, repo UsageLogRepository, usage
 				fallbackCtx, fallbackCancel = detachedBillingContext(context.Background())
 				defer fallbackCancel()
 			}
-			if _, syncErr := repo.Create(fallbackCtx, usageLog); syncErr != nil {
+			if syncErr := writer.CreateBestEffortSync(fallbackCtx, usageLog); syncErr != nil {
 				logger.LegacyPrintf(logKey, "Create usage log sync fallback failed: %v", syncErr)
 			}
 		}
