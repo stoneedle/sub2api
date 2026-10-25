@@ -26,6 +26,7 @@ type AccessReceipt struct {
 	KeyIDs        map[int64]int64  `json:"source_to_target_key_ids"`
 	ScopeGroupIDs map[int64]int64  `json:"source_key_to_scope_group_ids"`
 	ScopeBaseIDs  map[int64]int64  `json:"scope_group_to_base_group_ids"`
+	UserRPMLimits map[int64]int    `json:"source_user_to_native_rpm_limits"`
 	ArchivedKeys  map[int64]string `json:"archived_keys"`
 	Verified      bool             `json:"verified"`
 	Committed     bool             `json:"committed_by_this_operation"`
@@ -58,7 +59,7 @@ func ImportAccess(ctx context.Context, db *sql.DB, b Bundle, m AccessMapping, co
 	} else if n != 0 {
 		return nil, errors.New("native keys are not empty; refusing duplicate import or quota reset")
 	}
-	bases, err := accessBases(ctx, c, db, m)
+	bases, err := accessBases(ctx, c, db, m, p)
 	if err != nil {
 		return nil, err
 	}
@@ -81,6 +82,12 @@ func ImportAccess(ctx context.Context, db *sql.DB, b Bundle, m AccessMapping, co
 	for _, u := range p.Users {
 		native, err := accessOwner(ctx, c, u, m, b)
 		if err != nil {
+			return nil, err
+		}
+		if native.RPMLimit != 0 {
+			return nil, errors.New("native user already has a request limit; refusing access takeover")
+		}
+		if err := accessRPMOverridesAbsent(ctx, c, u.TargetID); err != nil {
 			return nil, err
 		}
 		if len(native.AllowedGroups) != 0 {
@@ -151,8 +158,8 @@ func ImportAccess(ctx context.Context, db *sql.DB, b Bundle, m AccessMapping, co
 		}
 	}
 	for _, u := range p.Users {
-		native := service.User{ID: u.TargetID, AllowedGroups: allowed[u.SourceID], RestrictPublicGroups: true}
-		if err = users.Update(ctx, &native, service.UserUpdateFields{AllowedGroups: true, RestrictPublicGroups: true}); err != nil {
+		native := service.User{ID: u.TargetID, AllowedGroups: allowed[u.SourceID], RestrictPublicGroups: true, RPMLimit: u.RPMLimit}
+		if err = users.Update(ctx, &native, service.UserUpdateFields{AllowedGroups: true, RestrictPublicGroups: true, RPMLimit: true}); err != nil {
 			return nil, err
 		}
 		if err = rates.SyncUserGroupRates(ctx, u.TargetID, overrides[u.SourceID]); err != nil {
@@ -189,7 +196,7 @@ func VerifyAccess(ctx context.Context, db *sql.DB, b Bundle, m AccessMapping) (*
 	return verifyAccess(ent.NewTxContext(ctx, tx), tx.Client(), db, b, m, p)
 }
 
-func accessBases(ctx context.Context, c *ent.Client, db *sql.DB, m AccessMapping) (map[string]*service.Group, error) {
+func accessBases(ctx context.Context, c *ent.Client, db *sql.DB, m AccessMapping, p *AccessPlan) (map[string]*service.Group, error) {
 	groups := repository.NewGroupRepository(c, db)
 	out := map[string]*service.Group{}
 	for name, id := range m.GroupIDs {
@@ -197,7 +204,7 @@ func accessBases(ctx context.Context, c *ent.Client, db *sql.DB, m AccessMapping
 		if err != nil {
 			return nil, err
 		}
-		if g.Name != "New API / "+name || g.Platform != service.PlatformComposite || !g.ModelAllowlist.Enabled {
+		if g.Name != "New API / "+name || g.Platform != service.PlatformComposite || !g.ModelAllowlist.Enabled || g.RPMLimit != p.GroupRPMLimits[name] {
 			return nil, errors.New("routing receipt does not reference the expected native Composite group")
 		}
 		out[name] = g
@@ -269,11 +276,11 @@ func accessScope(base *service.Group, k PlannedKey) (service.Group, error) {
 }
 
 func verifyAccess(ctx context.Context, c *ent.Client, db *sql.DB, b Bundle, m AccessMapping, p *AccessPlan) (*AccessReceipt, error) {
-	bases, err := accessBases(ctx, c, db, m)
+	bases, err := accessBases(ctx, c, db, m, p)
 	if err != nil {
 		return nil, err
 	}
-	r := &AccessReceipt{BundleSHA256: p.BundleSHA256, KeyIDs: map[int64]int64{}, ScopeGroupIDs: map[int64]int64{}, ScopeBaseIDs: map[int64]int64{}, ArchivedKeys: map[int64]string{}}
+	r := &AccessReceipt{BundleSHA256: p.BundleSHA256, KeyIDs: map[int64]int64{}, ScopeGroupIDs: map[int64]int64{}, ScopeBaseIDs: map[int64]int64{}, UserRPMLimits: map[int64]int{}, ArchivedKeys: map[int64]string{}}
 	keys := repository.NewAPIKeyRepository(c, db)
 	groups := repository.NewGroupRepository(c, db)
 	routes := repository.NewCompositeModelRouteRepository(c)
@@ -320,7 +327,7 @@ func verifyAccess(ctx context.Context, c *ent.Client, db *sql.DB, b Bundle, m Ac
 				return nil, err
 			}
 			expectedGroup = scope.ID
-			if scope.Name != expected.Name || scope.Platform != expected.Platform || scope.Status != expected.Status || !scope.IsExclusive || scope.RateMultiplier != expected.RateMultiplier || scope.ModelAllowlist.Enabled != expected.ModelAllowlist.Enabled || !sameStrings(scope.ModelAllowlist.Models, expected.ModelAllowlist.Models) {
+			if scope.Name != expected.Name || scope.Platform != expected.Platform || scope.Status != expected.Status || !scope.IsExclusive || scope.RateMultiplier != expected.RateMultiplier || scope.RPMLimit != expected.RPMLimit || scope.ModelAllowlist.Enabled != expected.ModelAllowlist.Enabled || !sameStrings(scope.ModelAllowlist.Models, expected.ModelAllowlist.Models) {
 				return nil, fmt.Errorf("native scoped model permission or rate differs for source key %d", k.SourceID)
 			}
 			baseRoutes, err := routes.ListByGroup(ctx, m.GroupIDs[k.Group], true)
@@ -395,6 +402,13 @@ func verifyAccess(ctx context.Context, c *ent.Client, db *sql.DB, b Bundle, m Ac
 		if err != nil {
 			return nil, err
 		}
+		if actual.RPMLimit != u.RPMLimit {
+			return nil, fmt.Errorf("native shared request ceiling differs for source user %d", u.SourceID)
+		}
+		if err := accessRPMOverridesAbsent(ctx, c, u.TargetID); err != nil {
+			return nil, err
+		}
+		r.UserRPMLimits[u.SourceID] = actual.RPMLimit
 		if !sameIDs(actual.AllowedGroups, allowed[u.SourceID]) {
 			return nil, fmt.Errorf("native group grants differ for source user %d", u.SourceID)
 		}
@@ -415,6 +429,25 @@ func verifyAccess(ctx context.Context, c *ent.Client, db *sql.DB, b Bundle, m Ac
 	}
 	r.Verified = true
 	return r, nil
+}
+
+func accessRPMOverridesAbsent(ctx context.Context, c *ent.Client, userID int64) error {
+	rows, err := c.QueryContext(ctx, `SELECT EXISTS(SELECT 1 FROM user_group_rate_multipliers WHERE user_id=$1 AND rpm_override IS NOT NULL)`, userID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		return errors.New("cannot verify native request-limit overrides")
+	}
+	var exists bool
+	if err := rows.Scan(&exists); err != nil {
+		return err
+	}
+	if exists {
+		return errors.New("native user already has group request overrides; refusing access takeover")
+	}
+	return rows.Err()
 }
 
 func accessPriceChannel(ctx context.Context, c *ent.Client, id int64) (int64, error) {

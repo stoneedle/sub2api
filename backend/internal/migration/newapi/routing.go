@@ -72,20 +72,22 @@ type PlannedGroup struct {
 	SourceGroup       string        `json:"source_group"`
 	RateMultiplier    float64       `json:"rate_multiplier"`
 	DefaultUserPublic bool          `json:"default_user_public"`
+	RPMLimit          int           `json:"native_rpm_limit"`
 	Models            []string      `json:"public_models"`
 	Native            service.Group `json:"-"`
 }
 
 type RoutingPlan struct {
-	BundleSHA256 string           `json:"bundle_sha256"`
-	Policy       string           `json:"policy"`
-	Accounts     []PlannedAccount `json:"accounts"`
-	Groups       []PlannedGroup   `json:"groups"`
-	Routes       []RoutingRoute   `json:"routes"`
-	Archived     map[int64]string `json:"archived_source_channels"`
-	Differences  []Finding        `json:"native_behavior_changes"`
-	Findings     []Finding        `json:"requires_resolution"`
-	Ready        bool             `json:"ready_for_disabled_routing_import"`
+	BundleSHA256   string           `json:"bundle_sha256"`
+	Policy         string           `json:"policy"`
+	SignupRPMLimit int              `json:"native_signup_user_rpm_limit"`
+	Accounts       []PlannedAccount `json:"accounts"`
+	Groups         []PlannedGroup   `json:"groups"`
+	Routes         []RoutingRoute   `json:"routes"`
+	Archived       map[int64]string `json:"archived_source_channels"`
+	Differences    []Finding        `json:"native_behavior_changes"`
+	Findings       []Finding        `json:"requires_resolution"`
+	Ready          bool             `json:"ready_for_disabled_routing_import"`
 }
 
 var sourcePlatforms = map[int]string{1: service.PlatformOpenAI, 14: service.PlatformAnthropic, 24: service.PlatformGemini, 25: service.PlatformKimi, 43: service.PlatformDeepseek, 48: service.PlatformGrok}
@@ -219,7 +221,15 @@ func PlanRouting(b Bundle, m RoutingMapping) (*RoutingPlan, error) {
 	if err != nil {
 		return nil, err
 	}
+	requestLimits, err := readSourceRequestLimits(b)
+	if err != nil {
+		return nil, err
+	}
+	if requestLimits.enabled {
+		p.Differences = append(p.Differences, nativeRequestRateDifference())
+	}
 	defaultGroups := accessPolicy.eligible("default")
+	publicGroups := []string{}
 	configuredRates, err := accessPolicy.baseRateValues()
 	if err != nil {
 		return nil, err
@@ -255,10 +265,18 @@ func PlanRouting(b Bundle, m RoutingMapping) (*RoutingPlan, error) {
 		if rate.IsNegative() || !rate.Equal(rate.Round(4)) || !rate.LessThan(decimal.New(1, 6)) {
 			return nil, fmt.Errorf("group %q ratio cannot be represented in native numeric(10,4)", g)
 		}
+		rpm, err := requestLimits.rpm(g)
+		if err != nil {
+			return nil, fmt.Errorf("group %q: %w", g, err)
+		}
+		if defaultGroups[g] {
+			publicGroups = append(publicGroups, g)
+		}
 		models := sortedKeys(graph[g])
 		f, _ := rate.Float64()
 		native := service.Group{Name: "New API / " + g, Description: "New API migration: native Composite routing and scheduling", Platform: service.PlatformComposite, RateMultiplier: f, IsExclusive: !defaultGroups[g], Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, LongContextPricingEnabled: true, AllowImageGeneration: true, ImageRateMultiplier: 1, VideoRateMultiplier: 1, BatchImageDiscountMultiplier: 1, BatchImageHoldMultiplier: 1, PeakRateMultiplier: 1, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: models}, SupportedModelScopes: []string{}}
-		p.Groups = append(p.Groups, PlannedGroup{SourceGroup: g, RateMultiplier: f, DefaultUserPublic: defaultGroups[g], Models: models, Native: native})
+		native.RPMLimit = rpm
+		p.Groups = append(p.Groups, PlannedGroup{SourceGroup: g, RateMultiplier: f, DefaultUserPublic: defaultGroups[g], RPMLimit: rpm, Models: models, Native: native})
 		for _, model := range models {
 			candidates := graph[g][model]
 			platform := overrides[g][model]
@@ -279,6 +297,10 @@ func PlanRouting(b Bundle, m RoutingMapping) (*RoutingPlan, error) {
 			}
 			p.Routes = append(p.Routes, RoutingRoute{Group: g, Model: model, Platform: platform})
 		}
+	}
+	p.SignupRPMLimit, err = requestLimits.ceiling(publicGroups)
+	if err != nil {
+		return nil, err
 	}
 	sort.Slice(p.Differences, func(i, j int) bool {
 		a, b := p.Differences[i], p.Differences[j]

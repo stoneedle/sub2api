@@ -51,6 +51,7 @@ type PlannedAccessUser struct {
 	TargetID int64              `json:"target_id"`
 	Groups   []string           `json:"source_usable_groups"`
 	Rates    map[string]float64 `json:"source_group_rate_overrides"`
+	RPMLimit int                `json:"native_user_rpm_limit"`
 	Source   sourceUser         `json:"-"`
 }
 
@@ -74,6 +75,8 @@ type AccessPlan struct {
 	Users           []PlannedAccessUser `json:"users"`
 	Keys            []PlannedKey        `json:"keys"`
 	OmittedGroups   []string            `json:"unmapped_source_usable_groups"`
+	GroupRPMLimits  map[string]int      `json:"native_base_group_rpm_limits"`
+	Differences     []Finding           `json:"native_behavior_changes"`
 	Findings        []Finding           `json:"requires_resolution"`
 	Ready           bool                `json:"ready_for_access_import"`
 }
@@ -122,7 +125,21 @@ func PlanAccess(b Bundle, m AccessMapping) (*AccessPlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &AccessPlan{BundleSHA256: hash, USDPerCNY: m.USDPerCNY, ClientKeyFormat: m.ClientKeyFormat, Users: []PlannedAccessUser{}, Keys: []PlannedKey{}, OmittedGroups: []string{}}
+	requestLimits, err := readSourceRequestLimits(b)
+	if err != nil {
+		return nil, err
+	}
+	p := &AccessPlan{BundleSHA256: hash, USDPerCNY: m.USDPerCNY, ClientKeyFormat: m.ClientKeyFormat, Users: []PlannedAccessUser{}, Keys: []PlannedKey{}, OmittedGroups: []string{}, GroupRPMLimits: map[string]int{}, Differences: []Finding{}}
+	if requestLimits.enabled {
+		p.Differences = append(p.Differences, nativeRequestRateDifference())
+	}
+	for group := range m.GroupIDs {
+		rpm, err := requestLimits.rpm(group)
+		if err != nil {
+			return nil, err
+		}
+		p.GroupRPMLimits[group] = rpm
+	}
 	problem := func(code, detail string) { p.Findings = append(p.Findings, Finding{Code: code, Detail: detail}) }
 	if !validFX {
 		problem("EXPLICIT_FX_REQUIRED", "key limits require explicit positive usd_per_cny matching the imported wallets")
@@ -157,6 +174,10 @@ func PlanAccess(b Bundle, m AccessMapping) (*AccessPlan, error) {
 			}
 		}
 		sort.Strings(x.Groups)
+		x.RPMLimit, err = requestLimits.ceiling(x.Groups)
+		if err != nil {
+			return nil, err
+		}
 		p.Users = append(p.Users, x)
 	}
 	for id := range m.UserIDs {

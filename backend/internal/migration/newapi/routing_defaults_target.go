@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -42,7 +43,8 @@ func PrepareRoutingDefaults(ctx context.Context, db *sql.DB, b Bundle, m Routing
 	return &m, nil
 }
 
-// ConfigureRoutingDefaults only changes migration-owned group visibility. It is
+// ConfigureRoutingDefaults changes migration-owned visibility/RPM and the native
+// signup RPM default in one transaction. It is
 // pre-activation work: no users/keys/rates/pricing bindings or enabled accounts.
 // Native GroupRepository owns the updates and their scheduler outbox events.
 func ConfigureRoutingDefaults(ctx context.Context, db *sql.DB, b Bundle, m RoutingMapping, commit bool) (*RoutingReceipt, error) {
@@ -85,13 +87,20 @@ func ConfigureRoutingDefaults(ctx context.Context, db *sql.DB, b Bundle, m Routi
 	if blocked {
 		return nil, errors.New("configure routing defaults before users/access/pricing or account activation; refusing a live authorization change")
 	}
+	if _, err := c.ExecContext(ctx, "LOCK TABLE settings IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+		return nil, err
+	}
 	groups, hash, err := routingDefaultsSnapshot(ctx, c, db, p)
 	if err != nil {
 		return nil, err
 	}
-	changed := false
+	signupRPM, err := routingSignupRPM(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	changed := signupRPM != p.SignupRPMLimit
 	for _, g := range p.Groups {
-		changed = changed || groups[g.SourceGroup].IsExclusive != g.Native.IsExclusive
+		changed = changed || groups[g.SourceGroup].IsExclusive != g.Native.IsExclusive || groups[g.SourceGroup].RPMLimit != g.RPMLimit
 	}
 	if !changed {
 		return verifyRouting(ctx, c, db, p)
@@ -102,7 +111,7 @@ func ConfigureRoutingDefaults(ctx context.Context, db *sql.DB, b Bundle, m Routi
 	repo := repository.NewGroupRepository(c, db)
 	for _, g := range p.Groups {
 		native := groups[g.SourceGroup]
-		if native.IsExclusive == g.Native.IsExclusive {
+		if native.IsExclusive == g.Native.IsExclusive && native.RPMLimit == g.RPMLimit {
 			continue
 		}
 		before, err := c.Group.Get(ctx, native.ID)
@@ -110,6 +119,7 @@ func ConfigureRoutingDefaults(ctx context.Context, db *sql.DB, b Bundle, m Routi
 			return nil, err
 		}
 		native.IsExclusive = g.Native.IsExclusive
+		native.RPMLimit = g.RPMLimit
 		if err := repo.Update(ctx, native); err != nil {
 			return nil, err
 		}
@@ -117,7 +127,7 @@ func ConfigureRoutingDefaults(ctx context.Context, db *sql.DB, b Bundle, m Routi
 		if err != nil {
 			return nil, err
 		}
-		before.IsExclusive, before.UpdatedAt = after.IsExclusive, after.UpdatedAt
+		before.IsExclusive, before.RpmLimit, before.UpdatedAt = after.IsExclusive, after.RpmLimit, after.UpdatedAt
 		beforeJSON, err := json.Marshal(before)
 		if err != nil {
 			return nil, err
@@ -127,8 +137,11 @@ func ConfigureRoutingDefaults(ctx context.Context, db *sql.DB, b Bundle, m Routi
 			return nil, err
 		}
 		if !bytes.Equal(beforeJSON, afterJSON) {
-			return nil, errors.New("native default visibility update changed unrelated group fields; entire configuration rolled back")
+			return nil, errors.New("native routing defaults update changed unrelated group fields; entire configuration rolled back")
 		}
+	}
+	if err := configureRoutingSignupRPM(ctx, c, p); err != nil {
+		return nil, err
 	}
 	receipt, err := verifyRouting(ctx, c, db, p)
 	if err != nil {
@@ -171,10 +184,45 @@ func routingDefaultsSnapshot(ctx context.Context, c *ent.Client, db *sql.DB, p *
 	if err := verifyRoutingDefaultExposure(ctx, c, ids); err != nil {
 		return nil, "", err
 	}
-	raw, err := json.Marshal(states)
+	rpmSetting, err := repository.NewSettingRepository(c).Get(ctx, service.SettingKeyDefaultUserRPMLimit)
+	if err != nil && !errors.Is(err, service.ErrSettingNotFound) {
+		return nil, "", err
+	}
+	raw, err := json.Marshal(struct {
+		Groups    map[string]json.RawMessage `json:"groups"`
+		SignupRPM *service.Setting           `json:"signup_rpm"`
+	}{states, rpmSetting})
 	if err != nil {
 		return nil, "", err
 	}
 	hash := sha256.Sum256(raw)
 	return groups, hex.EncodeToString(hash[:]), nil
+}
+
+func routingSignupRPM(ctx context.Context, c *ent.Client) (int, error) {
+	repo := repository.NewSettingRepository(c)
+	raw, err := repo.GetValue(ctx, service.SettingKeyDefaultUserRPMLimit)
+	if errors.Is(err, service.ErrSettingNotFound) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	rpm, err := strconv.ParseInt(raw, 10, 32)
+	if err != nil || rpm < 0 {
+		return 0, errors.New("native signup RPM default is invalid; resolve its owner before routing configuration")
+	}
+	reader := service.NewSettingService(repo, nil)
+	if reader.GetDefaultUserRPMLimit(ctx) != int(rpm) {
+		return 0, errors.New("native signup RPM reader differs from stored default")
+	}
+	return int(rpm), nil
+}
+
+func configureRoutingSignupRPM(ctx context.Context, c *ent.Client, p *RoutingPlan) error {
+	current, err := routingSignupRPM(ctx, c)
+	if err != nil || current == p.SignupRPMLimit {
+		return err
+	}
+	return repository.NewSettingRepository(c).Set(ctx, service.SettingKeyDefaultUserRPMLimit, strconv.Itoa(p.SignupRPMLimit))
 }

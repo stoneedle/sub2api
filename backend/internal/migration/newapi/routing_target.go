@@ -24,6 +24,8 @@ type RoutingReceipt struct {
 	BundleSHA256        string           `json:"bundle_sha256"`
 	AccountIDs          map[int64]int64  `json:"source_to_target_account_ids"`
 	GroupIDs            map[string]int64 `json:"source_to_target_group_ids"`
+	GroupRPMLimits      map[string]int   `json:"native_group_rpm_limits"`
+	SignupRPMLimit      int              `json:"native_signup_user_rpm_limit"`
 	Routes              int              `json:"native_routes"`
 	Archived            map[int64]string `json:"archived_source_channels"`
 	AllAccountsDisabled bool             `json:"all_accounts_disabled"`
@@ -72,6 +74,9 @@ func ImportRouting(ctx context.Context, db *sql.DB, b Bundle, m RoutingMapping, 
 	if groups != 0 || accounts != 0 || routes != 0 {
 		return nil, errors.New("native routing domain is not empty; refusing duplicate import, merge or overwrite")
 	}
+	if _, err := c.ExecContext(ctx, "LOCK TABLE settings IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+		return nil, err
+	}
 	groupRepo := repository.NewGroupRepository(c, db)
 	accountRepo := repository.NewAdminAccountRepository(c, db, nil)
 	routeRepo := repository.NewCompositeModelRouteRepository(c)
@@ -98,6 +103,16 @@ func ImportRouting(ctx context.Context, db *sql.DB, b Bundle, m RoutingMapping, 
 		if err := routeRepo.Create(ctx, &native); err != nil {
 			return nil, err
 		}
+	}
+	currentRPM, err := routingSignupRPM(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	if currentRPM != 0 && currentRPM != plan.SignupRPMLimit {
+		return nil, errors.New("native signup RPM default is already configured differently; refusing an initial routing takeover")
+	}
+	if err := configureRoutingSignupRPM(ctx, c, plan); err != nil {
+		return nil, err
 	}
 	receipt, err := verifyRouting(ctx, c, db, plan)
 	if err != nil {
@@ -157,7 +172,7 @@ func routingGroupMatches(native *service.Group, g PlannedGroup) bool {
 }
 
 func verifyRouting(ctx context.Context, c *ent.Client, db *sql.DB, p *RoutingPlan) (*RoutingReceipt, error) {
-	result := &RoutingReceipt{BundleSHA256: p.BundleSHA256, AccountIDs: map[int64]int64{}, GroupIDs: map[string]int64{}, Archived: p.Archived, AllAccountsDisabled: true}
+	result := &RoutingReceipt{BundleSHA256: p.BundleSHA256, AccountIDs: map[int64]int64{}, GroupIDs: map[string]int64{}, GroupRPMLimits: map[string]int{}, SignupRPMLimit: p.SignupRPMLimit, Archived: p.Archived, AllAccountsDisabled: true}
 	groupRepo := repository.NewGroupRepository(c, db)
 	accountRepo := repository.NewAccountRepository(c, db, nil)
 	for _, g := range p.Groups {
@@ -169,10 +184,16 @@ func verifyRouting(ctx context.Context, c *ent.Client, db *sql.DB, p *RoutingPla
 		if err != nil {
 			return nil, err
 		}
-		if !routingGroupMatches(native, g) || native.IsExclusive != g.Native.IsExclusive {
+		if !routingGroupMatches(native, g) || native.IsExclusive != g.Native.IsExclusive || native.RPMLimit != g.RPMLimit {
 			return nil, fmt.Errorf("native group policy mismatch for %q", g.SourceGroup)
 		}
 		result.GroupIDs[g.SourceGroup] = native.ID
+		result.GroupRPMLimits[g.SourceGroup] = native.RPMLimit
+	}
+	if rpm, err := routingSignupRPM(ctx, c); err != nil {
+		return nil, err
+	} else if rpm != p.SignupRPMLimit {
+		return nil, errors.New("native signup RPM default differs from reviewed routing policy")
 	}
 	if err := verifyRoutingDefaultExposure(ctx, c, result.GroupIDs); err != nil {
 		return nil, err

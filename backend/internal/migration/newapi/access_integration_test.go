@@ -57,6 +57,10 @@ func TestNativeAccessTransactionAndHTTPAuthentication(t *testing.T) {
 		require.NoError(t, err)
 		b.Tables["users"].rows[i] = raw
 	}
+	b = withRequestLimitOptions(t, b, map[string]string{
+		"ModelRequestRateLimitEnabled": "true", "ModelRequestRateLimitSuccessCount": "2",
+		"ModelRequestRateLimitGroup": `{"contract-access-vip":[0,4]}`,
+	})
 	userMap, err := UserMappingTemplate(b)
 	require.NoError(t, err)
 	userMap.USDPerCNY = m.USDPerCNY
@@ -92,6 +96,10 @@ func TestNativeAccessTransactionAndHTTPAuthentication(t *testing.T) {
 		// A public base must not revive this imported user's revoked access;
 		// restricted keys derived from a public base must remain exclusive.
 		g.IsExclusive = name != "vip" && name != "blocked"
+		g.RPMLimit = 2
+		if name == "vip" {
+			g.RPMLimit = 4
+		}
 		require.NoError(t, groupRepo.Create(ctx, &g))
 		groupIDs = append(groupIDs, g.ID)
 		m.GroupIDs[source] = g.ID
@@ -120,11 +128,24 @@ func TestNativeAccessTransactionAndHTTPAuthentication(t *testing.T) {
 		require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM "+table).Scan(&n))
 		fixtureCounts[table] = n
 	}
+	// A native RPM-only override must not be invisible to the existing price
+	// override check, especially zero which bypasses the group's request cap.
+	rateRepo := repository.NewUserGroupRateRepository(db)
+	zero := 0
+	require.NoError(t, rateRepo.SyncGroupRPMOverrides(ctx, m.GroupIDs["contract-access-vip"], []service.GroupRPMOverrideInput{{UserID: m.UserIDs[1], RPMOverride: &zero}}))
+	_, err = ImportAccess(ctx, db, b, m, true)
+	require.ErrorContains(t, err, "group request overrides")
+	require.NoError(t, rateRepo.ClearGroupRPMOverrides(ctx, m.GroupIDs["contract-access-vip"]))
 	receipt, err := ImportAccess(ctx, db, b, m, false)
 	require.NoError(t, err)
 	assert.True(t, receipt.Verified)
 	assert.False(t, receipt.Committed)
 	assert.Len(t, receipt.KeyIDs, 9)
+	for _, id := range m.UserIDs {
+		var rpm int
+		require.NoError(t, db.QueryRowContext(ctx, "SELECT rpm_limit FROM users WHERE id=$1", id).Scan(&rpm))
+		assert.Zero(t, rpm, "dry-run rolls back the shared user ceiling too")
+	}
 	for _, table := range tables {
 		var n int
 		require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM "+table).Scan(&n))
@@ -153,6 +174,7 @@ func TestNativeAccessTransactionAndHTTPAuthentication(t *testing.T) {
 	receipt, err = ImportAccess(ctx, db, b, m, true)
 	require.NoError(t, err)
 	assert.True(t, receipt.Committed)
+	assert.Equal(t, map[int64]int{1: 4, 2: 4}, receipt.UserRPMLimits)
 	for _, id := range receipt.ScopeGroupIDs {
 		groupIDs = append(groupIDs, id)
 	}
@@ -233,4 +255,22 @@ func TestNativeAccessTransactionAndHTTPAuthentication(t *testing.T) {
 	}
 	_, err = VerifyAccess(ctx, db, b, m)
 	require.NoError(t, err, "authentication and billing introspection must not consume wallets or key quota")
+	verifyNativeAccessRequestRPM(t, ctx, db, m)
+	_, err = VerifyAccess(ctx, db, b, m)
+	require.NoError(t, err, "RPM admission changes counters, not balances, key quotas or migrated rights")
+	userRepo := repository.NewUserRepository(client, db)
+	require.NoError(t, userRepo.Update(ctx, &service.User{ID: m.UserIDs[1], RPMLimit: 0}, service.UserUpdateFields{RPMLimit: true}))
+	_, err = VerifyAccess(ctx, db, b, m)
+	require.ErrorContains(t, err, "shared request ceiling")
+	require.NoError(t, userRepo.Update(ctx, &service.User{ID: m.UserIDs[1], RPMLimit: 4}, service.UserUpdateFields{RPMLimit: true}))
+	scope, err := groupRepo.GetByIDLite(ctx, receipt.ScopeGroupIDs[2])
+	require.NoError(t, err)
+	scope.RPMLimit = 0
+	require.NoError(t, groupRepo.Update(ctx, scope))
+	_, err = VerifyAccess(ctx, db, b, m)
+	require.ErrorContains(t, err, "scoped model permission or rate")
+	scope.RPMLimit = 4
+	require.NoError(t, groupRepo.Update(ctx, scope))
+	_, err = VerifyAccess(ctx, db, b, m)
+	require.NoError(t, err)
 }
