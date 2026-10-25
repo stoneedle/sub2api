@@ -149,7 +149,10 @@ func PlanPages(b Bundle, m PagesMapping) (*PagesPlan, error) {
 		if err != nil {
 			return nil, err
 		}
-		content := strings.ReplaceAll(string(data), "{{API_BASE_URL}}", strings.TrimRight(root.String(), "/"))
+		// Git checkout line endings must not change the reviewed tariff-like
+		// content fingerprint or break repeat verification across platforms.
+		canonical := strings.ReplaceAll(string(data), "\r\n", "\n")
+		content := strings.ReplaceAll(canonical, "{{API_BASE_URL}}", strings.TrimRight(root.String(), "/"))
 		if len(content) > 1<<20 || strings.Contains(content, "{{") {
 			return nil, errors.New("native guide exceeds page limit or contains unresolved template tokens")
 		}

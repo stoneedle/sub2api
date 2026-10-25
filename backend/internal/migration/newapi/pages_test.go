@@ -39,6 +39,7 @@ func TestPagesPlanCoversEverySourceTranslationAndUsesNativeRoutes(t *testing.T) 
 		assert.Contains(t, page.Markdown, "/model-plaza")
 		assert.Contains(t, page.Markdown, "/usage")
 		assert.NotContains(t, page.Markdown, "{{")
+		assert.NotContains(t, page.Markdown, "\r", "published page bytes stay canonical across Git checkout platforms")
 		assert.NotContains(t, page.Markdown, "](/wallet)")
 		assert.NotContains(t, page.Markdown, "](/online-creation)")
 		for _, source := range p.Dispositions {
