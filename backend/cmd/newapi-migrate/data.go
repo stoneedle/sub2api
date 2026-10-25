@@ -15,11 +15,11 @@ import (
 
 func dataActionAccess(action string) (targetAccess, error) {
 	switch action {
-	case "user-map", "routing-map", "access-map", "page-map", "plan-users", "plan-routing", "plan-access", "plan-pages", "plan-media", "plan-obligations", "gift-map", "plan-gifts":
+	case "user-map", "routing-map", "access-map", "page-map", "plan-users", "plan-routing", "plan-access", "plan-pages", "plan-media", "plan-obligations", "gift-map", "plan-gifts", "plan-branding":
 		return targetOffline, nil
-	case "verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts":
+	case "verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts", "branding-map", "verify-branding":
 		return targetReadOnly, nil
-	case "check-users", "import-users", "check-routing", "import-routing", "check-access", "import-access", "check-pages", "import-pages", "check-gifts", "import-gifts":
+	case "check-users", "import-users", "check-routing", "import-routing", "check-access", "import-access", "check-pages", "import-pages", "check-gifts", "import-gifts", "check-branding", "import-branding":
 		return targetWrite, nil
 	default:
 		return targetOffline, fmt.Errorf("unknown data action %q", action)
@@ -53,6 +53,9 @@ func runDataAction(action, bundlePath, mappingPath string, options migrationTarg
 		return nil, err
 	}
 	defer bundle.Close()
+	if action == "branding-map" || strings.HasSuffix(action, "branding") {
+		return runBrandingAction(action, bundle, mappingPath, options)
+	}
 	if action == "plan-media" || action == "plan-obligations" {
 		if mappingPath != "" {
 			return nil, errors.New("obligation/media inventory does not accept or approve a mapping")

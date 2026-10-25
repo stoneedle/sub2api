@@ -44,13 +44,13 @@ func TestTargetConsentDistinguishesVerificationFromRollbackWrites(t *testing.T) 
 		})
 	}
 	// Checks are not read-only operations merely because they roll back.
-	for _, action := range []string{"check-users", "check-routing", "check-access", "check-pages", "check-gifts", "import-users", "import-routing", "import-access", "import-pages", "import-gifts"} {
+	for _, action := range []string{"check-users", "check-routing", "check-access", "check-pages", "check-gifts", "check-branding", "import-users", "import-routing", "import-access", "import-pages", "import-gifts", "import-branding"} {
 		access, err := dataActionAccess(action)
 		require.NoError(t, err)
 		assert.Equal(t, targetWrite, access)
 		require.ErrorContains(t, prod.validate(access, false), "confirm-production-write")
 	}
-	for _, action := range []string{"verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts"} {
+	for _, action := range []string{"verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts", "branding-map", "verify-branding"} {
 		access, err := dataActionAccess(action)
 		require.NoError(t, err)
 		assert.Equal(t, targetReadOnly, access)
@@ -100,6 +100,9 @@ func TestTargetCLIRefusesInvalidConsentBeforeFilesOrConnections(t *testing.T) {
 		{"import needs separate consent", []string{"-import-prices", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-out", "main_test.go"}, "confirm-production-write"},
 		{"check also needs write consent", []string{"-data-action", "check-pages", "-bundle-file", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-out", "main_test.go"}, "confirm-production-write"},
 		{"production requires private receipt", []string{"-verify-prices", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target"}, "private -out"},
+		{"brand baseline requires private receipt", []string{"-data-action", "branding-map", "-bundle-file", "not-opened.json"}, "private -out"},
+		{"brand plan requires private receipt", []string{"-data-action", "plan-branding", "-bundle-file", "not-opened.json"}, "private -out"},
+		{"brand check needs separate production consent", []string{"-data-action", "check-branding", "-bundle-file", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-out", "main_test.go"}, "confirm-production-write"},
 		{"source has no target", []string{"-print-sql", "-target-environment", "production", "-expect-target-database", "sub2api_target"}, "offline/source"},
 		{"cannot initialize production", []string{"-initialize-dev-target", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-confirm-production-write", "sub2api_target"}, "development-only"},
 		{"consent cannot overwrite receipt", []string{"-import-prices", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-confirm-production-write", "sub2api_target", "-out", "main_test.go"}, "reserve report"},
