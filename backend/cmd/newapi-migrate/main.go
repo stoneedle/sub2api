@@ -1,6 +1,6 @@
 // newapi-migrate prepares a cross-product migration without starting a server.
-// Source access is read-only. Target schema initialization is restricted to
-// the explicitly named local development database and uses native migrations.
+// Source access is read-only. Target access follows an explicit environment
+// and access intent; only development schema initialization is offered here.
 package main
 
 import (
@@ -34,8 +34,8 @@ func run(args []string, stdout, stderr io.Writer) error {
 	schema := flags.String("source-schema", "public", "source PostgreSQL schema")
 	pricingFile := flags.String("convert-prices", "", "compile a reviewed price book (expression/ratio/fixed image); no database access")
 	auditPricing := flags.String("audit-prices", "", "audit a reviewed book against the existing native local catalog and settlement precision; no DB/network or activation")
-	importPricingFile := flags.String("import-dev-prices", "", "atomically persist and verify a reviewed price book and base/scope bindings in local sub2api_dev; never activates traffic")
-	verifyPricingFile := flags.String("verify-dev-prices", "", "independently verify a reviewed native price book without changing data")
+	importPricingFile := flags.String("import-prices", "", "atomically persist and verify a reviewed price book and base/scope bindings in the selected native target; never activates traffic")
+	verifyPricingFile := flags.String("verify-prices", "", "independently verify a reviewed native price book without changing data")
 	mediaExportFile := flags.String("export-media", "", "GET and verify source media objects listed in this private bundle; requires -source-env-file and a NEW -media-dir; never writes source storage")
 	mediaVerifyFile := flags.String("verify-media-export", "", "independently verify a private local media archive against this original source bundle")
 	mediaDir := flags.String("media-dir", "", "private local media archive directory; new for export, existing for verification")
@@ -45,6 +45,9 @@ func run(args []string, stdout, stderr io.Writer) error {
 	mappingFile := flags.String("mapping-file", "", "explicit reviewed identity/currency mapping for a data action")
 	printSQL := flags.Bool("print-sql", false, "emit the identical read-only psql inventory script; do not connect")
 	initializeTarget := flags.Bool("initialize-dev-target", false, "initialize local sub2api_dev using native config and native SQL migrations; no application data is imported")
+	targetEnvironment := flags.String("target-environment", "development", "development (local debug sub2api_dev) or production (explicit native release/standard target); never changes config")
+	expectedTargetDatabase := flags.String("expect-target-database", "", "mandatory exact database identity for production target operations; not a connection setting")
+	confirmProductionWrite := flags.String("confirm-production-write", "", "must equal the expected production database for import/check writes; no effect on business or operator authorization")
 	out := flags.String("out", "", "create a new report file; refuses to overwrite existing evidence (default stdout)")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -73,6 +76,25 @@ func run(args []string, stdout, stderr io.Writer) error {
 	}
 	if (*exportEnv != "" || *mediaExportFile != "" || *mediaVerifyFile != "" || *dataAction == "user-map" || *dataAction == "page-map" || *dataAction == "plan-media" || *dataAction == "plan-obligations") && *out == "" {
 		return errors.New("private source, identity, obligation and media operations require a private -out file, never stdout")
+	}
+	targetOptions := migrationTargetOptions{Environment: *targetEnvironment, ExpectedDatabase: *expectedTargetDatabase, ConfirmProductionWrite: *confirmProductionWrite}
+	access := targetOffline
+	if *initializeTarget || *importPricingFile != "" {
+		access = targetWrite
+	} else if *verifyPricingFile != "" {
+		access = targetReadOnly
+	} else if *dataAction != "" {
+		var err error
+		access, err = dataActionAccess(*dataAction)
+		if err != nil {
+			return err
+		}
+	}
+	if err := targetOptions.validate(access, *initializeTarget); err != nil {
+		return err
+	}
+	if targetOptions.Environment == "production" && *out == "" {
+		return errors.New("production target operations require a new private -out receipt")
 	}
 	// Reserve the evidence path BEFORE executing any database mutation.
 	writer := stdout
@@ -103,15 +125,15 @@ func run(args []string, stdout, stderr io.Writer) error {
 		} else if *exportEnv != "" {
 			result, err = exportSourceBundle(*exportEnv, *schema)
 		} else if *dataAction != "" {
-			result, err = runDataAction(*dataAction, *bundleFile, *mappingFile)
+			result, err = runDataAction(*dataAction, *bundleFile, *mappingFile, targetOptions)
 		} else if *initializeTarget {
 			result, err = initializeDevelopmentTarget()
 		} else if *auditPricing != "" {
 			result, err = auditPricingFile(*auditPricing)
 		} else if *importPricingFile != "" {
-			result, err = developmentPriceBook(*importPricingFile, true)
+			result, err = targetPriceBook(*importPricingFile, true, targetOptions)
 		} else if *verifyPricingFile != "" {
-			result, err = developmentPriceBook(*verifyPricingFile, false)
+			result, err = targetPriceBook(*verifyPricingFile, false, targetOptions)
 		} else {
 			result, err = convertPricingFile(*pricingFile)
 		}

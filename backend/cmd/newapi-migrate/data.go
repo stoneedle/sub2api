@@ -13,6 +13,19 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/migration/newapi"
 )
 
+func dataActionAccess(action string) (targetAccess, error) {
+	switch action {
+	case "user-map", "routing-map", "access-map", "page-map", "plan-users", "plan-routing", "plan-access", "plan-pages", "plan-media", "plan-obligations":
+		return targetOffline, nil
+	case "verify-users", "verify-routing", "verify-access", "verify-pages":
+		return targetReadOnly, nil
+	case "check-users", "import-users", "check-routing", "import-routing", "check-access", "import-access", "check-pages", "import-pages":
+		return targetWrite, nil
+	default:
+		return targetOffline, fmt.Errorf("unknown data action %q", action)
+	}
+}
+
 func exportSourceBundle(envFile, schema string) (newapi.Bundle, error) {
 	db, err := openSourceFromFile(envFile)
 	if err != nil {
@@ -28,11 +41,10 @@ func exportSourceBundle(envFile, schema string) (newapi.Bundle, error) {
 	return bundle, nil
 }
 
-func runDataAction(action, bundlePath, mappingPath string) (any, error) {
-	switch action {
-	case "user-map", "routing-map", "access-map", "plan-users", "check-users", "import-users", "verify-users", "plan-routing", "check-routing", "import-routing", "verify-routing", "plan-access", "check-access", "import-access", "verify-access", "plan-media", "plan-obligations", "page-map", "plan-pages", "check-pages", "import-pages", "verify-pages":
-	default:
-		return nil, fmt.Errorf("unknown data action %q", action)
+func runDataAction(action, bundlePath, mappingPath string, options migrationTargetOptions) (any, error) {
+	intent, err := dataActionAccess(action)
+	if err != nil {
+		return nil, err
 	}
 	if bundlePath == "" {
 		return nil, errors.New("data actions require -bundle-file")
@@ -72,7 +84,7 @@ func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 		return nil, errors.New("this data action requires -mapping-file")
 	}
 	if strings.HasSuffix(action, "pages") {
-		return runPagesAction(action, bundle, mappingPath)
+		return runPagesAction(action, bundle, mappingPath, options)
 	}
 	var users newapi.UserMapping
 	var routing newapi.RoutingMapping
@@ -101,24 +113,25 @@ func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	db, err := openDevelopmentTarget(ctx)
+	target, err := openMigrationTarget(ctx, options, intent)
 	if err != nil {
 		return nil, err
 	}
-	defer db.Close()
+	defer target.db.Close()
+	db := target.db
 	switch action {
 	case "verify-access":
-		return newapi.VerifyAccess(ctx, db, bundle, access)
+		return target.report(newapi.VerifyAccess(ctx, db, bundle, access))
 	case "check-access", "import-access":
-		return newapi.ImportAccess(ctx, db, bundle, access, action == "import-access")
+		return target.report(newapi.ImportAccess(ctx, db, bundle, access, action == "import-access"))
 	case "verify-users":
-		return newapi.VerifyUsers(ctx, db, bundle, users)
+		return target.report(newapi.VerifyUsers(ctx, db, bundle, users))
 	case "verify-routing":
-		return newapi.VerifyRouting(ctx, db, bundle, routing)
+		return target.report(newapi.VerifyRouting(ctx, db, bundle, routing))
 	case "check-users", "import-users":
-		return newapi.ImportUsers(ctx, db, bundle, users, action == "import-users")
+		return target.report(newapi.ImportUsers(ctx, db, bundle, users, action == "import-users"))
 	default:
-		return newapi.ImportRouting(ctx, db, bundle, routing, action == "import-routing")
+		return target.report(newapi.ImportRouting(ctx, db, bundle, routing, action == "import-routing"))
 	}
 }
 

@@ -21,20 +21,24 @@ func convertPricingFile(path string) (*newapi.PriceBookPlan, error) {
 	return newapi.CompilePriceBook(book)
 }
 
-func developmentPriceBook(path string, write bool) (*newapi.PriceBookReceipt, error) {
+func targetPriceBook(path string, write bool, options migrationTargetOptions) (*targetReport, error) {
 	book, err := readPriceBook(path)
 	if err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	db, err := openDevelopmentTarget(ctx)
+	access := targetReadOnly
+	if write {
+		access = targetWrite
+	}
+	target, err := openMigrationTarget(ctx, options, access)
 	if err != nil {
 		return nil, err
 	}
-	defer db.Close()
+	defer target.db.Close()
 	if write {
-		return newapi.ImportPriceBook(ctx, db, book)
+		return target.report(newapi.ImportPriceBook(ctx, target.db, book))
 	}
-	return newapi.VerifyPriceBook(ctx, db, book)
+	return target.report(newapi.VerifyPriceBook(ctx, target.db, book))
 }

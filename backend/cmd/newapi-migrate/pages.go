@@ -4,11 +4,10 @@ import (
 	"context"
 	"time"
 
-	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/migration/newapi"
 )
 
-func runPagesAction(action string, b newapi.Bundle, mappingFile string) (any, error) {
+func runPagesAction(action string, b newapi.Bundle, mappingFile string, options migrationTargetOptions) (any, error) {
 	var mapping newapi.PagesMapping
 	if err := readDataJSON(mappingFile, &mapping); err != nil {
 		return nil, err
@@ -18,17 +17,17 @@ func runPagesAction(action string, b newapi.Bundle, mappingFile string) (any, er
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	db, err := openDevelopmentTarget(ctx)
+	access, err := dataActionAccess(action)
 	if err != nil {
 		return nil, err
 	}
-	defer db.Close()
-	cfg, err := config.Load()
+	target, err := openMigrationTarget(ctx, options, access)
 	if err != nil {
 		return nil, err
 	}
+	defer target.db.Close()
 	if action == "verify-pages" {
-		return newapi.VerifyPages(ctx, db, cfg.Pricing.DataDir, b, mapping)
+		return target.report(newapi.VerifyPages(ctx, target.db, target.cfg.Pricing.DataDir, b, mapping))
 	}
-	return newapi.ImportPages(ctx, db, cfg.Pricing.DataDir, b, mapping, action == "import-pages")
+	return target.report(newapi.ImportPages(ctx, target.db, target.cfg.Pricing.DataDir, b, mapping, action == "import-pages"))
 }
