@@ -30,7 +30,7 @@ func exportSourceBundle(envFile, schema string) (newapi.Bundle, error) {
 
 func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 	switch action {
-	case "user-map", "routing-map", "plan-users", "check-users", "import-users", "verify-users", "plan-routing", "check-routing", "import-routing", "verify-routing":
+	case "user-map", "routing-map", "access-map", "plan-users", "check-users", "import-users", "verify-users", "plan-routing", "check-routing", "import-routing", "verify-routing", "plan-access", "check-access", "import-access", "verify-access":
 	default:
 		return nil, fmt.Errorf("unknown data action %q", action)
 	}
@@ -44,12 +44,15 @@ func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 	if err := bundle.Validate(); err != nil {
 		return nil, err
 	}
-	if action == "user-map" || action == "routing-map" {
+	if action == "user-map" || action == "routing-map" || action == "access-map" {
 		if mappingPath != "" {
 			return nil, errors.New("mapping generation does not read -mapping-file")
 		}
 		if action == "routing-map" {
 			return newapi.RoutingMappingTemplate(bundle)
+		}
+		if action == "access-map" {
+			return newapi.AccessMappingTemplate(bundle)
 		}
 		return newapi.UserMappingTemplate(bundle)
 	}
@@ -58,7 +61,15 @@ func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 	}
 	var users newapi.UserMapping
 	var routing newapi.RoutingMapping
-	if strings.HasSuffix(action, "routing") {
+	var access newapi.AccessMapping
+	if strings.HasSuffix(action, "access") {
+		if err := readDataJSON(mappingPath, &access); err != nil {
+			return nil, err
+		}
+		if action == "plan-access" {
+			return newapi.PlanAccess(bundle, access)
+		}
+	} else if strings.HasSuffix(action, "routing") {
 		if err := readDataJSON(mappingPath, &routing); err != nil {
 			return nil, err
 		}
@@ -81,6 +92,10 @@ func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 	}
 	defer db.Close()
 	switch action {
+	case "verify-access":
+		return newapi.VerifyAccess(ctx, db, bundle, access)
+	case "check-access", "import-access":
+		return newapi.ImportAccess(ctx, db, bundle, access, action == "import-access")
 	case "verify-users":
 		return newapi.VerifyUsers(ctx, db, bundle, users)
 	case "verify-routing":

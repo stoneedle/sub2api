@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"sort"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -27,7 +26,8 @@ type UserReceipt struct {
 }
 
 // ImportUsers is an offline, one-shot import into an empty native user domain.
-// Native Ent and UserRepository own creation, email identity and group grants.
+// Native Ent and UserRepository own creation and email identity. Access import
+// separately owns group grants, rates and keys; new users start with no grants.
 // The only direct monetary write is the exact initial numeric balance in that
 // SAME transaction; it is not a recharge, so it must not replay commissions.
 // Repeating the command is rejected rather than re-crediting existing wallets.
@@ -115,12 +115,6 @@ func verifyUsers(ctx context.Context, c *ent.Client, plan *UserPlan) (*UserRecei
 		}
 		if u.Role != p.Role || u.Username != p.Native.Username || u.PasswordHash != p.Native.PasswordHash || u.Status != p.Native.Status || u.Concurrency != p.Native.Concurrency || !u.RestrictPublicGroups || !u.CreatedAt.Equal(p.CreatedAt) {
 			return nil, fmt.Errorf("native identity/permission mismatch for source user %d", p.SourceID)
-		}
-		a, b := append([]int64(nil), u.AllowedGroups...), append([]int64(nil), p.Native.AllowedGroups...)
-		sort.Slice(a, func(i, j int) bool { return a[i] < a[j] })
-		sort.Slice(b, func(i, j int) bool { return b[i] < b[j] })
-		if fmt.Sprint(a) != fmt.Sprint(b) {
-			return nil, fmt.Errorf("native group grants mismatch for source user %d", p.SourceID)
 		}
 		identities, err := c.AuthIdentity.Query().Where(authidentity.UserID(u.ID), authidentity.ProviderType("email")).All(ctx)
 		if err != nil {

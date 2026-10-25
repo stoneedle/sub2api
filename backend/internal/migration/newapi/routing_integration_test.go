@@ -5,6 +5,7 @@ package newapi
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -109,4 +110,60 @@ func TestNativeRoutingTransactionIncludesBindingsRoutesAndOutbox(t *testing.T) {
 		require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM "+table).Scan(&n))
 		assert.Equal(t, before[table], n, "mid-batch rollback: %s", table)
 	}
+}
+
+// Optional private fixtures exercise the already imported real routing domain
+// without copying its credentials into the public repository or changing it.
+func TestNativeBaseRoutingVerificationAfterScopedAccess(t *testing.T) {
+	bundlePath := os.Getenv("NEWAPI_ROUTING_BUNDLE_FILE")
+	mappingPath := os.Getenv("NEWAPI_ROUTING_MAPPING_FILE")
+	if bundlePath == "" || mappingPath == "" {
+		t.Skip("provide private routing bundle/mapping paths to check the real imported domain")
+	}
+	ctx, db := nativeMigrationTarget(t)
+	data, err := os.ReadFile(bundlePath)
+	require.NoError(t, err)
+	var b Bundle
+	require.NoError(t, json.Unmarshal(data, &b))
+	data, err = os.ReadFile(mappingPath)
+	require.NoError(t, err)
+	var m RoutingMapping
+	require.NoError(t, json.Unmarshal(data, &m))
+	p, err := PlanRouting(b, m)
+	require.NoError(t, err)
+	require.True(t, p.Ready)
+	original, err := VerifyRouting(ctx, db, b, m)
+	require.NoError(t, err)
+	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
+	tx, err := client.Tx(ctx)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	txctx := ent.NewTxContext(ctx, tx)
+	groupRepo := repository.NewAdminGroupRepository(tx.Client(), db)
+	baseID := original.GroupIDs[p.Groups[0].SourceGroup]
+	base, err := groupRepo.GetByIDLite(txctx, baseID)
+	require.NoError(t, err)
+	scope := *base
+	scope.ID = 0
+	scope.Name = "contract-base-verifier-scoped-access"
+	require.NoError(t, groupRepo.CreateFromSource(txctx, &scope, baseID))
+	routeRepo := repository.NewCompositeModelRouteRepository(tx.Client())
+	routes, err := routeRepo.ListByGroup(txctx, baseID, true)
+	require.NoError(t, err)
+	require.NotEmpty(t, routes)
+	route := routes[0]
+	route.ID = 0
+	route.GroupID = scope.ID
+	require.NoError(t, routeRepo.Create(txctx, &route))
+	// Extra scoped bindings and routes must not be mistaken for corrupted BASE
+	// routing. VerifyAccess separately owns exact scope/grant reconciliation.
+	verified, err := verifyRouting(txctx, tx.Client(), db, p)
+	require.NoError(t, err)
+	assert.Equal(t, original.AccountIDs, verified.AccountIDs)
+	assert.Equal(t, original.GroupIDs, verified.GroupIDs)
+	assert.Equal(t, original.Routes, verified.Routes)
+	require.NoError(t, tx.Rollback())
+	verified, err = VerifyRouting(ctx, db, b, m)
+	require.NoError(t, err)
+	assert.Equal(t, original.GroupIDs, verified.GroupIDs)
 }

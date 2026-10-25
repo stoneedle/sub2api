@@ -32,15 +32,15 @@ func TestNativeUserImportTransactionAndReconciliation(t *testing.T) {
 	require.Zero(t, before)
 
 	// Source user 1 is inserted and funded first. The second user then violates
-	// a REAL native FK through the existing group-grant repository path.
+	// a REAL native PostgreSQL integer range constraint in UserRepository.
 	broken := m
 	broken.Users = append([]UserIdentity(nil), m.Users...)
-	broken.Users[1].AllowedGroupIDs = []int64{9223372036854775807}
+	broken.Users[1].Concurrency = 1 << 40
 	_, err = ImportUsers(ctx, db, b, broken, true)
 	require.Error(t, err)
 	var pgErr *pq.Error
 	require.ErrorAs(t, err, &pgErr)
-	assert.Equal(t, pq.ErrorCode("23503"), pgErr.Code)
+	assert.Equal(t, pq.ErrorCode("22003"), pgErr.Code)
 	for _, table := range []string{"users", "auth_identities", "user_allowed_groups"} {
 		require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM "+table).Scan(&before))
 		assert.Zero(t, before, "mid-import failure must roll back %s, including earlier wallets", table)

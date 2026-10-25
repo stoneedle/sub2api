@@ -48,14 +48,13 @@ type UserMapping struct {
 }
 
 type UserIdentity struct {
-	SourceID        int64   `json:"source_id"`
-	SourceUsername  string  `json:"source_username"`
-	SourceRole      int     `json:"source_role"`
-	Action          string  `json:"action"` // import or archive-deleted
-	Email           string  `json:"email"`
-	Role            string  `json:"role"`
-	Concurrency     int     `json:"concurrency"`
-	AllowedGroupIDs []int64 `json:"allowed_group_ids"`
+	SourceID       int64  `json:"source_id"`
+	SourceUsername string `json:"source_username"`
+	SourceRole     int    `json:"source_role"`
+	Action         string `json:"action"` // import or archive-deleted
+	Email          string `json:"email"`
+	Role           string `json:"role"`
+	Concurrency    int    `json:"concurrency"`
 }
 
 type PlannedUser struct {
@@ -97,7 +96,7 @@ func UserMappingTemplate(b Bundle) (UserMapping, error) {
 		return UserMapping{}, err
 	}
 	for _, u := range users {
-		m := UserIdentity{SourceID: u.ID, SourceUsername: u.Username, SourceRole: u.Role, Action: "import", Email: strings.TrimSpace(u.Email), Concurrency: 5, AllowedGroupIDs: []int64{}}
+		m := UserIdentity{SourceID: u.ID, SourceUsername: u.Username, SourceRole: u.Role, Action: "import", Email: strings.TrimSpace(u.Email), Concurrency: 5}
 		switch u.Role {
 		case 1:
 			m.Role = service.RoleUser
@@ -232,7 +231,7 @@ func PlanUsers(b Bundle, mapping UserMapping) (*UserPlan, error) {
 		if u.Status != 1 {
 			status = service.StatusDisabled
 		}
-		p.Native = service.User{Email: p.Email, Username: u.Username, PasswordHash: u.Password, Role: p.Role, Status: status, Concurrency: m.Concurrency, Notes: u.Remark, AllowedGroups: m.AllowedGroupIDs, RestrictPublicGroups: true}
+		p.Native = service.User{Email: p.Email, Username: u.Username, PasswordHash: u.Password, Role: p.Role, Status: status, Concurrency: m.Concurrency, Notes: u.Remark, RestrictPublicGroups: true}
 		imported = imported.Add(amount)
 		plan.Users = append(plan.Users, p)
 	}

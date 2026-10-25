@@ -185,13 +185,23 @@ func verifyRouting(ctx context.Context, c *ent.Client, db *sql.DB, p *RoutingPla
 			ids = append(ids, result.GroupIDs[g])
 		}
 		slices.Sort(ids)
-		actualIDs := append([]int64(nil), native.GroupIDs...)
+		// This owner verifies base routing only. Access import owns additional
+		// scoped groups and independently verifies their copied bindings/routes.
+		actualIDs := []int64{}
+		for _, id := range native.GroupIDs {
+			for _, baseID := range result.GroupIDs {
+				if id == baseID {
+					actualIDs = append(actualIDs, id)
+					break
+				}
+			}
+		}
 		slices.Sort(actualIDs)
-		if !slices.Equal(ids, actualIDs) || len(native.AccountGroups) != len(ids) {
+		if !slices.Equal(ids, actualIDs) {
 			return nil, fmt.Errorf("native group bindings mismatch for source channel %d", a.SourceID)
 		}
 		for _, binding := range native.AccountGroups {
-			if binding.Priority != a.Native.Priority {
+			if slices.Contains(actualIDs, binding.GroupID) && binding.Priority != a.Native.Priority {
 				return nil, errors.New("native per-group account priority mismatch")
 			}
 		}
@@ -218,11 +228,31 @@ func verifyRouting(ctx context.Context, c *ent.Client, db *sql.DB, p *RoutingPla
 	if err != nil {
 		return nil, err
 	}
-	routes, err := c.CompositeModelRoute.Query().Count(all)
-	if err != nil {
-		return nil, err
+	// Scoped routes are checked by VerifyAccess, not counted as extra base
+	// routes. Keep the exact per-base aggregate check after the access phase.
+	baseIDs := make([]int64, 0, len(result.GroupIDs))
+	for _, id := range result.GroupIDs {
+		baseIDs = append(baseIDs, id)
 	}
-	if len(result.GroupIDs) != len(p.Groups) || accounts != len(p.Accounts) || routes != len(p.Routes) {
+	var routeCount int
+	for _, id := range baseIDs {
+		rows, err := c.QueryContext(ctx, "SELECT count(*) FROM composite_model_routes WHERE group_id=$1", id)
+		if err != nil {
+			return nil, err
+		}
+		if !rows.Next() {
+			rows.Close()
+			return nil, errors.New("cannot read native base route count")
+		}
+		var count int
+		err = rows.Scan(&count)
+		rows.Close()
+		if err != nil {
+			return nil, err
+		}
+		routeCount += count
+	}
+	if len(result.GroupIDs) != len(p.Groups) || accounts != len(p.Accounts) || routeCount != len(p.Routes) {
 		return nil, errors.New("native routing aggregate reconciliation failed")
 	}
 	result.Verified = true
