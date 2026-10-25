@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Wei-Shaw/sub2api/internal/pkg/openai_compat"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/shopspring/decimal"
 )
@@ -38,12 +39,13 @@ type sourceChannel struct {
 }
 
 type RoutingMapping struct {
-	BundleSHA256    string                      `json:"bundle_sha256"`
-	Policy          string                      `json:"policy"` // native scheduling/request behavior, not the old gateway pipeline
-	Concurrency     int                         `json:"account_concurrency"`
-	ArchiveChannels map[int64]string            `json:"archive_channels"`
-	RetirePolicies  map[int64]map[string]string `json:"retire_source_policies"`
-	RouteOverrides  []RoutingRoute              `json:"route_overrides"`
+	BundleSHA256         string                      `json:"bundle_sha256"`
+	Policy               string                      `json:"policy"` // native scheduling/request behavior, not the old gateway pipeline
+	Concurrency          int                         `json:"account_concurrency"`
+	ArchiveChannels      map[int64]string            `json:"archive_channels"`
+	RetirePolicies       map[int64]map[string]string `json:"retire_source_policies"`
+	RouteOverrides       []RoutingRoute              `json:"route_overrides"`
+	OpenAIResponsesModes map[int64]string            `json:"openai_responses_modes"`
 }
 
 type RoutingRoute struct {
@@ -53,15 +55,16 @@ type RoutingRoute struct {
 }
 
 type PlannedAccount struct {
-	SourceID       int64           `json:"source_id"`
-	SourceName     string          `json:"source_name"`
-	SourceStatus   int             `json:"source_status"`
-	SourcePriority int64           `json:"source_priority"`
-	SourceWeight   int64           `json:"source_weight"`
-	Platform       string          `json:"native_platform"`
-	Groups         []string        `json:"source_groups"`
-	Models         []string        `json:"public_models"`
-	Native         service.Account `json:"-"` // secret-bearing, never serialize a routing plan
+	SourceID            int64           `json:"source_id"`
+	SourceName          string          `json:"source_name"`
+	SourceStatus        int             `json:"source_status"`
+	SourcePriority      int64           `json:"source_priority"`
+	SourceWeight        int64           `json:"source_weight"`
+	Platform            string          `json:"native_platform"`
+	Groups              []string        `json:"source_groups"`
+	Models              []string        `json:"public_models"`
+	OpenAIResponsesMode string          `json:"openai_responses_mode,omitempty"`
+	Native              service.Account `json:"-"` // secret-bearing, never serialize a routing plan
 }
 
 type PlannedGroup struct {
@@ -97,9 +100,13 @@ func RoutingMappingTemplate(b Bundle) (RoutingMapping, error) {
 	if err != nil {
 		return RoutingMapping{}, err
 	}
-	m := RoutingMapping{BundleSHA256: hash, Policy: "native", Concurrency: 5, ArchiveChannels: map[int64]string{}, RetirePolicies: map[int64]map[string]string{}, RouteOverrides: []RoutingRoute{}}
+	m := RoutingMapping{BundleSHA256: hash, Policy: "native", Concurrency: 5, ArchiveChannels: map[int64]string{}, RetirePolicies: map[int64]map[string]string{}, RouteOverrides: []RoutingRoute{}, OpenAIResponsesModes: map[int64]string{}}
 	for _, c := range channels {
 		switch c.Type {
+		case 1:
+			// Preserve the ordinary CC entry rather than assuming an unprobed
+			// provider has Responses. Other inbound formats use native bridges.
+			m.OpenAIResponsesModes[c.ID] = string(openai_compat.ResponsesSupportModeForceChatCompletions)
 		case 60:
 			m.ArchiveChannels[c.ID] = "retire chained New API gateway; original record remains in the private bundle"
 		case 61:
@@ -155,6 +162,16 @@ func PlanRouting(b Bundle, m RoutingMapping) (*RoutingPlan, error) {
 			p.Findings = append(p.Findings, Finding{Code: "CHANNEL_POLICY_MAPPING_REQUIRED", Detail: fmt.Sprintf("channel %d: %s", c.ID, err)})
 			continue
 		}
+		if platform == service.PlatformOpenAI {
+			mode := m.OpenAIResponsesModes[c.ID]
+			if mode != string(openai_compat.ResponsesSupportModeForceChatCompletions) && mode != string(openai_compat.ResponsesSupportModeForceResponses) {
+				p.Findings = append(p.Findings, Finding{Code: "OPENAI_UPSTREAM_PROTOCOL_REQUIRED", Detail: fmt.Sprintf("channel %d requires explicit force_chat_completions or force_responses; native unprobed auto assumes Responses, not source endpoint passthrough", c.ID)})
+				continue
+			}
+			account.OpenAIResponsesMode = mode
+			account.Native.Extra[openai_compat.ExtraKeyResponsesMode] = mode
+			changes = append(changes, Finding{Code: "NATIVE_UPSTREAM_PROTOCOL", Detail: fmt.Sprintf("channel %d explicitly selects native %s; other text formats use native bridges, not source endpoint passthrough or proof of upstream capabilities", c.ID, mode)})
+		}
 		p.Differences = append(p.Differences, changes...)
 		p.Accounts = append(p.Accounts, account)
 		for _, g := range account.Groups {
@@ -169,6 +186,18 @@ func PlanRouting(b Bundle, m RoutingMapping) (*RoutingPlan, error) {
 					graph[g][model][platform] = account.SourcePriority
 				}
 			}
+		}
+	}
+	for id := range m.OpenAIResponsesModes {
+		valid := false
+		for _, c := range channels {
+			if c.ID == id && c.Type == 1 {
+				valid = true
+				break
+			}
+		}
+		if !valid {
+			return nil, fmt.Errorf("OpenAI protocol choice references unknown/non-OpenAI channel %d", id)
 		}
 	}
 	for id := range m.ArchiveChannels {

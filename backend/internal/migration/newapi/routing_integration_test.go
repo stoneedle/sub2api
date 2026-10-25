@@ -162,6 +162,26 @@ func TestNativeBaseRoutingVerificationAfterScopedAccess(t *testing.T) {
 	assert.Equal(t, original.AccountIDs, verified.AccountIDs)
 	assert.Equal(t, original.GroupIDs, verified.GroupIDs)
 	assert.Equal(t, original.Routes, verified.Routes)
+	// Verify the actual imported domain refuses protocol drift or account-model
+	// filtering bypass. Both mutations are inside this same rollback-only tx.
+	accounts := repository.NewAccountRepository(tx.Client(), db, nil)
+	for _, a := range p.Accounts {
+		if a.OpenAIResponsesMode == "" {
+			continue
+		}
+		id := original.AccountIDs[a.SourceID]
+		wrong := "force_responses"
+		if a.OpenAIResponsesMode == wrong {
+			wrong = "force_chat_completions"
+		}
+		require.NoError(t, accounts.UpdateExtra(txctx, id, map[string]any{"openai_responses_mode": wrong}))
+		_, err = verifyRouting(txctx, tx.Client(), db, p)
+		require.ErrorContains(t, err, "protocol/model-filter policy mismatch")
+		require.NoError(t, accounts.UpdateExtra(txctx, id, map[string]any{"openai_responses_mode": a.OpenAIResponsesMode, "openai_passthrough": true}))
+		_, err = verifyRouting(txctx, tx.Client(), db, p)
+		require.ErrorContains(t, err, "protocol/model-filter policy mismatch")
+		break
+	}
 	require.NoError(t, tx.Rollback())
 	verified, err = VerifyRouting(ctx, db, b, m)
 	require.NoError(t, err)

@@ -14,6 +14,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent"
 	dbgroup "github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/schema/mixins"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/openai_compat"
 	"github.com/Wei-Shaw/sub2api/internal/repository"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
@@ -179,6 +180,9 @@ func verifyRouting(ctx context.Context, c *ent.Client, db *sql.DB, p *RoutingPla
 		}
 		if native.Name != a.Native.Name || native.Platform != a.Platform || native.Type != service.AccountTypeAPIKey || native.Status != service.StatusDisabled || native.Schedulable || native.Priority != a.Native.Priority || native.Concurrency != a.Native.Concurrency || native.RateMultiplier == nil || *native.RateMultiplier != 1 || !bytes.Equal(expected, actual) {
 			return nil, fmt.Errorf("native credential/priority/status mismatch for source channel %d (credentials suppressed)", a.SourceID)
+		}
+		if native.IsOpenAIPassthroughEnabled() || (a.OpenAIResponsesMode != "" && native.Extra[openai_compat.ExtraKeyResponsesMode] != a.OpenAIResponsesMode) {
+			return nil, fmt.Errorf("native account protocol/model-filter policy mismatch for source channel %d", a.SourceID)
 		}
 		ids := make([]int64, 0, len(a.Groups))
 		for _, g := range a.Groups {

@@ -77,6 +77,33 @@ func TestRoutingPlanUsesNativeProviderOwnerAndExplicitModelGraph(t *testing.T) {
 	assert.NotContains(t, string(raw), "synthetic-key-")
 }
 
+func TestRoutingPlanRequiresExplicitNativeOpenAIProtocolWithoutFabricatedProbe(t *testing.T) {
+	b, m := routingBundleFixture(t)
+	delete(m.OpenAIResponsesModes, 1)
+	p, err := PlanRouting(b, m)
+	require.NoError(t, err)
+	assert.False(t, p.Ready)
+	assert.Contains(t, fmt.Sprint(p.Findings), "OPENAI_UPSTREAM_PROTOCOL_REQUIRED")
+	for _, mode := range []string{"force_chat_completions", "force_responses"} {
+		m.OpenAIResponsesModes[1] = mode
+		p, err = PlanRouting(b, m)
+		require.NoError(t, err)
+		require.True(t, p.Ready, "%+v", p.Findings)
+		assert.Equal(t, mode, p.Accounts[0].OpenAIResponsesMode)
+		assert.Equal(t, mode, p.Accounts[0].Native.Extra["openai_responses_mode"])
+		assert.NotContains(t, p.Accounts[0].Native.Extra, "openai_responses_supported", "explicit policy is not probe evidence")
+		assert.False(t, p.Accounts[0].Native.IsOpenAIPassthroughEnabled())
+		assert.False(t, p.Accounts[0].Native.IsModelSupported("undeclared-premium"))
+	}
+	m.OpenAIResponsesModes[1] = "auto"
+	p, err = PlanRouting(b, m)
+	require.NoError(t, err)
+	assert.False(t, p.Ready, "unprobed native auto is not an approved source protocol policy")
+	m.OpenAIResponsesModes[2] = "force_responses"
+	_, err = PlanRouting(b, m)
+	require.ErrorContains(t, err, "unknown/non-OpenAI channel")
+}
+
 func TestRoutingPlanDoesNotSilentlyDropUnsupportedChannelBehavior(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
