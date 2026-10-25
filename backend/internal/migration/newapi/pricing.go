@@ -61,6 +61,31 @@ func ConvertRatioTextTokenPricing(model, platform string, scale float64, factors
 	return ConvertTextTokenPricing(model, expression, platform, scale)
 }
 
+// ConvertFixedImagePricing preserves source ModelPrice billing per generated
+// image. Native RequestCount carries the actual generated count; this is NOT
+// token pricing and must never inherit a catalog token tariff.
+func ConvertFixedImagePricing(model, platform, priceCNY string, scale float64) (service.ChannelModelPricing, error) {
+	identity, err := ConvertTextTokenPricing(model, `tier("identity", p * 0 + c * 0)`, platform, scale)
+	if err != nil {
+		return service.ChannelModelPricing{}, err
+	}
+	source, err := decimal.NewFromString(priceCNY)
+	if err != nil || source.IsNegative() {
+		return service.ChannelModelPricing{}, errors.New("explicit nonnegative per-image CNY price is required")
+	}
+	price := source.Mul(decimal.NewFromFloat(scale))
+	// channel_model_pricing.per_request_price is numeric(20,10), unlike token
+	// prices and interval per_request_price (20,12). No implicit rounding.
+	if !price.Equal(price.Round(10)) || !price.LessThan(decimal.New(1, 10)) {
+		return service.ChannelModelPricing{}, errors.New("per-image price cannot be exactly stored in native numeric(20,10)")
+	}
+	value, _ := price.Float64()
+	if !decimal.NewFromFloat(value).Equal(price) {
+		return service.ChannelModelPricing{}, errors.New("per-image price cannot survive native application float serialization")
+	}
+	return service.ChannelModelPricing{Platform: identity.Platform, Models: identity.Models, BillingMode: service.BillingModeImage, PerRequestPrice: floatPointer(value), FastMultiplier: floatPointer(1), FlexMultiplier: floatPointer(1)}, nil
+}
+
 type staticTier struct {
 	name   string
 	prices map[string]float64
@@ -158,7 +183,11 @@ func parseStaticTier(expression string, scale float64) (staticTier, error) {
 		if !price.Round(12).Equal(price) || price.GreaterThanOrEqual(decimal.NewFromInt(100000000)) {
 			return staticTier{}, errors.New("per-token price cannot be exactly stored in native numeric(20,12); an explicit pricing/rounding decision is required")
 		}
-		tier.prices[term[1]], _ = price.Float64()
+		value, _ := price.Float64()
+		if !decimal.NewFromFloat(value).Equal(price) {
+			return staticTier{}, errors.New("per-token price cannot survive native application float serialization")
+		}
+		tier.prices[term[1]] = value
 		rest = strings.TrimSpace(rest[len(term[0]):])
 		if rest == "" {
 			break

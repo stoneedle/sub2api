@@ -115,6 +115,49 @@ func TestOrdinaryRatioPricesUseNativeBillingAndApplyGroupRateOnce(t *testing.T) 
 	require.ErrorContains(t, err, "explicit")
 }
 
+func TestFixedImagePriceUsesGeneratedCountAndDoesNotInheritTokenRates(t *testing.T) {
+	pricing, err := ConvertFixedImagePricing("image-price-contract", service.PlatformOpenAI, "0.8", 0.5)
+	require.NoError(t, err)
+	assert.Equal(t, service.BillingModeImage, pricing.BillingMode)
+	billing := service.NewBillingService(nil, nil)
+	resolver := service.NewModelPricingResolver(service.NewChannelService(&nativePricingRepo{pricing: pricing}, nil, nil, nil, nil), billing)
+	id := int64(1)
+	for _, count := range []int{1, 3} {
+		cost, err := billing.CalculateCostUnified(service.CostInput{Ctx: context.Background(), Model: "image-price-contract", GroupID: &id, Resolver: resolver, RequestCount: count, SizeTier: "4K", RateMultiplier: 0.25, Tokens: service.UsageTokens{InputTokens: 100000, OutputTokens: 100000}})
+		require.NoError(t, err)
+		assert.InDelta(t, float64(count)*0.1, cost.ActualCost, 1e-12, "source fixed image price is per generated image, not per HTTP call or token")
+	}
+	_, err = ConvertFixedImagePricing("image", service.PlatformOpenAI, "0.00000000001", 1)
+	require.ErrorContains(t, err, "numeric(20,10)")
+	free, err := ConvertFixedImagePricing("free-image", service.PlatformOpenAI, "0", 1)
+	require.NoError(t, err)
+	require.NotNil(t, free.PerRequestPrice)
+	assert.Zero(t, *free.PerRequestPrice)
+}
+
+func TestPriceBookReportsAllModelFindingsBeforeAnyImport(t *testing.T) {
+	image := "0.8"
+	book := PricingBook{Name: "book", USDPerCNY: "1", ExpectedModels: 3, Models: []PricingContract{
+		{Model: "image", Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &image},
+		{Model: "imprecise", Platforms: []string{service.PlatformGemini}, Ratio: &RatioTokenFactors{QuotaPerCNY: 500000, Model: "0.15", Completion: "8.333333333333", CacheRead: "0.1", CacheWrite: "1.25", CacheWrite1h: "2"}},
+		{Model: "nonlinear", Platforms: []string{service.PlatformOpenAI}, Expression: `tier("x", p * 2) * header("x")`},
+	}}
+	plan, err := CompilePriceBook(book)
+	require.NoError(t, err)
+	assert.False(t, plan.Ready)
+	assert.Len(t, plan.Pricing, 1)
+	assert.Len(t, plan.Findings, 2)
+	book.Models = book.Models[:1]
+	book.ExcludedModels = map[string]string{"imprecise": "rounding decision pending", "nonlinear": "policy review pending"}
+	plan, err = CompilePriceBook(book)
+	require.NoError(t, err)
+	assert.True(t, plan.Ready, "explicit excluded models may be kept only in an unbound preview")
+	book.BaseGroupIDs = []int64{1}
+	plan, err = CompilePriceBook(book)
+	require.NoError(t, err)
+	assert.False(t, plan.Ready, "partial previews must not be bound to runtime groups")
+}
+
 // Only repository I/O is substituted. Native cache loading, model/platform
 // lookup, resolver, interval selection and billing all run.
 type nativePricingRepo struct {

@@ -32,8 +32,9 @@ func run(args []string, stdout, stderr io.Writer) error {
 	sourceFile := flags.String("source-env-file", "", "read SQL_DSN only from an existing New API dotenv file; never inherit process SQL_DSN")
 	inventoryFile := flags.String("inventory-file", "", "an existing credential-free JSON inventory produced by the emitted psql script")
 	schema := flags.String("source-schema", "public", "source PostgreSQL schema")
-	pricingFile := flags.String("convert-text-prices", "", "convert an explicit text/cache price mapping JSON file into native Channel pricing; no database access")
-	importPricingFile := flags.String("import-dev-text-prices", "", "persist and verify converted text prices through the native Channel repository in local sub2api_dev; never activates traffic")
+	pricingFile := flags.String("convert-prices", "", "compile a reviewed price book (expression/ratio/fixed image); no database access")
+	importPricingFile := flags.String("import-dev-prices", "", "atomically persist and verify a reviewed price book and base/scope bindings in local sub2api_dev; never activates traffic")
+	verifyPricingFile := flags.String("verify-dev-prices", "", "independently verify a reviewed native price book without changing data")
 	exportEnv := flags.String("export-source", "", "export a SECRET-BEARING consistent source bundle from this dotenv file; -out is mandatory")
 	dataAction := flags.String("data-action", "", "private bundle operation: user-map/routing-map/access-map or plan/check/import/verify-users/routing/access")
 	bundleFile := flags.String("bundle-file", "", "private source bundle for a data action; never commit this file")
@@ -48,7 +49,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return errors.New("unexpected positional arguments")
 	}
 	modes := 0
-	for _, enabled := range []bool{*printSQL, *sourceFile != "", *inventoryFile != "", *initializeTarget, *pricingFile != "", *importPricingFile != "", *exportEnv != "", *dataAction != ""} {
+	for _, enabled := range []bool{*printSQL, *sourceFile != "", *inventoryFile != "", *initializeTarget, *pricingFile != "", *importPricingFile != "", *verifyPricingFile != "", *exportEnv != "", *dataAction != ""} {
 		if enabled {
 			modes++
 		}
@@ -78,7 +79,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		writer = report
 	}
 	var payload []byte
-	if *initializeTarget || *pricingFile != "" || *importPricingFile != "" || *exportEnv != "" || *dataAction != "" {
+	if *initializeTarget || *pricingFile != "" || *importPricingFile != "" || *verifyPricingFile != "" || *exportEnv != "" || *dataAction != "" {
 		var result any
 		var err error
 		if *exportEnv != "" {
@@ -88,7 +89,9 @@ func run(args []string, stdout, stderr io.Writer) error {
 		} else if *initializeTarget {
 			result, err = initializeDevelopmentTarget()
 		} else if *importPricingFile != "" {
-			result, err = importDevelopmentTextPrices(*importPricingFile)
+			result, err = developmentPriceBook(*importPricingFile, true)
+		} else if *verifyPricingFile != "" {
+			result, err = developmentPriceBook(*verifyPricingFile, false)
 		} else {
 			result, err = convertPricingFile(*pricingFile)
 		}
