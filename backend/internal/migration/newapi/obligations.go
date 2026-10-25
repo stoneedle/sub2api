@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/shopspring/decimal"
 )
 
 type sourceMediaAsset struct {
@@ -197,17 +199,33 @@ type ReferralExposure struct {
 	Deleted               bool   `json:"owner_deleted"`
 }
 
+type RedemptionObligation struct {
+	SourceID   int64  `json:"source_redemption_id"`
+	CreatorID  int64  `json:"source_creator_user_id"`
+	UsedUserID int64  `json:"source_used_user_id,omitempty"`
+	Status     int    `json:"source_status"`
+	Quota      string `json:"source_quota"`
+	GiftCNY    string `json:"source_gift_cny"`
+	CreatedAt  int64  `json:"source_created_unix"`
+	RedeemedAt int64  `json:"source_redeemed_unix,omitempty"`
+	ExpiresAt  int64  `json:"source_expiry_unix,omitempty"`
+	Deleted    bool   `json:"source_deleted"`
+	Action     string `json:"required_disposition"`
+}
+
 type ObligationPlan struct {
-	BundleSHA256     string               `json:"bundle_sha256"`
-	ObservedAt       time.Time            `json:"source_observed_at"`
-	Stage            string               `json:"stage"`
-	Payments         []PaymentObligation  `json:"payments"`
-	Inflight         []InflightGeneration `json:"inflight_generations"`
-	Referral         []ReferralExposure   `json:"principal_referral_exposures"`
-	ActiveJobs       map[string]int       `json:"active_durable_jobs_by_type"`
-	HistoricalCounts map[string]int       `json:"terminal_history_counts"`
-	Media            *MediaPlan           `json:"media"`
-	Findings         []Finding            `json:"requires_resolution"`
+	BundleSHA256      string                 `json:"bundle_sha256"`
+	ObservedAt        time.Time              `json:"source_observed_at"`
+	Stage             string                 `json:"stage"`
+	Payments          []PaymentObligation    `json:"payments"`
+	Redemptions       []RedemptionObligation `json:"redemptions"`
+	RedemptionGiftCNY string                 `json:"nominal_available_redemption_gift_cny"`
+	Inflight          []InflightGeneration   `json:"inflight_generations"`
+	Referral          []ReferralExposure     `json:"principal_referral_exposures"`
+	ActiveJobs        map[string]int         `json:"active_durable_jobs_by_type"`
+	HistoricalCounts  map[string]int         `json:"terminal_history_counts"`
+	Media             *MediaPlan             `json:"media"`
+	Findings          []Finding              `json:"requires_resolution"`
 }
 
 // PlanObligations inventories outstanding rights. It NEVER replays historical
@@ -328,9 +346,12 @@ func PlanObligations(b Bundle) (*ObligationPlan, error) {
 			p.Findings = append(p.Findings, Finding{Code: "LEGACY_AFF_QUOTA_REVIEW_REQUIRED", Detail: fmt.Sprintf("source user %d has a legacy aff_quota column value not consumed by the current source wallet owner", u.ID)})
 		}
 	}
+	if err := planRedemptionObligations(b, p, per); err != nil {
+		return nil, err
+	}
 	// These domains have no reviewed importer yet. Nonempty rows must not be
 	// turned into a green generic archive manifest, even when another test passes.
-	for _, table := range []string{"redemptions", "user_subscriptions", "subscription_orders", "subscription_pre_consume_records", "invoice_requests", "midjourneys"} {
+	for _, table := range []string{"user_subscriptions", "subscription_orders", "subscription_pre_consume_records", "invoice_requests", "midjourneys"} {
 		if n := len(b.Tables[table]); n > 0 {
 			p.Findings = append(p.Findings, Finding{Code: "LEGACY_DOMAIN_DISPOSITION_REQUIRED", Count: int64(n), Detail: fmt.Sprintf("%s requires native mapping or reviewed terminal/unsettled disposition; raw bundle archival alone does not settle rights", table)})
 		}
@@ -339,4 +360,80 @@ func PlanObligations(b Bundle) (*ObligationPlan, error) {
 	sort.Slice(p.Inflight, func(i, j int) bool { return p.Inflight[i].SourceID < p.Inflight[j].SourceID })
 	sort.Slice(p.Referral, func(i, j int) bool { return p.Referral[i].UserID < p.Referral[j].UserID })
 	return p, nil
+}
+
+// Source redemption credits gift quota with principal=0. Native balance codes
+// can additionally trigger affiliate credit; neither a raw archive nor the
+// existence of native redeem_codes is evidence that this contract is preserved.
+func planRedemptionObligations(b Bundle, p *ObligationPlan, per int64) error {
+	rows, err := decodeRows[struct {
+		ID         int64      `json:"id"`
+		UserID     int64      `json:"user_id"`
+		Key        string     `json:"key"`
+		Status     int        `json:"status"`
+		Quota      int64      `json:"quota"`
+		CreatedAt  int64      `json:"created_time"`
+		RedeemedAt int64      `json:"redeemed_time"`
+		UsedBy     int64      `json:"used_user_id"`
+		DeletedAt  *time.Time `json:"deleted_at"`
+		ExpiresAt  int64      `json:"expired_time"`
+	}](b, "redemptions")
+	if err != nil {
+		return err
+	}
+	p.Redemptions = []RedemptionObligation{}
+	total := decimal.Zero
+	ids := map[int64]bool{}
+	keys := map[string]bool{}
+	for _, r := range rows {
+		if r.ID <= 0 || ids[r.ID] {
+			return errors.New("invalid/duplicate source redemption row identity")
+		}
+		ids[r.ID] = true
+		if r.Key == "" || len(r.Key) > 32 || strings.TrimSpace(r.Key) != r.Key || keys[r.Key] {
+			p.Findings = append(p.Findings, Finding{Code: "REDEMPTION_CODE_INTEGRITY_REQUIRED", Detail: fmt.Sprintf("redemption row %d has an invalid/duplicate presented code; code suppressed", r.ID)})
+		}
+		keys[r.Key] = true
+		gift, err := QuotaToDecimal(r.Quota, per)
+		if err != nil {
+			return err
+		}
+		x := RedemptionObligation{SourceID: r.ID, CreatorID: r.UserID, UsedUserID: r.UsedBy, Status: r.Status, Quota: strconv.FormatInt(r.Quota, 10), GiftCNY: gift, CreatedAt: r.CreatedAt, RedeemedAt: r.RedeemedAt, ExpiresAt: r.ExpiresAt, Deleted: r.DeletedAt != nil}
+		switch {
+		case x.Deleted:
+			x.Action = "archive-only-source-deleted-do-not-revive"
+			p.HistoricalCounts["deleted_redemptions"]++
+		case r.Status == 3:
+			x.Action = "archive-only-credit-already-in-wallet-do-not-replay"
+			p.HistoricalCounts["used_redemptions"]++
+			if r.UsedBy <= 0 || r.RedeemedAt <= 0 {
+				p.Findings = append(p.Findings, Finding{Code: "REDEMPTION_USED_PROVENANCE_REQUIRED", Detail: fmt.Sprintf("used redemption row %d lacks original redeemer/time", r.ID)})
+			}
+		case r.Status == 2:
+			x.Action = "preserve-disabled-code-without-reactivation"
+			p.Findings = append(p.Findings, Finding{Code: "DISABLED_REDEMPTION_DISPOSITION_REQUIRED", Detail: fmt.Sprintf("redemption row %d must remain unusable unless explicitly reviewed", r.ID)})
+		case r.Status == 1 && r.ExpiresAt != 0 && r.ExpiresAt < p.ObservedAt.Unix():
+			x.Action = "archive-only-source-expired-do-not-revive"
+			p.HistoricalCounts["expired_redemptions"]++
+		case r.Status == 1:
+			x.Action = "preserve-unredeemed-gift-through-reviewed-native-grant-no-recharge-referral"
+			// This is nominal SOURCE gift value, not target currency or approval.
+			amount, err := decimal.NewFromString(gift)
+			if err != nil {
+				return err
+			}
+			total = total.Add(amount)
+			p.Findings = append(p.Findings, Finding{Code: "UNREDEEMED_GIFT_MAPPING_REQUIRED", Detail: fmt.Sprintf("redemption row %d is still usable at the source snapshot; preserve exact gift and expiry, do not precredit or add native recharge affiliate reward", r.ID)})
+			if r.Quota <= 0 {
+				p.Findings = append(p.Findings, Finding{Code: "REDEMPTION_GIFT_VALUE_REQUIRED", Detail: fmt.Sprintf("available redemption row %d has nonpositive quota", r.ID)})
+			}
+		default:
+			x.Action = "manual-source-state-review"
+			p.Findings = append(p.Findings, Finding{Code: "UNKNOWN_REDEMPTION_STATE", Detail: fmt.Sprintf("redemption row %d has unrecognized source state", r.ID)})
+		}
+		p.Redemptions = append(p.Redemptions, x)
+	}
+	p.RedemptionGiftCNY = total.StringFixed(8)
+	sort.Slice(p.Redemptions, func(i, j int) bool { return p.Redemptions[i].SourceID < p.Redemptions[j].SourceID })
+	return nil
 }

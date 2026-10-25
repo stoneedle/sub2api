@@ -2,8 +2,10 @@ package newapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -46,6 +48,68 @@ func TestMediaPlanPreservesTaskArtifactsPastLegacyExpiryWithoutInventingAccess(t
 	require.NoError(t, err)
 	assert.False(t, plan.Ready)
 	assert.Equal(t, "MEDIA_TASK_OWNER_CONFLICT", plan.Findings[0].Code)
+}
+
+func TestRedemptionObligationsPreserveUnclaimedGiftWithoutReplayingUsedCredit(t *testing.T) {
+	b, _ := userBundleFixture(t)
+	observed, err := time.Parse(time.RFC3339Nano, b.Inventory.ObservedAt)
+	require.NoError(t, err)
+	row := func(id int, status int, quota, expiry int64) map[string]any {
+		return map[string]any{"id": id, "user_id": 1, "key": fmt.Sprintf("SECRET-REDEEM-CODE-%d", id), "name": "SECRET-NAME", "quota": quota, "status": status, "expired_time": expiry, "created_time": 1}
+	}
+	used := row(5, 3, 500000, 0)
+	used["used_user_id"] = 1
+	used["redeemed_time"] = observed.Unix() - 1
+	deleted := row(6, 1, 500000, 0)
+	deleted["deleted_at"] = observed
+	obligationRows(t, &b, "redemptions", deleted, used, row(4, 2, 500000, 0), row(3, 1, 500000, observed.Unix()-1), row(2, 1, 1, observed.Unix()), row(1, 1, 500000, 0), row(7, 1, 500000, -1))
+	plan, err := PlanObligations(b)
+	require.NoError(t, err)
+	require.Len(t, plan.Redemptions, 7)
+	assert.Equal(t, "1.00000200", plan.RedemptionGiftCNY, "only unredeemed source gift, including exact-expiry-second boundary")
+	assert.Equal(t, "preserve-unredeemed-gift-through-reviewed-native-grant-no-recharge-referral", plan.Redemptions[0].Action)
+	assert.Equal(t, "0.00000200", plan.Redemptions[1].GiftCNY)
+	assert.Equal(t, "archive-only-source-expired-do-not-revive", plan.Redemptions[2].Action)
+	assert.Equal(t, "preserve-disabled-code-without-reactivation", plan.Redemptions[3].Action)
+	assert.Equal(t, "archive-only-credit-already-in-wallet-do-not-replay", plan.Redemptions[4].Action)
+	assert.Equal(t, "archive-only-source-deleted-do-not-revive", plan.Redemptions[5].Action)
+	assert.Equal(t, "archive-only-source-expired-do-not-revive", plan.Redemptions[6].Action, "nonzero negative expiry also fails SOURCE Redeem")
+	assert.Equal(t, 2, plan.HistoricalCounts["expired_redemptions"])
+	assert.Equal(t, 1, plan.HistoricalCounts["used_redemptions"])
+	codes := []string{}
+	for _, f := range plan.Findings {
+		codes = append(codes, f.Code)
+	}
+	assert.ElementsMatch(t, []string{"UNREDEEMED_GIFT_MAPPING_REQUIRED", "UNREDEEMED_GIFT_MAPPING_REQUIRED", "DISABLED_REDEMPTION_DISPOSITION_REQUIRED"}, codes)
+	raw, err := json.Marshal(plan)
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), "SECRET-", "codes are bearer credentials, not reporting fields")
+	assert.Contains(t, plan.Stage, "NOT an entitlement import")
+}
+
+func TestRedemptionObligationsDoNotHideInvalidCodesOrUsedProvenance(t *testing.T) {
+	b, _ := userBundleFixture(t)
+	obligationRows(t, &b, "redemptions",
+		map[string]any{"id": 1, "user_id": 1, "key": "duplicate-secret", "status": 1, "quota": 0},
+		map[string]any{"id": 2, "user_id": 1, "key": "duplicate-secret", "status": 1, "quota": 500000},
+		map[string]any{"id": 3, "user_id": 1, "key": "used-secret", "status": 3, "quota": 500000},
+		map[string]any{"id": 4, "user_id": 1, "key": "unknown-secret", "status": 42, "quota": 500000},
+	)
+	plan, err := PlanObligations(b)
+	require.NoError(t, err)
+	codes := []string{}
+	for _, f := range plan.Findings {
+		codes = append(codes, f.Code)
+	}
+	for _, code := range []string{"REDEMPTION_CODE_INTEGRITY_REQUIRED", "REDEMPTION_GIFT_VALUE_REQUIRED", "REDEMPTION_USED_PROVENANCE_REQUIRED", "UNKNOWN_REDEMPTION_STATE"} {
+		assert.Contains(t, codes, code)
+	}
+	raw, err := json.Marshal(plan)
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), "secret")
+	obligationRows(t, &b, "redemptions", map[string]any{"id": 1}, map[string]any{"id": 1})
+	_, err = PlanObligations(b)
+	require.ErrorContains(t, err, "invalid/duplicate source redemption row identity")
 }
 
 func TestObligationPlanDoesNotReplayPaymentsOrHistoricalReferralCredit(t *testing.T) {
