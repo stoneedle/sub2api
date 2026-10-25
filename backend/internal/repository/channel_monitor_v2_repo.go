@@ -22,17 +22,31 @@ func NewChannelMonitorV2Repository(db *sql.DB) service.ChannelMonitorV2Repositor
 func (r *channelMonitorV2Repository) GetConfig(ctx context.Context) (*service.ChannelMonitorV2Config, error) {
 	var cfg service.ChannelMonitorV2Config
 	var platforms, thresholds []byte
-	err := r.db.QueryRowContext(ctx, `
+	rows, err := txAwareSQLExecutor(ctx, r.db, nil).QueryContext(ctx, `
 		SELECT version, enabled, refresh_interval_seconds, platforms, group_ids,
 		       COALESCE(ignored_error_categories, '{}'),
 		       COALESCE(health_thresholds, '{}'::jsonb),
 		       updated_at, updated_by
-		FROM channel_monitor_v2_config WHERE id = 1`).Scan(
+		FROM channel_monitor_v2_config WHERE id = 1`)
+	if err != nil {
+		return nil, fmt.Errorf("get channel monitor v2 config: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		return nil, fmt.Errorf("get channel monitor v2 config: %w", sql.ErrNoRows)
+	}
+	err = rows.Scan(
 		&cfg.Version, &cfg.Enabled, &cfg.RefreshIntervalSeconds, &platforms,
 		pq.Array(&cfg.GroupIDs), pq.Array(&cfg.IgnoredErrorCategories),
 		&thresholds,
 		&cfg.UpdatedAt, &cfg.UpdatedBy,
 	)
+	if closeErr := rows.Close(); err == nil {
+		err = closeErr
+	}
 	if err != nil {
 		return nil, fmt.Errorf("get channel monitor v2 config: %w", err)
 	}
@@ -65,7 +79,7 @@ func (r *channelMonitorV2Repository) UpdateConfig(ctx context.Context, cfg servi
 	}
 	var updated service.ChannelMonitorV2Config
 	var raw, rawThresholds []byte
-	err = r.db.QueryRowContext(ctx, `
+	rows, err := txAwareSQLExecutor(ctx, r.db, nil).QueryContext(ctx, `
 		UPDATE channel_monitor_v2_config
 		SET version = version + 1, enabled = $1, refresh_interval_seconds = $2,
 		    platforms = $3, group_ids = $4, ignored_error_categories = $5,
@@ -77,12 +91,23 @@ func (r *channelMonitorV2Repository) UpdateConfig(ctx context.Context, cfg servi
 		          updated_at, updated_by`,
 		cfg.Enabled, cfg.RefreshIntervalSeconds, platforms, pq.Array(cfg.GroupIDs),
 		pq.Array(cfg.IgnoredErrorCategories), thresholds, cfg.UpdatedBy, expectedVersion,
-	).Scan(&updated.Version, &updated.Enabled, &updated.RefreshIntervalSeconds, &raw,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("update channel monitor v2 config: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		return nil, service.ErrChannelMonitorV2ConfigConflict
+	}
+	err = rows.Scan(&updated.Version, &updated.Enabled, &updated.RefreshIntervalSeconds, &raw,
 		pq.Array(&updated.GroupIDs), pq.Array(&updated.IgnoredErrorCategories),
 		&rawThresholds,
 		&updated.UpdatedAt, &updated.UpdatedBy)
-	if err == sql.ErrNoRows {
-		return nil, service.ErrChannelMonitorV2ConfigConflict
+	if closeErr := rows.Close(); err == nil {
+		err = closeErr
 	}
 	if err != nil {
 		return nil, fmt.Errorf("update channel monitor v2 config: %w", err)
@@ -145,6 +170,7 @@ func (r *channelMonitorV2Repository) GetDimensions(ctx context.Context, filter s
 	platformCounts := map[string]int64{}
 	type modelValue struct {
 		platform string
+		model    string
 		count    int64
 	}
 	// Model dimensions are platform-scoped; identical names can represent
@@ -163,7 +189,7 @@ func (r *channelMonitorV2Repository) GetDimensions(ctx context.Context, filter s
 				continue
 			}
 			for _, model := range p.Models {
-				modelCounts[platform+"\x00"+model] = modelValue{platform: platform, count: 0}
+				modelCounts[platform+"\x00"+model] = modelValue{platform: platform, model: model, count: 0}
 			}
 		}
 	}
@@ -187,6 +213,7 @@ func (r *channelMonitorV2Repository) GetDimensions(ctx context.Context, filter s
 		currentModel.count += count
 		if currentModel.platform == "" {
 			currentModel.platform = platform
+			currentModel.model = displayModel
 		}
 		modelCounts[modelKey] = currentModel
 		if groupID > 0 {
@@ -205,8 +232,9 @@ func (r *channelMonitorV2Repository) GetDimensions(ctx context.Context, filter s
 	for value, count := range platformCounts {
 		result.Platforms = append(result.Platforms, service.ChannelMonitorV2Dimension{Value: value, Label: value, RequestCount: count})
 	}
-	for value, meta := range modelCounts {
-		result.Models = append(result.Models, service.ChannelMonitorV2Dimension{Value: value, Label: channelMonitorV2ModelLabel(value), Platform: meta.platform, RequestCount: meta.count})
+	for _, meta := range modelCounts {
+		// The map key separates platform counters; it is not a model selector.
+		result.Models = append(result.Models, service.ChannelMonitorV2Dimension{Value: meta.model, Label: channelMonitorV2ModelLabel(meta.model), Platform: meta.platform, RequestCount: meta.count})
 	}
 	for id, value := range groupCounts {
 		result.Groups = append(result.Groups, service.ChannelMonitorV2GroupDimension{ID: id, Name: value.name, Platform: value.platform, RequestCount: value.count})
@@ -1259,8 +1287,15 @@ func channelMonitorV2CoveredMinutes(filter service.ChannelMonitorV2Filter, cover
 // health metrics must use their common interval; otherwise error rates mix
 // unlike periods and RPM/TPM use a denominator shorter than their numerator.
 func channelMonitorV2CommonCoverageFilter(filter service.ChannelMonitorV2Filter, coverage service.ChannelMonitorV2Coverage) service.ChannelMonitorV2Filter {
-	if coverage.CoverageStart.After(filter.Start) {
-		filter.Start = coverage.CoverageStart
+	start := coverage.CoverageStart
+	if seconds := channelMonitorV2FixedBucketSeconds(filter); seconds > 0 {
+		// Rollups are keyed by bucket start. A partial historical watermark
+		// inside a bucket must not exclude that bucket's already-known facts.
+		// Rate denominators still use the unrounded coverage above.
+		start = start.UTC().Truncate(time.Duration(seconds) * time.Second)
+	}
+	if start.After(filter.Start) {
+		filter.Start = start
 	}
 	if !coverage.DataThrough.IsZero() && coverage.DataThrough.Before(filter.End) {
 		filter.End = coverage.DataThrough

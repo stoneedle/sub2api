@@ -314,6 +314,16 @@ func TestChannelMonitorV2UsageSuccessExcludesCyberBillingRows(t *testing.T) {
 	require.Contains(t, channelMonitorV2HistogramSQL, "ul.actual_cost > 0")
 }
 
+func TestChannelMonitorV2PartialCoverageKeepsOverlappingRollup(t *testing.T) {
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	filter := service.ChannelMonitorV2Filter{Start: start, End: start.Add(24 * time.Hour), Bucket: time.Hour}
+	coverage := service.ChannelMonitorV2Coverage{CoverageStart: start.Add(6*time.Hour + 17*time.Minute), DataThrough: start.Add(18*time.Hour + 13*time.Minute)}
+	effective := channelMonitorV2CommonCoverageFilter(filter, coverage)
+	require.Equal(t, start.Add(6*time.Hour), effective.Start, "include the first hour bucket containing known requests, not only buckets starting after the first covered minute")
+	require.Equal(t, coverage.DataThrough, effective.End)
+	require.Equal(t, 716.0, channelMonitorV2CoveredMinutes(filter, coverage), "rates still use actual covered minutes, not the rounded query interval")
+}
+
 func TestChannelMonitorV2RatesUseCoveredWindow(t *testing.T) {
 	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
 	filter := service.ChannelMonitorV2Filter{Start: start, End: start.Add(24 * time.Hour)}
