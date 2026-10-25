@@ -45,7 +45,7 @@ func TestNativePriceBookBindingsReconciliationAndAtomicReplacement(t *testing.T)
 			assert.Equal(t, before[table], n, "preserve preexisting %s", table)
 		}
 	})
-	base := service.Group{Name: "New API / pricebook-contract", Platform: service.PlatformComposite, Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, RateMultiplier: 1, IsExclusive: true, LongContextPricingEnabled: true, AllowImageGeneration: true, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: []string{"migration-token", "migration-image"}}}
+	base := service.Group{Name: "New API / pricebook-contract", Platform: service.PlatformComposite, Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, RateMultiplier: 1, IsExclusive: false, LongContextPricingEnabled: true, AllowImageGeneration: true, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: []string{"migration-token", "migration-image"}}}
 	require.NoError(t, groupRepo.Create(ctx, &base))
 	groupIDs = append(groupIDs, base.ID)
 	anthropic := base
@@ -57,6 +57,7 @@ func TestNativePriceBookBindingsReconciliationAndAtomicReplacement(t *testing.T)
 	scope := anthropic
 	scope.ID = 0
 	scope.Name = "New API / key 9999001"
+	scope.IsExclusive = true
 	scope.ModelAllowlist = service.GroupModelAllowlist{Enabled: true, Models: []string{"migration-token"}}
 	require.NoError(t, groupRepo.Create(ctx, &scope))
 	groupIDs = append(groupIDs, scope.ID)
@@ -72,10 +73,16 @@ func TestNativePriceBookBindingsReconciliationAndAtomicReplacement(t *testing.T)
 		route := service.CompositeModelRoute{GroupID: target.group, PublicModel: target.model, MatchType: "exact", TargetPlatform: target.platform, Endpoint: "any", Enabled: true}
 		require.NoError(t, repository.NewCompositeModelRouteRepository(client).Create(ctx, &route))
 	}
+	scope.IsExclusive = false
+	require.NoError(t, groupRepo.Update(ctx, &scope))
+	_, err := ImportPriceBook(ctx, db, book)
+	require.ErrorContains(t, err, "incompatible native pricing", "price binding must not legitimize a public key scope")
+	scope.IsExclusive = true
+	require.NoError(t, groupRepo.Update(ctx, &scope))
 	missingPlatform := book
 	missingPlatform.Models = append([]PricingContract{}, book.Models...)
 	missingPlatform.Models[0].Platforms = []string{service.PlatformOpenAI}
-	_, err := ImportPriceBook(ctx, db, missingPlatform)
+	_, err = ImportPriceBook(ctx, db, missingPlatform)
 	require.ErrorContains(t, err, "through anthropic without an exact migrated price")
 	omitted := book
 	omitted.ScopeBaseIDs = nil

@@ -39,13 +39,14 @@ type sourceChannel struct {
 }
 
 type RoutingMapping struct {
-	BundleSHA256         string                      `json:"bundle_sha256"`
-	Policy               string                      `json:"policy"` // native scheduling/request behavior, not the old gateway pipeline
-	Concurrency          int                         `json:"account_concurrency"`
-	ArchiveChannels      map[int64]string            `json:"archive_channels"`
-	RetirePolicies       map[int64]map[string]string `json:"retire_source_policies"`
-	RouteOverrides       []RoutingRoute              `json:"route_overrides"`
-	OpenAIResponsesModes map[int64]string            `json:"openai_responses_modes"`
+	BundleSHA256                  string                      `json:"bundle_sha256"`
+	Policy                        string                      `json:"policy"` // native scheduling/request behavior, not the old gateway pipeline
+	Concurrency                   int                         `json:"account_concurrency"`
+	ArchiveChannels               map[int64]string            `json:"archive_channels"`
+	RetirePolicies                map[int64]map[string]string `json:"retire_source_policies"`
+	RouteOverrides                []RoutingRoute              `json:"route_overrides"`
+	OpenAIResponsesModes          map[int64]string            `json:"openai_responses_modes"`
+	ExpectedCurrentDefaultsSHA256 string                      `json:"expected_current_defaults_sha256,omitempty"`
 }
 
 type RoutingRoute struct {
@@ -68,10 +69,11 @@ type PlannedAccount struct {
 }
 
 type PlannedGroup struct {
-	SourceGroup    string        `json:"source_group"`
-	RateMultiplier float64       `json:"rate_multiplier"`
-	Models         []string      `json:"public_models"`
-	Native         service.Group `json:"-"`
+	SourceGroup       string        `json:"source_group"`
+	RateMultiplier    float64       `json:"rate_multiplier"`
+	DefaultUserPublic bool          `json:"default_user_public"`
+	Models            []string      `json:"public_models"`
+	Native            service.Group `json:"-"`
 }
 
 type RoutingPlan struct {
@@ -213,20 +215,14 @@ func PlanRouting(b Bundle, m RoutingMapping) (*RoutingPlan, error) {
 			return nil, errors.New("cannot retire policies on a channel already explicitly archived")
 		}
 	}
-	options, err := decodeRows[struct {
-		Key   string `json:"key"`
-		Value string `json:"value"`
-	}](b, "options")
+	accessPolicy, err := readSourceAccessPolicy(b)
 	if err != nil {
 		return nil, err
 	}
-	ratios := map[string]json.RawMessage{}
-	for _, o := range options {
-		if o.Key == "GroupRatio" {
-			if err := json.Unmarshal([]byte(o.Value), &ratios); err != nil {
-				return nil, errors.New("source GroupRatio is malformed")
-			}
-		}
+	defaultGroups := accessPolicy.eligible("default")
+	configuredRates, err := accessPolicy.baseRateValues()
+	if err != nil {
+		return nil, err
 	}
 	groups := sortedKeys(graph)
 	overrides := map[string]map[string]string{}
@@ -246,20 +242,23 @@ func PlanRouting(b Bundle, m RoutingMapping) (*RoutingPlan, error) {
 		overrides[r.Group][r.Model] = r.Platform
 	}
 	for _, g := range groups {
-		rate := decimal.NewFromInt(1) // both native default and source GetGroupRatio fallback
-		if raw, ok := ratios[g]; ok {
-			rate, err = decimal.NewFromString(string(raw))
-			if err != nil {
-				return nil, fmt.Errorf("group %q ratio is malformed", g)
-			}
+		rate, err := accessPolicy.baseRate(g)
+		if err != nil {
+			return nil, fmt.Errorf("group %q ratio is malformed: %w", g, err)
+		}
+		if _, selectable := configuredRates[g]; defaultGroups[g] && !selectable {
+			p.Findings = append(p.Findings, Finding{Code: "DEFAULT_SIGNUP_SELECTABLE_GROUP_MAPPING_REQUIRED", Detail: fmt.Sprintf("source default eligibility includes group %q without a selectable GroupRatio entry; explicit signup/key policy is required", g)})
+		}
+		if override, exists := accessPolicy.overrides["default"][g]; defaultGroups[g] && exists && !override.Equal(rate) {
+			p.Findings = append(p.Findings, Finding{Code: "DEFAULT_SIGNUP_RATE_MAPPING_REQUIRED", Detail: fmt.Sprintf("source default user has a distinct absolute rate for group %q; do not expose a differently priced native public group or silently change existing base rates", g)})
 		}
 		if rate.IsNegative() || !rate.Equal(rate.Round(4)) || !rate.LessThan(decimal.New(1, 6)) {
 			return nil, fmt.Errorf("group %q ratio cannot be represented in native numeric(10,4)", g)
 		}
 		models := sortedKeys(graph[g])
 		f, _ := rate.Float64()
-		native := service.Group{Name: "New API / " + g, Description: "New API migration: native Composite routing and scheduling", Platform: service.PlatformComposite, RateMultiplier: f, IsExclusive: true, Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, LongContextPricingEnabled: true, AllowImageGeneration: true, ImageRateMultiplier: 1, VideoRateMultiplier: 1, BatchImageDiscountMultiplier: 1, BatchImageHoldMultiplier: 1, PeakRateMultiplier: 1, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: models}, SupportedModelScopes: []string{}}
-		p.Groups = append(p.Groups, PlannedGroup{SourceGroup: g, RateMultiplier: f, Models: models, Native: native})
+		native := service.Group{Name: "New API / " + g, Description: "New API migration: native Composite routing and scheduling", Platform: service.PlatformComposite, RateMultiplier: f, IsExclusive: !defaultGroups[g], Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, LongContextPricingEnabled: true, AllowImageGeneration: true, ImageRateMultiplier: 1, VideoRateMultiplier: 1, BatchImageDiscountMultiplier: 1, BatchImageHoldMultiplier: 1, PeakRateMultiplier: 1, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: models}, SupportedModelScopes: []string{}}
+		p.Groups = append(p.Groups, PlannedGroup{SourceGroup: g, RateMultiplier: f, DefaultUserPublic: defaultGroups[g], Models: models, Native: native})
 		for _, model := range models {
 			candidates := graph[g][model]
 			platform := overrides[g][model]

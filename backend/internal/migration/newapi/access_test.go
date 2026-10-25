@@ -85,6 +85,10 @@ func TestNativeScopesResolveSourceNormalizationWithoutExpandingKnownModels(t *te
 	scope, err := accessScope(base, p.Keys[1])
 	require.NoError(t, err)
 	assert.ElementsMatch(t, []string{"gpt-5", "gemini-2.5-flash-thinking-1024"}, scope.ModelAllowlist.Models)
+	assert.True(t, scope.IsExclusive, "a key's restricted derivative must not inherit a public base")
+	scope.ID = 55
+	newUser := service.User{}
+	assert.False(t, newUser.CanBindGroup(scope.ID, scope.IsExclusive), "fresh users cannot bind another key's restricted scope")
 	assert.True(t, scope.ModelAllowlist.Allows("gpt-5"))
 	assert.False(t, scope.ModelAllowlist.Allows("gpt-5-pro"))
 	empty, err := accessScope(base, p.Keys[7])

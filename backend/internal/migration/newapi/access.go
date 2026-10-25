@@ -118,21 +118,9 @@ func PlanAccess(b Bundle, m AccessMapping) (*AccessPlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	options, err := sourceAccessOptions(b)
+	policy, err := readSourceAccessPolicy(b)
 	if err != nil {
 		return nil, err
-	}
-	var usable map[string]string
-	var special map[string]map[string]string
-	var rates map[string]map[string]decimal.Decimal
-	if err = json.Unmarshal([]byte(options["UserUsableGroups"]), &usable); err != nil || usable == nil {
-		return nil, errors.New("explicit source UserUsableGroups is required")
-	}
-	if err = json.Unmarshal([]byte(options["group_ratio_setting.group_special_usable_group"]), &special); err != nil || special == nil {
-		return nil, errors.New("explicit source special usable groups is required")
-	}
-	if err = json.Unmarshal([]byte(options["GroupGroupRatio"]), &rates); err != nil || rates == nil {
-		return nil, errors.New("explicit source GroupGroupRatio is required")
 	}
 	p := &AccessPlan{BundleSHA256: hash, USDPerCNY: m.USDPerCNY, ClientKeyFormat: m.ClientKeyFormat, Users: []PlannedAccessUser{}, Keys: []PlannedKey{}, OmittedGroups: []string{}}
 	problem := func(code, detail string) { p.Findings = append(p.Findings, Finding{Code: code, Detail: detail}) }
@@ -152,24 +140,7 @@ func PlanAccess(b Bundle, m AccessMapping) (*AccessPlan, error) {
 			problem("USER_RECEIPT_REQUIRED", fmt.Sprintf("source user %d requires a unique native user receipt ID", u.ID))
 		}
 		usedTargets[id] = true
-		eligibility := map[string]bool{}
-		for g := range usable {
-			eligibility[g] = true
-		}
-		for g := range special[u.Group] {
-			switch {
-			case strings.HasPrefix(g, "-:"):
-				delete(eligibility, strings.TrimPrefix(g, "-:"))
-			case strings.HasPrefix(g, "+:"):
-				eligibility[strings.TrimPrefix(g, "+:")] = true
-			default:
-				eligibility[g] = true
-			}
-		}
-		// The source always re-adds the user's own group, even after a removal.
-		if u.Group != "" {
-			eligibility[u.Group] = true
-		}
+		eligibility := policy.eligible(u.Group)
 		x := PlannedAccessUser{SourceID: u.ID, TargetID: id, Groups: []string{}, Rates: map[string]float64{}, Source: u}
 		for _, g := range sortedKeys(eligibility) {
 			if m.GroupIDs[g] <= 0 {
@@ -177,7 +148,7 @@ func PlanAccess(b Bundle, m AccessMapping) (*AccessPlan, error) {
 				continue
 			}
 			x.Groups = append(x.Groups, g)
-			if rate, ok := rates[u.Group][g]; ok {
+			if rate, ok := policy.overrides[u.Group][g]; ok {
 				f, err := accessRate(rate)
 				if err != nil {
 					return nil, fmt.Errorf("source group override %q -> %q: %w", u.Group, g, err)

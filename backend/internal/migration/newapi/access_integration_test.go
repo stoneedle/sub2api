@@ -89,6 +89,9 @@ func TestNativeAccessTransactionAndHTTPAuthentication(t *testing.T) {
 	for _, name := range []string{"default", "vip", "blocked", "pro"} {
 		source := "contract-access-" + name
 		g := service.Group{Name: "New API / " + source, Platform: service.PlatformComposite, RateMultiplier: 1, IsExclusive: true, Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, ImageRateMultiplier: 1, VideoRateMultiplier: 1, BatchImageDiscountMultiplier: 1, BatchImageHoldMultiplier: 1, PeakRateMultiplier: 1, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: []string{"gpt-5", "gpt-5-pro"}}}
+		// A public base must not revive this imported user's revoked access;
+		// restricted keys derived from a public base must remain exclusive.
+		g.IsExclusive = name != "vip" && name != "blocked"
 		require.NoError(t, groupRepo.Create(ctx, &g))
 		groupIDs = append(groupIDs, g.ID)
 		m.GroupIDs[source] = g.ID

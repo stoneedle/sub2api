@@ -145,6 +145,7 @@ func TestNativeBaseRoutingVerificationAfterScopedAccess(t *testing.T) {
 	scope := *base
 	scope.ID = 0
 	scope.Name = "contract-base-verifier-scoped-access"
+	scope.IsExclusive = true
 	require.NoError(t, groupRepo.CreateFromSource(txctx, &scope, baseID))
 	routeRepo := repository.NewCompositeModelRouteRepository(tx.Client())
 	routes, err := routeRepo.ListByGroup(txctx, baseID, true)

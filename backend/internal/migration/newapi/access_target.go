@@ -197,8 +197,8 @@ func accessBases(ctx context.Context, c *ent.Client, db *sql.DB, m AccessMapping
 		if err != nil {
 			return nil, err
 		}
-		if g.Name != "New API / "+name || g.Platform != service.PlatformComposite || !g.IsExclusive || !g.ModelAllowlist.Enabled {
-			return nil, errors.New("routing receipt does not reference the expected native exclusive Composite group")
+		if g.Name != "New API / "+name || g.Platform != service.PlatformComposite || !g.ModelAllowlist.Enabled {
+			return nil, errors.New("routing receipt does not reference the expected native Composite group")
 		}
 		out[name] = g
 	}
@@ -235,6 +235,9 @@ func accessOwner(ctx context.Context, c *ent.Client, u PlannedAccessUser, m Acce
 func accessScope(base *service.Group, k PlannedKey) (service.Group, error) {
 	scope := *base
 	scope.ID = 0
+	// A base may be public for future signups; a key's restricted derivative
+	// must never inherit that public visibility.
+	scope.IsExclusive = true
 	scope.Name = fmt.Sprintf("New API / key %d", k.SourceID)
 	scope.Description = "Native model-restricted scope for a migrated New API key"
 	limits := map[string]bool{}

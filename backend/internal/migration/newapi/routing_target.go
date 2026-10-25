@@ -17,6 +17,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/pkg/openai_compat"
 	"github.com/Wei-Shaw/sub2api/internal/repository"
 	"github.com/Wei-Shaw/sub2api/internal/service"
+	"github.com/lib/pq"
 )
 
 type RoutingReceipt struct {
@@ -128,6 +129,33 @@ func VerifyRouting(ctx context.Context, db *sql.DB, b Bundle, m RoutingMapping) 
 	return verifyRouting(ent.NewTxContext(ctx, tx), tx.Client(), db, plan)
 }
 
+func verifyRoutingDefaultExposure(ctx context.Context, c *ent.Client, groups map[string]int64) error {
+	ids := make([]int64, 0, len(groups))
+	for _, id := range groups {
+		ids = append(ids, id)
+	}
+	rows, err := c.QueryContext(ctx, `SELECT EXISTS(SELECT 1 FROM groups g JOIN account_groups ag ON ag.group_id=g.id JOIN accounts a ON a.id=ag.account_id WHERE g.deleted_at IS NULL AND g.status='active' AND NOT g.is_exclusive AND g.id<>ALL($1) AND a.deleted_at IS NULL)`, pq.Array(ids))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		return errors.New("cannot verify native public group exposure")
+	}
+	var extra bool
+	if err := rows.Scan(&extra); err != nil {
+		return err
+	}
+	if extra {
+		return errors.New("unrelated native public group exposes upstream accounts to new users; explicit disposition required")
+	}
+	return rows.Err()
+}
+
+func routingGroupMatches(native *service.Group, g PlannedGroup) bool {
+	return native.Name == g.Native.Name && native.Platform == service.PlatformComposite && native.Status == service.StatusActive && native.RateMultiplier == g.RateMultiplier && native.LongContextPricingEnabled && native.ModelAllowlist.Enabled && slices.Equal(native.ModelAllowlist.Models, g.Models)
+}
+
 func verifyRouting(ctx context.Context, c *ent.Client, db *sql.DB, p *RoutingPlan) (*RoutingReceipt, error) {
 	result := &RoutingReceipt{BundleSHA256: p.BundleSHA256, AccountIDs: map[int64]int64{}, GroupIDs: map[string]int64{}, Archived: p.Archived, AllAccountsDisabled: true}
 	groupRepo := repository.NewGroupRepository(c, db)
@@ -141,10 +169,13 @@ func verifyRouting(ctx context.Context, c *ent.Client, db *sql.DB, p *RoutingPla
 		if err != nil {
 			return nil, err
 		}
-		if native.Platform != service.PlatformComposite || !native.IsExclusive || native.Status != service.StatusActive || native.RateMultiplier != g.RateMultiplier || !native.LongContextPricingEnabled || !native.ModelAllowlist.Enabled || !slices.Equal(native.ModelAllowlist.Models, g.Models) {
+		if !routingGroupMatches(native, g) || native.IsExclusive != g.Native.IsExclusive {
 			return nil, fmt.Errorf("native group policy mismatch for %q", g.SourceGroup)
 		}
 		result.GroupIDs[g.SourceGroup] = native.ID
+	}
+	if err := verifyRoutingDefaultExposure(ctx, c, result.GroupIDs); err != nil {
+		return nil, err
 	}
 	for _, a := range p.Accounts {
 		rows, err := c.QueryContext(ctx, `SELECT id FROM accounts WHERE extra->>'newapi_source_id'=$1 AND deleted_at IS NULL`, fmt.Sprint(a.SourceID))

@@ -41,7 +41,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	mediaVerifyFile := flags.String("verify-media-export", "", "independently verify a private local media archive against this original source bundle")
 	mediaDir := flags.String("media-dir", "", "private local media archive directory; new for export, existing for verification")
 	exportEnv := flags.String("export-source", "", "export a SECRET-BEARING consistent source bundle from this dotenv file; -out is mandatory")
-	dataAction := flags.String("data-action", "", "private bundle operation: user-map/routing-map/access-map; plan/check/import/verify-users/routing/access; plan-media/plan-obligations; page-map/plan-pages/check-pages/import-pages/verify-pages; gift-map/plan-gifts/check-gifts/import-gifts/verify-gifts; branding-map (reads native baseline)/plan-branding/check-branding/import-branding/verify-branding; smtp-map (reads native baseline)/plan-smtp/check-smtp/import-smtp/verify-smtp")
+	dataAction := flags.String("data-action", "", "private bundle operation: user-map/routing-map/access-map; plan/check/import/verify-users/routing/access; plan-media/plan-obligations; page-map/plan-pages/check-pages/import-pages/verify-pages; gift-map/plan-gifts/check-gifts/import-gifts/verify-gifts; branding-map (reads native baseline)/plan-branding/check-branding/import-branding/verify-branding; smtp-map (reads native baseline)/plan-smtp/check-smtp/import-smtp/verify-smtp; prepare-routing-defaults/check-routing-defaults/configure-routing-defaults (before users/access/pricing; verify-routing checks final public defaults)")
 	bundleFile := flags.String("bundle-file", "", "private source bundle for a data action; never commit this file")
 	mappingFile := flags.String("mapping-file", "", "explicit reviewed identity/currency mapping for a data action")
 	printSQL := flags.Bool("print-sql", false, "emit the identical read-only psql inventory script; do not connect")
@@ -75,7 +75,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	if modes != 1 {
 		return errors.New("choose exactly one inventory, initialization, pricing, export or data operation")
 	}
-	if (*exportEnv != "" || *mediaExportFile != "" || *mediaVerifyFile != "" || *dataAction == "user-map" || *dataAction == "page-map" || *dataAction == "plan-media" || *dataAction == "plan-obligations" || *dataAction == "gift-map" || strings.HasSuffix(*dataAction, "gifts") || *dataAction == "branding-map" || strings.HasSuffix(*dataAction, "branding") || *dataAction == "smtp-map" || strings.HasSuffix(*dataAction, "smtp")) && *out == "" {
+	if (*exportEnv != "" || *mediaExportFile != "" || *mediaVerifyFile != "" || *dataAction == "user-map" || *dataAction == "page-map" || *dataAction == "plan-media" || *dataAction == "plan-obligations" || *dataAction == "gift-map" || strings.HasSuffix(*dataAction, "gifts") || *dataAction == "branding-map" || strings.HasSuffix(*dataAction, "branding") || *dataAction == "smtp-map" || strings.HasSuffix(*dataAction, "smtp") || strings.HasSuffix(*dataAction, "routing-defaults")) && *out == "" {
 		return errors.New("private source, identity, obligation and media operations require a private -out file, never stdout")
 	}
 	targetOptions := migrationTargetOptions{Environment: *targetEnvironment, ExpectedDatabase: *expectedTargetDatabase, ConfirmProductionWrite: *confirmProductionWrite}

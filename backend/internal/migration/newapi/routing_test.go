@@ -14,6 +14,11 @@ import (
 func routingBundleFixture(t *testing.T) (Bundle, RoutingMapping) {
 	t.Helper()
 	b, _ := userBundleFixture(t)
+	obligationRows(t, &b, "options",
+		map[string]string{"key": "UserUsableGroups", "value": `{"default":""}`},
+		map[string]string{"key": "group_ratio_setting.group_special_usable_group", "value": `{}`},
+		map[string]string{"key": "GroupGroupRatio", "value": `{}`},
+	)
 	for i, kind := range []int{1, 14, 24, 25, 43, 48} {
 		priority := int64(100 - i)
 		weight := int64(50)
@@ -57,7 +62,7 @@ func TestRoutingPlanUsesNativeProviderOwnerAndExplicitModelGraph(t *testing.T) {
 		assert.False(t, a.Native.IsModelSupported("undeclared-premium"))
 	}
 	assert.Equal(t, "upstream-private-alias", p.Accounts[1].Native.GetMappedModel("public-14"))
-	assert.True(t, p.Groups[0].Native.IsExclusive)
+	assert.False(t, p.Groups[0].Native.IsExclusive, "the source default signup class can bind its own group through native public semantics")
 	assert.False(t, p.Groups[0].Native.ModelAllowlist.Allows("undeclared-premium"))
 	for _, r := range p.Routes {
 		if r.Model == "claude-migration-check" {

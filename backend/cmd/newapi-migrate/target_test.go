@@ -44,13 +44,13 @@ func TestTargetConsentDistinguishesVerificationFromRollbackWrites(t *testing.T) 
 		})
 	}
 	// Checks are not read-only operations merely because they roll back.
-	for _, action := range []string{"check-users", "check-routing", "check-access", "check-pages", "check-gifts", "check-branding", "check-smtp", "import-users", "import-routing", "import-access", "import-pages", "import-gifts", "import-branding", "import-smtp"} {
+	for _, action := range []string{"check-users", "check-routing", "check-access", "check-pages", "check-gifts", "check-branding", "check-smtp", "check-routing-defaults", "configure-routing-defaults", "import-users", "import-routing", "import-access", "import-pages", "import-gifts", "import-branding", "import-smtp"} {
 		access, err := dataActionAccess(action)
 		require.NoError(t, err)
 		assert.Equal(t, targetWrite, access)
 		require.ErrorContains(t, prod.validate(access, false), "confirm-production-write")
 	}
-	for _, action := range []string{"verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts", "branding-map", "verify-branding", "smtp-map", "verify-smtp"} {
+	for _, action := range []string{"verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts", "branding-map", "verify-branding", "smtp-map", "verify-smtp", "prepare-routing-defaults"} {
 		access, err := dataActionAccess(action)
 		require.NoError(t, err)
 		assert.Equal(t, targetReadOnly, access)
@@ -106,6 +106,8 @@ func TestTargetCLIRefusesInvalidConsentBeforeFilesOrConnections(t *testing.T) {
 		{"SMTP baseline requires private receipt", []string{"-data-action", "smtp-map", "-bundle-file", "not-opened.json"}, "private -out"},
 		{"SMTP plan requires private receipt", []string{"-data-action", "plan-smtp", "-bundle-file", "not-opened.json"}, "private -out"},
 		{"SMTP import needs separate production consent", []string{"-data-action", "import-smtp", "-bundle-file", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-out", "main_test.go"}, "confirm-production-write"},
+		{"routing defaults baseline requires private receipt", []string{"-data-action", "prepare-routing-defaults", "-bundle-file", "not-opened.json"}, "private -out"},
+		{"routing defaults check needs production write consent", []string{"-data-action", "check-routing-defaults", "-bundle-file", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-out", "main_test.go"}, "confirm-production-write"},
 		{"source has no target", []string{"-print-sql", "-target-environment", "production", "-expect-target-database", "sub2api_target"}, "offline/source"},
 		{"cannot initialize production", []string{"-initialize-dev-target", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-confirm-production-write", "sub2api_target"}, "development-only"},
 		{"consent cannot overwrite receipt", []string{"-import-prices", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-confirm-production-write", "sub2api_target", "-out", "main_test.go"}, "reserve report"},
