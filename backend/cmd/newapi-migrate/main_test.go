@@ -10,10 +10,20 @@ import (
 )
 
 func TestPrivateSourceExportCannotReachStdout(t *testing.T) {
-	var out, errOut bytes.Buffer
-	err := run([]string{"-export-source", "not-opened.env"}, &out, &errOut)
-	require.ErrorContains(t, err, "never stdout")
-	assert.Empty(t, out.String())
+	for _, args := range [][]string{
+		{"-export-source", "not-opened.env"},
+		{"-data-action", "plan-media", "-bundle-file", "not-opened.json"},
+		{"-data-action", "plan-obligations", "-bundle-file", "not-opened.json"},
+		{"-export-media", "not-opened.json", "-source-env-file", "not-opened.env", "-media-dir", "not-created"},
+		{"-verify-media-export", "not-opened.json", "-media-dir", "not-opened"},
+	} {
+		t.Run(args[0]+args[1], func(t *testing.T) {
+			var out, errOut bytes.Buffer
+			err := run(args, &out, &errOut)
+			require.ErrorContains(t, err, "never stdout")
+			assert.Empty(t, out.String())
+		})
+	}
 }
 
 func TestExistingReceiptIsRejectedBeforeDatabaseMutation(t *testing.T) {

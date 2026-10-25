@@ -35,8 +35,11 @@ func run(args []string, stdout, stderr io.Writer) error {
 	pricingFile := flags.String("convert-prices", "", "compile a reviewed price book (expression/ratio/fixed image); no database access")
 	importPricingFile := flags.String("import-dev-prices", "", "atomically persist and verify a reviewed price book and base/scope bindings in local sub2api_dev; never activates traffic")
 	verifyPricingFile := flags.String("verify-dev-prices", "", "independently verify a reviewed native price book without changing data")
+	mediaExportFile := flags.String("export-media", "", "GET and verify source media objects listed in this private bundle; requires -source-env-file and a NEW -media-dir; never writes source storage")
+	mediaVerifyFile := flags.String("verify-media-export", "", "independently verify a private local media archive against this original source bundle")
+	mediaDir := flags.String("media-dir", "", "private local media archive directory; new for export, existing for verification")
 	exportEnv := flags.String("export-source", "", "export a SECRET-BEARING consistent source bundle from this dotenv file; -out is mandatory")
-	dataAction := flags.String("data-action", "", "private bundle operation: user-map/routing-map/access-map or plan/check/import/verify-users/routing/access")
+	dataAction := flags.String("data-action", "", "private bundle operation: user-map/routing-map/access-map; plan/check/import/verify-users/routing/access; plan-media/plan-obligations")
 	bundleFile := flags.String("bundle-file", "", "private source bundle for a data action; never commit this file")
 	mappingFile := flags.String("mapping-file", "", "explicit reviewed identity/currency mapping for a data action")
 	printSQL := flags.Bool("print-sql", false, "emit the identical read-only psql inventory script; do not connect")
@@ -48,8 +51,18 @@ func run(args []string, stdout, stderr io.Writer) error {
 	if flags.NArg() != 0 {
 		return errors.New("unexpected positional arguments")
 	}
+	if (*mediaExportFile != "" || *mediaVerifyFile != "") && *mediaDir == "" {
+		return errors.New("media archive operation requires -media-dir")
+	}
+	if *mediaExportFile != "" && *sourceFile == "" {
+		return errors.New("media export requires an explicit -source-env-file")
+	}
+	if *mediaDir != "" && *mediaExportFile == "" && *mediaVerifyFile == "" {
+		return errors.New("-media-dir is only valid for a media archive operation")
+	}
+	sourceInventory := *sourceFile != "" && *mediaExportFile == ""
 	modes := 0
-	for _, enabled := range []bool{*printSQL, *sourceFile != "", *inventoryFile != "", *initializeTarget, *pricingFile != "", *importPricingFile != "", *verifyPricingFile != "", *exportEnv != "", *dataAction != ""} {
+	for _, enabled := range []bool{*printSQL, sourceInventory, *mediaExportFile != "", *mediaVerifyFile != "", *inventoryFile != "", *initializeTarget, *pricingFile != "", *importPricingFile != "", *verifyPricingFile != "", *exportEnv != "", *dataAction != ""} {
 		if enabled {
 			modes++
 		}
@@ -57,8 +70,8 @@ func run(args []string, stdout, stderr io.Writer) error {
 	if modes != 1 {
 		return errors.New("choose exactly one inventory, initialization, pricing, export or data operation")
 	}
-	if (*exportEnv != "" || *dataAction == "user-map") && *out == "" {
-		return errors.New("secret-bearing export and identity mapping require a private -out file, never stdout")
+	if (*exportEnv != "" || *mediaExportFile != "" || *mediaVerifyFile != "" || *dataAction == "user-map" || *dataAction == "plan-media" || *dataAction == "plan-obligations") && *out == "" {
+		return errors.New("private source, identity, obligation and media operations require a private -out file, never stdout")
 	}
 	// Reserve the evidence path BEFORE executing any database mutation.
 	writer := stdout
@@ -79,10 +92,14 @@ func run(args []string, stdout, stderr io.Writer) error {
 		writer = report
 	}
 	var payload []byte
-	if *initializeTarget || *pricingFile != "" || *importPricingFile != "" || *verifyPricingFile != "" || *exportEnv != "" || *dataAction != "" {
+	if *mediaExportFile != "" || *mediaVerifyFile != "" || *initializeTarget || *pricingFile != "" || *importPricingFile != "" || *verifyPricingFile != "" || *exportEnv != "" || *dataAction != "" {
 		var result any
 		var err error
-		if *exportEnv != "" {
+		if *mediaExportFile != "" {
+			result, err = mediaArchiveFile(*mediaExportFile, *sourceFile, *mediaDir, true)
+		} else if *mediaVerifyFile != "" {
+			result, err = mediaArchiveFile(*mediaVerifyFile, "", *mediaDir, false)
+		} else if *exportEnv != "" {
 			result, err = exportSourceBundle(*exportEnv, *schema)
 		} else if *dataAction != "" {
 			result, err = runDataAction(*dataAction, *bundleFile, *mappingFile)
@@ -142,11 +159,19 @@ func run(args []string, stdout, stderr io.Writer) error {
 	return nil
 }
 
-func openSourceFromFile(path string) (*sql.DB, error) {
-	// No dotenv values are exported to the process or copied to target config.
+func readSourceEnvironment(path string) (map[string]string, error) {
 	values, err := gotenv.Read(path)
 	if err != nil {
 		return nil, errors.New("cannot parse source dotenv file (contents suppressed)")
+	}
+	return values, nil
+}
+
+func openSourceFromFile(path string) (*sql.DB, error) {
+	// No dotenv values are exported to the process or copied to target config.
+	values, err := readSourceEnvironment(path)
+	if err != nil {
+		return nil, err
 	}
 	dsn := values["SQL_DSN"]
 	if dsn == "" {

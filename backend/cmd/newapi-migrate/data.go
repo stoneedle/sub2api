@@ -30,7 +30,7 @@ func exportSourceBundle(envFile, schema string) (newapi.Bundle, error) {
 
 func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 	switch action {
-	case "user-map", "routing-map", "access-map", "plan-users", "check-users", "import-users", "verify-users", "plan-routing", "check-routing", "import-routing", "verify-routing", "plan-access", "check-access", "import-access", "verify-access":
+	case "user-map", "routing-map", "access-map", "plan-users", "check-users", "import-users", "verify-users", "plan-routing", "check-routing", "import-routing", "verify-routing", "plan-access", "check-access", "import-access", "verify-access", "plan-media", "plan-obligations":
 	default:
 		return nil, fmt.Errorf("unknown data action %q", action)
 	}
@@ -43,6 +43,15 @@ func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 	}
 	if err := bundle.Validate(); err != nil {
 		return nil, err
+	}
+	if action == "plan-media" || action == "plan-obligations" {
+		if mappingPath != "" {
+			return nil, errors.New("obligation/media inventory does not accept or approve a mapping")
+		}
+		if action == "plan-media" {
+			return newapi.PlanMedia(bundle)
+		}
+		return newapi.PlanObligations(bundle)
 	}
 	if action == "user-map" || action == "routing-map" || action == "access-map" {
 		if mappingPath != "" {
