@@ -1,0 +1,99 @@
+package newapi
+
+import (
+	"context"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/Wei-Shaw/sub2api/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestConvertedContextTiersUseNativeBillingWithoutBoundaryDrift(t *testing.T) {
+	for _, tc := range []struct {
+		operator string
+		context  int
+		want     float64
+	}{
+		{"<", 9, 47.4e-6},
+		{"<", 10, 98.8e-6},
+		{"<=", 10, 49.4e-6},
+		{"<=", 11, 102.8e-6},
+	} {
+		t.Run(fmt.Sprintf("%s/context=%d", tc.operator, tc.context), func(t *testing.T) {
+			expression := `len ` + tc.operator + ` 10 ? tier("standard", p * 2 + c * 6 + cr * 0.2 + cc * 2.5 + cc1h * 4) : tier("long", p * 4 + c * 12 + cr * 0.4 + cc * 5 + cc1h * 8)`
+			pricing, err := ConvertTextTokenPricing("claude-migration-check", expression, service.PlatformAnthropic, 1)
+			require.NoError(t, err)
+			billing := service.NewBillingService(nil, nil)
+			channels := service.NewChannelService(&nativePricingRepo{pricing: pricing}, nil, nil, nil, nil)
+			resolver := service.NewModelPricingResolver(channels, billing)
+			groupID := int64(1)
+			cost, err := billing.CalculateCostUnified(service.CostInput{
+				Ctx: context.Background(), Model: "claude-migration-check", RateMultiplier: 1,
+				Resolver: resolver, PricingAt: time.Date(2026, 10, 25, 0, 0, 0, 0, time.UTC),
+				GroupID: &groupID,
+				Group:   &service.Group{ID: 1, Platform: service.PlatformAnthropic, LongContextPricingEnabled: true},
+				Tokens:  service.UsageTokens{InputTokens: tc.context - 5, OutputTokens: 5, CacheReadTokens: 2, CacheCreationTokens: 3, CacheCreation5mTokens: 2, CacheCreation1hTokens: 1},
+			})
+			require.NoError(t, err)
+			assert.InDelta(t, tc.want, cost.ActualCost, 1e-12)
+		})
+	}
+}
+
+func TestConvertedFixedPriceDoesNotInheritNativeCatalogOrFastSurcharges(t *testing.T) {
+	pricing, err := ConvertTextTokenPricing("claude-opus-4.5", `tier("base", p * 2 + c * 6 + cr * 0.2)`, service.PlatformAnthropic, 0.5)
+	require.NoError(t, err)
+	billing := service.NewBillingService(nil, nil)
+	channels := service.NewChannelService(&nativePricingRepo{pricing: pricing}, nil, nil, nil, nil)
+	resolver := service.NewModelPricingResolver(channels, billing)
+	groupID := int64(1)
+	cost, err := billing.CalculateCostUnified(service.CostInput{
+		Ctx: context.Background(), Model: "claude-opus-4.5", RateMultiplier: 1, Resolver: resolver,
+		ServiceTier: "priority", PricingAt: time.Date(2026, 10, 25, 0, 0, 0, 0, time.UTC),
+		GroupID: &groupID,
+		Group:   &service.Group{ID: 1, Platform: service.PlatformAnthropic, LongContextPricingEnabled: true},
+		Tokens:  service.UsageTokens{InputTokens: 300000, OutputTokens: 100, CacheReadTokens: 1000, CacheCreationTokens: 300, CacheCreation5mTokens: 200, CacheCreation1hTokens: 100},
+	})
+	require.NoError(t, err)
+	// In this source Claude contract only p/c/cr are referenced: creation is
+	// not billed. Native catalog defaults must not invent a cache-write charge.
+	assert.InDelta(t, 0.3004, cost.ActualCost, 1e-12)
+}
+
+func TestTokenPriceConversionRejectsRulesNeedingDifferentNativePrimitives(t *testing.T) {
+	for _, expression := range []string{
+		`tier("base", p * 2) * (header("x-tier") == "fast" ? 2 : 1)`,
+		`tier("base", u("seconds") * 0.4)`,
+		`tier("base", p * 2 + img * 4)`,
+		`tier("base", p * 2 + ai * 4)`,
+		`tier("base", p * -1)`,
+		`tier("base", p * 2 + p * 3)`,
+		`tier("base", p * 2) trailing-data`,
+		`tier("base", p * 0.0000001)`,
+	} {
+		_, err := ConvertTextTokenPricing("model", expression, service.PlatformOpenAI, 1)
+		require.Error(t, err, expression)
+	}
+	_, err := ConvertTextTokenPricing("model", `tier("base", p * 2)`, service.PlatformOpenAI, 0)
+	require.Error(t, err, "currency conversion must be explicitly positive")
+	_, err = ConvertTextTokenPricing("model", `tier("base", cc * 6.249997)`, service.PlatformOpenAI, 0.5)
+	require.ErrorContains(t, err, "numeric(20,12)", "a conversion factor must not silently round the stored tariff")
+}
+
+// Only repository I/O is substituted. Native cache loading, model/platform
+// lookup, resolver, interval selection and billing all run.
+type nativePricingRepo struct {
+	service.ChannelRepository
+	pricing service.ChannelModelPricing
+}
+
+func (r *nativePricingRepo) ListAll(context.Context) ([]service.Channel, error) {
+	return []service.Channel{{ID: 1, Name: "migration pricing", Status: service.StatusActive, GroupIDs: []int64{1}, ModelPricing: []service.ChannelModelPricing{r.pricing}}}, nil
+}
+
+func (r *nativePricingRepo) GetGroupPlatforms(context.Context, []int64) (map[int64]string, error) {
+	return map[int64]string{1: r.pricing.Platform}, nil
+}
