@@ -34,6 +34,10 @@ func run(args []string, stdout, stderr io.Writer) error {
 	schema := flags.String("source-schema", "public", "source PostgreSQL schema")
 	pricingFile := flags.String("convert-text-prices", "", "convert an explicit text/cache price mapping JSON file into native Channel pricing; no database access")
 	importPricingFile := flags.String("import-dev-text-prices", "", "persist and verify converted text prices through the native Channel repository in local sub2api_dev; never activates traffic")
+	exportEnv := flags.String("export-source", "", "export a SECRET-BEARING consistent source bundle from this dotenv file; -out is mandatory")
+	dataAction := flags.String("data-action", "", "private bundle operation: user-map, plan-users, check-users, import-users, verify-users")
+	bundleFile := flags.String("bundle-file", "", "private source bundle for a data action; never commit this file")
+	mappingFile := flags.String("mapping-file", "", "explicit reviewed identity/currency mapping for a data action")
 	printSQL := flags.Bool("print-sql", false, "emit the identical read-only psql inventory script; do not connect")
 	initializeTarget := flags.Bool("initialize-dev-target", false, "initialize local sub2api_dev using native config and native SQL migrations; no application data is imported")
 	out := flags.String("out", "", "create a new report file; refuses to overwrite existing evidence (default stdout)")
@@ -41,22 +45,47 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	if flags.NArg() != 0 {
-		return errors.New("unexpected arguments; no application data import is implemented")
+		return errors.New("unexpected positional arguments")
 	}
 	modes := 0
-	for _, enabled := range []bool{*printSQL, *sourceFile != "", *inventoryFile != "", *initializeTarget, *pricingFile != "", *importPricingFile != ""} {
+	for _, enabled := range []bool{*printSQL, *sourceFile != "", *inventoryFile != "", *initializeTarget, *pricingFile != "", *importPricingFile != "", *exportEnv != "", *dataAction != ""} {
 		if enabled {
 			modes++
 		}
 	}
 	if modes != 1 {
-		return errors.New("choose exactly one inventory, initialization or text pricing operation")
+		return errors.New("choose exactly one inventory, initialization, pricing, export or data operation")
+	}
+	if (*exportEnv != "" || *dataAction == "user-map") && *out == "" {
+		return errors.New("secret-bearing export and identity mapping require a private -out file, never stdout")
+	}
+	// Reserve the evidence path BEFORE executing any database mutation.
+	writer := stdout
+	var report *os.File
+	complete := false
+	if *out != "" {
+		var err error
+		report, err = os.OpenFile(*out, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if err != nil {
+			return fmt.Errorf("reserve report: %w", err)
+		}
+		defer func() {
+			_ = report.Close()
+			if !complete {
+				_ = os.Remove(*out)
+			}
+		}()
+		writer = report
 	}
 	var payload []byte
-	if *initializeTarget || *pricingFile != "" || *importPricingFile != "" {
-		var result map[string]any
+	if *initializeTarget || *pricingFile != "" || *importPricingFile != "" || *exportEnv != "" || *dataAction != "" {
+		var result any
 		var err error
-		if *initializeTarget {
+		if *exportEnv != "" {
+			result, err = exportSourceBundle(*exportEnv, *schema)
+		} else if *dataAction != "" {
+			result, err = runDataAction(*dataAction, *bundleFile, *mappingFile)
+		} else if *initializeTarget {
 			result, err = initializeDevelopmentTarget()
 		} else if *importPricingFile != "" {
 			result, err = importDevelopmentTextPrices(*importPricingFile)
@@ -98,40 +127,45 @@ func run(args []string, stdout, stderr io.Writer) error {
 		}
 		payload = append(payload, '\n')
 	}
-	if *out == "" {
-		_, err := stdout.Write(payload)
-		return err
-	}
-	f, err := os.OpenFile(*out, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-	if err != nil {
-		return fmt.Errorf("create report: %w", err)
-	}
-	if _, err := f.Write(payload); err != nil {
-		f.Close()
+	if _, err := writer.Write(payload); err != nil {
 		return fmt.Errorf("write report: %w", err)
 	}
-	return f.Close()
+	if report != nil {
+		if err := report.Close(); err != nil {
+			return err
+		}
+	}
+	complete = true
+	return nil
 }
 
-func collectFromFile(path, schema string) (newapi.Inventory, error) {
+func openSourceFromFile(path string) (*sql.DB, error) {
 	// No dotenv values are exported to the process or copied to target config.
 	values, err := gotenv.Read(path)
 	if err != nil {
-		return newapi.Inventory{}, errors.New("cannot parse source dotenv file (contents suppressed)")
+		return nil, errors.New("cannot parse source dotenv file (contents suppressed)")
 	}
 	dsn := values["SQL_DSN"]
 	if dsn == "" {
-		return newapi.Inventory{}, errors.New("source dotenv file must contain SQL_DSN; process environment fallback is forbidden")
-	}
-	if _, err := newapi.Query(schema); err != nil {
-		return newapi.Inventory{}, err
+		return nil, errors.New("source dotenv file must contain SQL_DSN; process environment fallback is forbidden")
 	}
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
-		return newapi.Inventory{}, errors.New("cannot open source PostgreSQL connection (DSN suppressed)")
+		return nil, errors.New("cannot open source PostgreSQL connection (DSN suppressed)")
+	}
+	db.SetMaxOpenConns(1)
+	return db, nil
+}
+
+func collectFromFile(path, schema string) (newapi.Inventory, error) {
+	if _, err := newapi.Query(schema); err != nil {
+		return newapi.Inventory{}, err
+	}
+	db, err := openSourceFromFile(path)
+	if err != nil {
+		return newapi.Inventory{}, err
 	}
 	defer db.Close()
-	db.SetMaxOpenConns(1)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	inv, err := newapi.Collect(ctx, db, schema)

@@ -185,6 +185,10 @@ func Collect(ctx context.Context, db *sql.DB, schema string) (Inventory, error) 
 	if _, err := tx.ExecContext(ctx, "SET LOCAL statement_timeout = '30s'"); err != nil {
 		return Inventory{}, fmt.Errorf("set inventory timeout: %w", err)
 	}
+	return collectInventory(ctx, tx, query)
+}
+
+func collectInventory(ctx context.Context, tx *sql.Tx, query string) (Inventory, error) {
 	var raw []byte
 	if err := tx.QueryRowContext(ctx, query).Scan(&raw); err != nil {
 		return Inventory{}, fmt.Errorf("collect source inventory: %w", err)
