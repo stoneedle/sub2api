@@ -13,11 +13,11 @@ import (
 
 func obligationRows(t *testing.T, b *Bundle, table string, rows ...any) {
 	t.Helper()
-	b.Tables[table] = []json.RawMessage{}
+	b.Tables[table].rows = []json.RawMessage{}
 	for _, row := range rows {
 		raw, err := json.Marshal(row)
 		require.NoError(t, err)
-		b.Tables[table] = append(b.Tables[table], raw)
+		b.Tables[table].rows = append(b.Tables[table].rows, raw)
 	}
 	b.Inventory.RowCounts[table] = int64(len(rows))
 }
@@ -117,18 +117,18 @@ func TestObligationPlanDoesNotReplayPaymentsOrHistoricalReferralCredit(t *testin
 	for i, state := range []string{"success", "pending", "expired", "failed"} {
 		raw, err := json.Marshal(map[string]any{"id": i + 1, "user_id": 1, "trade_no": "source-order-" + state, "payment_provider": "alipay", "amount": 500000, "status": state, "alipay": map[string]any{"amount_cents": 125, "query_until": 1}})
 		require.NoError(t, err)
-		b.Tables["top_ups"] = append(b.Tables["top_ups"], raw)
+		b.Tables["top_ups"].rows = append(b.Tables["top_ups"].rows, raw)
 	}
 	b.Inventory.RowCounts["top_ups"] = 4
 	obligationRows(t, &b, "tasks", map[string]any{"id": 7, "user_id": 1, "status": "IN_PROGRESS", "platform": "old-plugin", "quota": 100, "private_data": map[string]any{"wallet_pre_consumed_principal": 60, "key": "SECRET-TASK-CREDENTIAL", "result_url": "https://example.test/?secret=DO-NOT-EXPORT"}}, sourceGeneration{ID: 8, UserID: 1, Status: "SUCCESS", Quota: 100})
 	obligationRows(t, &b, "system_tasks", map[string]any{"id": 1, "type": "async_task_poll", "status": "running", "payload": "SECRET-PAYLOAD"}, map[string]any{"id": 2, "type": "model_update", "status": "succeeded"})
 	var owner map[string]any
-	require.NoError(t, json.Unmarshal(b.Tables["users"][0], &owner))
+	require.NoError(t, json.Unmarshal(b.Tables["users"].rows[0], &owner))
 	owner["inviter_id"] = 2
 	owner["aff_history"] = 500000
 	raw, err := json.Marshal(owner)
 	require.NoError(t, err)
-	b.Tables["users"][0] = raw
+	b.Tables["users"].rows[0] = raw
 	plan, err := PlanObligations(b)
 	require.NoError(t, err)
 	require.Len(t, plan.Payments, 4)

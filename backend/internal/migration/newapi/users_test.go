@@ -23,19 +23,19 @@ func userBundleFixture(t *testing.T) (Bundle, UserMapping) {
 		{ID: 2, Username: "migration-disabled", Email: "migration-disabled@example.test", Password: string(hash), Role: 1, Status: 2, Quota: -1, UsedQuota: 20, CreatedAt: 1700000000, Group: "default"},
 		{ID: 3, Username: "migration-deleted", Password: string(hash), Role: 1, Status: 1, Quota: 250000, PrincipalQuota: 300000, UsedQuota: 30, CreatedAt: 1700000000, DeletedAt: &deleted, Group: "default"},
 	}
-	b := Bundle{Format: "newapi-private-bundle-v1", Tables: map[string][]json.RawMessage{}, Inventory: Inventory{
+	b := Bundle{Format: "newapi-private-bundle-v1", Tables: map[string]*bundleTable{}, Inventory: Inventory{
 		Format: "newapi-inventory-v1", ObservedAt: "2026-10-25T00:00:00Z", Database: "synthetic_source", Schema: "public", ReadOnly: true, Isolation: "repeatable read",
 		RowCounts: map[string]int64{}, UnclassifiedTables: []string{}, Channels: []Channel{}, WalletRows: []WalletRow{}, Identity: map[string]int64{}, Tokens: map[string]int64{}, TaskStates: map[string]int64{}, PaymentStates: map[string]int64{}, OptionKeys: []string{},
 		MonetaryOptions: map[string]string{"QuotaPerUnit": "500000", "USDExchangeRate": "1"}, Wallet: Wallet{Users: 3, Quota: "750000", PrincipalQuota: "900000", UsedQuota: "60"},
 	}}
 	for table := range tablePolicies {
-		b.Tables[table] = []json.RawMessage{}
+		b.Tables[table] = &bundleTable{rows: []json.RawMessage{}}
 		b.Inventory.RowCounts[table] = 0
 	}
 	for _, u := range users {
 		raw, err := json.Marshal(u)
 		require.NoError(t, err)
-		b.Tables["users"] = append(b.Tables["users"], raw)
+		b.Tables["users"].rows = append(b.Tables["users"].rows, raw)
 		b.Inventory.WalletRows = append(b.Inventory.WalletRows, WalletRow{UserID: u.ID, Quota: strconv.FormatInt(u.Quota, 10), PrincipalQuota: strconv.FormatInt(u.PrincipalQuota, 10), UsedQuota: strconv.FormatInt(u.UsedQuota, 10), Deleted: u.DeletedAt != nil})
 	}
 	b.Inventory.RowCounts["users"] = 3
@@ -107,11 +107,11 @@ func TestPrivateBundleRequiresCompleteCountsAndWalletOwnerValues(t *testing.T) {
 	require.Error(t, b.Validate())
 	b, m = userBundleFixture(t)
 	var u sourceUser
-	require.NoError(t, json.Unmarshal(b.Tables["users"][0], &u))
+	require.NoError(t, json.Unmarshal(b.Tables["users"].rows[0], &u))
 	u.Quota++
 	raw, err := json.Marshal(u)
 	require.NoError(t, err)
-	b.Tables["users"][0] = raw
+	b.Tables["users"].rows[0] = raw
 	m.BundleSHA256, err = b.Fingerprint()
 	require.NoError(t, err)
 	_, err = PlanUsers(b, m)

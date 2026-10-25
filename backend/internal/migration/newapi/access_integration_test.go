@@ -41,12 +41,12 @@ func TestNativeAccessTransactionAndHTTPAuthentication(t *testing.T) {
 	b, _, m := accessBundleFixture(t)
 	// Use distinct source group names to coexist with the REAL routing import.
 	for _, table := range []string{"options", "tokens"} {
-		for i, raw := range b.Tables[table] {
+		for i, raw := range b.Tables[table].rows {
 			s := string(raw)
 			for _, name := range []string{"default", "vip", "blocked", "pro"} {
 				s = strings.ReplaceAll(s, name, "contract-access-"+name)
 			}
-			b.Tables[table][i] = json.RawMessage(s)
+			b.Tables[table].rows[i] = json.RawMessage(s)
 		}
 	}
 	owners, err := decodeRows[sourceUser](b, "users")
@@ -55,7 +55,7 @@ func TestNativeAccessTransactionAndHTTPAuthentication(t *testing.T) {
 		u.Group = "contract-access-" + u.Group
 		raw, err := json.Marshal(u)
 		require.NoError(t, err)
-		b.Tables["users"][i] = raw
+		b.Tables["users"].rows[i] = raw
 	}
 	userMap, err := UserMappingTemplate(b)
 	require.NoError(t, err)

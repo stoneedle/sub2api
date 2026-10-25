@@ -26,19 +26,18 @@ func dataActionAccess(action string) (targetAccess, error) {
 	}
 }
 
-func exportSourceBundle(envFile, schema string) (newapi.Bundle, error) {
+func exportSourceBundle(envFile, schema string, out io.Writer) error {
 	db, err := openSourceFromFile(envFile)
 	if err != nil {
-		return newapi.Bundle{}, err
+		return err
 	}
 	defer db.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
-	bundle, err := newapi.Export(ctx, db, schema)
-	if err != nil {
-		return newapi.Bundle{}, errors.New("private source export failed; inspect source schema/connection without printing credentials")
+	if err := newapi.Export(ctx, db, schema, out); err != nil {
+		return errors.New("private source export failed; partial output removed; inspect source/schema/storage without printing credentials")
 	}
-	return bundle, nil
+	return nil
 }
 
 func runDataAction(action, bundlePath, mappingPath string, options migrationTargetOptions) (any, error) {
@@ -49,13 +48,11 @@ func runDataAction(action, bundlePath, mappingPath string, options migrationTarg
 	if bundlePath == "" {
 		return nil, errors.New("data actions require -bundle-file")
 	}
-	var bundle newapi.Bundle
-	if err := readDataJSON(bundlePath, &bundle); err != nil {
+	bundle, err := newapi.OpenBundle(bundlePath)
+	if err != nil {
 		return nil, err
 	}
-	if err := bundle.Validate(); err != nil {
-		return nil, err
-	}
+	defer bundle.Close()
 	if action == "plan-media" || action == "plan-obligations" {
 		if mappingPath != "" {
 			return nil, errors.New("obligation/media inventory does not accept or approve a mapping")

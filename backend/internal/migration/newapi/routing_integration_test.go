@@ -93,11 +93,11 @@ func TestNativeRoutingTransactionIncludesBindingsRoutesAndOutbox(t *testing.T) {
 	// Native validates source channel 2's name after the group, its outbox
 	// event, channel 1 and its bindings/outbox have already been inserted.
 	var invalid sourceChannel
-	require.NoError(t, json.Unmarshal(b.Tables["channels"][1], &invalid))
+	require.NoError(t, json.Unmarshal(b.Tables["channels"].rows[1], &invalid))
 	invalid.Name = strings.Repeat("x", 101)
 	raw, err := json.Marshal(invalid)
 	require.NoError(t, err)
-	b.Tables["channels"][1] = raw
+	b.Tables["channels"].rows[1] = raw
 	m.BundleSHA256, err = b.Fingerprint()
 	require.NoError(t, err)
 	p, err := PlanRouting(b, m)
@@ -121,11 +121,10 @@ func TestNativeBaseRoutingVerificationAfterScopedAccess(t *testing.T) {
 		t.Skip("provide private routing bundle/mapping paths to check the real imported domain")
 	}
 	ctx, db := nativeMigrationTarget(t)
-	data, err := os.ReadFile(bundlePath)
+	b, err := OpenBundle(bundlePath)
 	require.NoError(t, err)
-	var b Bundle
-	require.NoError(t, json.Unmarshal(data, &b))
-	data, err = os.ReadFile(mappingPath)
+	defer b.Close()
+	data, err := os.ReadFile(mappingPath)
 	require.NoError(t, err)
 	var m RoutingMapping
 	require.NoError(t, json.Unmarshal(data, &m))

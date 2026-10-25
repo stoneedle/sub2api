@@ -59,7 +59,7 @@ func TestPagesPlanCoversEverySourceTranslationAndUsesNativeRoutes(t *testing.T) 
 
 func TestPagesPlanRefusesUnreviewedSourceDocumentsInsteadOfDroppingThem(t *testing.T) {
 	b, m := pagesBundleFixture(t)
-	b.Tables["documents"] = append(b.Tables["documents"], []byte(`{"id":7,"slug":"additional-contract"}`))
+	b.Tables["documents"].rows = append(b.Tables["documents"].rows, []byte(`{"id":7,"slug":"additional-contract"}`))
 	b.Inventory.RowCounts["documents"]++
 	m.BundleSHA256, _ = b.Fingerprint()
 	p, err := PlanPages(b, m)

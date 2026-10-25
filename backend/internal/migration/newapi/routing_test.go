@@ -28,7 +28,7 @@ func routingBundleFixture(t *testing.T) (Bundle, RoutingMapping) {
 		}
 		raw, err := json.Marshal(c)
 		require.NoError(t, err)
-		b.Tables["channels"] = append(b.Tables["channels"], raw)
+		b.Tables["channels"].rows = append(b.Tables["channels"].rows, raw)
 		b.Inventory.Channels = append(b.Inventory.Channels, Channel{ID: c.ID, Type: kind, Status: 1})
 	}
 	b.Inventory.RowCounts["channels"] = 6
@@ -120,11 +120,11 @@ func TestRoutingPlanDoesNotSilentlyDropUnsupportedChannelBehavior(t *testing.T) 
 		t.Run(tc.name, func(t *testing.T) {
 			b, _ := routingBundleFixture(t)
 			var c sourceChannel
-			require.NoError(t, json.Unmarshal(b.Tables["channels"][0], &c))
+			require.NoError(t, json.Unmarshal(b.Tables["channels"].rows[0], &c))
 			tc.change(&c)
 			raw, err := json.Marshal(c)
 			require.NoError(t, err)
-			b.Tables["channels"][0] = raw
+			b.Tables["channels"].rows[0] = raw
 			m, err := RoutingMappingTemplate(b)
 			require.NoError(t, err)
 			p, err := PlanRouting(b, m)
@@ -143,12 +143,12 @@ func TestRoutingPlanDoesNotSilentlyDropUnsupportedChannelBehavior(t *testing.T) 
 func TestExplicitPolicyRetirementKeepsProviderDataAndOriginalArchive(t *testing.T) {
 	b, _ := routingBundleFixture(t)
 	var c sourceChannel
-	require.NoError(t, json.Unmarshal(b.Tables["channels"][0], &c))
+	require.NoError(t, json.Unmarshal(b.Tables["channels"].rows[0], &c))
 	params, headers := `{"temperature":0}`, `{"*":["User-Agent"]}`
 	c.ParamOverride, c.HeaderOverride = &params, &headers
 	raw, err := json.Marshal(c)
 	require.NoError(t, err)
-	b.Tables["channels"][0] = raw
+	b.Tables["channels"].rows[0] = raw
 	m, err := RoutingMappingTemplate(b)
 	require.NoError(t, err)
 	m.RetirePolicies[c.ID] = map[string]string{"param_override": "adopt native request policy", "header_override": "adopt native protocol header handling"}
@@ -158,7 +158,7 @@ func TestExplicitPolicyRetirementKeepsProviderDataAndOriginalArchive(t *testing.
 	assert.Len(t, p.Accounts, 6, "retire an obsolete policy, not the valid provider credential/model/group data")
 	assert.Equal(t, c.Key, p.Accounts[0].Native.GetCredential("api_key"))
 	assert.False(t, p.Accounts[0].Native.IsHeaderOverrideEnabled())
-	assert.Equal(t, raw, []byte(b.Tables["channels"][0]), "source archival data is immutable")
+	assert.Equal(t, raw, []byte(b.Tables["channels"].rows[0]), "source archival data is immutable")
 	again, err := PlanRouting(b, m)
 	require.NoError(t, err)
 	a, err := json.Marshal(p)
@@ -171,7 +171,7 @@ func TestExplicitPolicyRetirementKeepsProviderDataAndOriginalArchive(t *testing.
 func TestRoutingConversionRecognizesEffectiveEmptySettings(t *testing.T) {
 	b, _ := routingBundleFixture(t)
 	var c sourceChannel
-	require.NoError(t, json.Unmarshal(b.Tables["channels"][0], &c))
+	require.NoError(t, json.Unmarshal(b.Tables["channels"].rows[0], &c))
 	empty := "{ }"
 	c.ParamOverride = &empty
 	c.StatusCodeMapping = &empty
@@ -180,7 +180,7 @@ func TestRoutingConversionRecognizesEffectiveEmptySettings(t *testing.T) {
 	c.Settings = `{"allow_service_tier":false,"upstream_model_update_last_detected_models":["not-a-routing-rule"]}`
 	raw, err := json.Marshal(c)
 	require.NoError(t, err)
-	b.Tables["channels"][0] = raw
+	b.Tables["channels"].rows[0] = raw
 	m, err := RoutingMappingTemplate(b)
 	require.NoError(t, err)
 	p, err := PlanRouting(b, m)

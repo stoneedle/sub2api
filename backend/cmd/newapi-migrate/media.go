@@ -19,10 +19,11 @@ func mediaArchiveFile(bundleFile, sourceEnv, dir string, export bool) (*newapi.M
 	if bundleFile == "" || dir == "" {
 		return nil, errors.New("media archive operations require a private bundle and -media-dir")
 	}
-	var bundle newapi.Bundle
-	if err := readDataJSON(bundleFile, &bundle); err != nil {
+	bundle, err := newapi.OpenBundle(bundleFile)
+	if err != nil {
 		return nil, err
 	}
+	defer bundle.Close()
 	if !export {
 		return newapi.VerifyMediaExport(bundle, dir)
 	}

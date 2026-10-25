@@ -235,7 +235,7 @@ func PlanUsers(b Bundle, mapping UserMapping) (*UserPlan, error) {
 		imported = imported.Add(amount)
 		plan.Users = append(plan.Users, p)
 	}
-	if len(b.Tables["two_fas"]) > 0 || len(b.Tables["user_oauth_bindings"]) > 0 {
+	if b.rowCount("two_fas") > 0 || b.rowCount("user_oauth_bindings") > 0 {
 		plan.Findings = append(plan.Findings, Finding{Code: "AUTHENTICATION_MIGRATION_REQUIRED", Detail: "2FA/OAuth bindings cannot be silently disabled or discarded by the password-only user importer"})
 	}
 	if validFX {

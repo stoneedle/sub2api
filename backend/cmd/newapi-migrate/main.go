@@ -123,7 +123,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		} else if *mediaVerifyFile != "" {
 			result, err = mediaArchiveFile(*mediaVerifyFile, "", *mediaDir, false)
 		} else if *exportEnv != "" {
-			result, err = exportSourceBundle(*exportEnv, *schema)
+			err = exportSourceBundle(*exportEnv, *schema, writer)
 		} else if *dataAction != "" {
 			result, err = runDataAction(*dataAction, *bundleFile, *mappingFile, targetOptions)
 		} else if *initializeTarget {
@@ -140,11 +140,13 @@ func run(args []string, stdout, stderr io.Writer) error {
 		if err != nil {
 			return err
 		}
-		payload, err = json.MarshalIndent(result, "", "  ")
-		if err != nil {
-			return err
+		if *exportEnv == "" {
+			payload, err = json.MarshalIndent(result, "", "  ")
+			if err != nil {
+				return err
+			}
+			payload = append(payload, '\n')
 		}
-		payload = append(payload, '\n')
 	} else if *printSQL {
 		script, err := newapi.PSQLScript(*schema)
 		if err != nil {

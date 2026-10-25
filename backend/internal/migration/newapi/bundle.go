@@ -1,78 +1,32 @@
 package newapi
 
 import (
-	"context"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"sort"
-
-	"github.com/lib/pq"
 )
 
-// Bundle is an offline, SECRET-BEARING source snapshot, not a target schema.
-// Keeping original rows permits audit/archival of rights which native Sub2API
-// does not model. Only explicitly converted entities may enter the application.
-// Unlike Inventory, a Bundle must never be printed or committed to Git.
+// Bundle is an offline, SECRET-BEARING source snapshot, never a target schema.
+// Tables retain ALL original rows. OpenBundle keeps their archive sections on
+// disk, while domain converters decode only the tables they actually own.
+// The caller owns Close; copies passed to planners share that read-only file.
 type Bundle struct {
-	Format    string                       `json:"format"`
-	Inventory Inventory                    `json:"inventory"`
-	Tables    map[string][]json.RawMessage `json:"tables"`
+	Format    string                  `json:"format"`
+	Inventory Inventory               `json:"inventory"`
+	Tables    map[string]*bundleTable `json:"tables"`
+	file      *os.File
 }
 
-func Export(ctx context.Context, db *sql.DB, schema string) (Bundle, error) {
-	query, err := Query(schema)
-	if err != nil {
-		return Bundle{}, err
+func (b Bundle) Close() error {
+	if b.file != nil {
+		return b.file.Close()
 	}
-	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
-	if err != nil {
-		return Bundle{}, err
-	}
-	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, "SET LOCAL statement_timeout = '90s'"); err != nil {
-		return Bundle{}, err
-	}
-	inv, err := collectInventory(ctx, tx, query)
-	if err != nil {
-		return Bundle{}, err
-	}
-	if len(inv.UnclassifiedTables) != 0 {
-		return Bundle{}, errors.New("classify all source tables before exporting a migration bundle")
-	}
-	bundle := Bundle{Format: "newapi-private-bundle-v1", Inventory: inv, Tables: make(map[string][]json.RawMessage)}
-	names := make([]string, 0, len(tablePolicies))
-	for name := range tablePolicies {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		// Stable ordering also works for tables without an id. Values are never
-		// interpolated; identifiers come from the existing table-policy owner.
-		rows, err := tx.QueryContext(ctx, fmt.Sprintf("SELECT to_jsonb(t) FROM %s.%s t ORDER BY to_jsonb(t)::text", pq.QuoteIdentifier(schema), pq.QuoteIdentifier(name)))
-		if err != nil {
-			return Bundle{}, fmt.Errorf("export table %s: %w", name, err)
-		}
-		data := make([]json.RawMessage, 0)
-		for rows.Next() {
-			var raw json.RawMessage
-			if err := rows.Scan(&raw); err != nil {
-				rows.Close()
-				return Bundle{}, err
-			}
-			data = append(data, raw)
-		}
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			return Bundle{}, err
-		}
-		bundle.Tables[name] = data
-	}
-	return bundle, bundle.Validate()
+	return nil
 }
 
 func (b Bundle) Validate() error {
@@ -83,7 +37,7 @@ func (b Bundle) Validate() error {
 	if err != nil {
 		return err
 	}
-	if _, err := Parse(raw); err != nil {
+	if _, err = Parse(raw); err != nil {
 		return err
 	}
 	if len(b.Inventory.UnclassifiedTables) != 0 {
@@ -91,30 +45,90 @@ func (b Bundle) Validate() error {
 	}
 	for table := range tablePolicies {
 		rows, ok := b.Tables[table]
-		if !ok || int64(len(rows)) != b.Inventory.RowCounts[table] {
+		if !ok || rows == nil || rows.count() != b.Inventory.RowCounts[table] {
 			return fmt.Errorf("bundle row count mismatch for %s", table)
 		}
 	}
 	return nil
 }
 
+func (b Bundle) rowCount(table string) int64 { return b.Tables[table].count() }
+
+// writeCanonical retains the exact existing json.Marshal(Bundle) byte semantics
+// without allocating the whole snapshot. Historical v1 fingerprints stay valid.
+func writeBundleHeader(w io.Writer, format string, inventory Inventory) error {
+	for _, part := range []struct {
+		prefix string
+		value  any
+	}{{`{"format":`, format}, {`,"inventory":`, inventory}} {
+		if _, err := io.WriteString(w, part.prefix); err != nil {
+			return err
+		}
+		raw, err := json.Marshal(part.value)
+		if err != nil {
+			return err
+		}
+		if _, err = w.Write(raw); err != nil {
+			return err
+		}
+	}
+	_, err := io.WriteString(w, `,"tables":{`)
+	return err
+}
+func (b Bundle) writeCanonical(w io.Writer) error {
+	if err := writeBundleHeader(w, b.Format, b.Inventory); err != nil {
+		return err
+	}
+	names := make([]string, 0, len(b.Tables))
+	for name := range b.Tables {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for i, name := range names {
+		if i > 0 {
+			if _, err := io.WriteString(w, ","); err != nil {
+				return err
+			}
+		}
+		raw, err := json.Marshal(name)
+		if err != nil {
+			return err
+		}
+		if _, err = w.Write(raw); err != nil {
+			return err
+		}
+		if _, err = io.WriteString(w, ":"); err != nil {
+			return err
+		}
+		if err = b.Tables[name].writeCanonical(w); err != nil {
+			return fmt.Errorf("read source table %s: %w", name, err)
+		}
+	}
+	_, err := io.WriteString(w, "}}")
+	return err
+}
+
 func (b Bundle) Fingerprint() (string, error) {
-	raw, err := json.Marshal(b)
-	if err != nil {
+	h := sha256.New()
+	if err := b.writeCanonical(h); err != nil {
 		return "", err
 	}
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:]), nil
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func decodeRows[T any](b Bundle, table string) ([]T, error) {
-	out := make([]T, 0, len(b.Tables[table]))
-	for _, raw := range b.Tables[table] {
+	rows, ok := b.Tables[table]
+	if !ok || rows == nil {
+		return nil, fmt.Errorf("missing source table %s", table)
+	}
+	out := make([]T, 0, rows.count())
+	err := rows.each(func(raw json.RawMessage) error {
 		var row T
 		if err := json.Unmarshal(raw, &row); err != nil {
-			return nil, fmt.Errorf("decode source %s: %w", table, err)
+			return fmt.Errorf("decode source %s: %w", table, err)
 		}
 		out = append(out, row)
-	}
-	return out, nil
+		return nil
+	})
+	return out, err
 }

@@ -352,7 +352,7 @@ func PlanObligations(b Bundle) (*ObligationPlan, error) {
 	// These domains have no reviewed importer yet. Nonempty rows must not be
 	// turned into a green generic archive manifest, even when another test passes.
 	for _, table := range []string{"user_subscriptions", "subscription_orders", "subscription_pre_consume_records", "invoice_requests", "midjourneys"} {
-		if n := len(b.Tables[table]); n > 0 {
+		if n := b.rowCount(table); n > 0 {
 			p.Findings = append(p.Findings, Finding{Code: "LEGACY_DOMAIN_DISPOSITION_REQUIRED", Count: int64(n), Detail: fmt.Sprintf("%s requires native mapping or reviewed terminal/unsettled disposition; raw bundle archival alone does not settle rights", table)})
 		}
 	}

@@ -21,7 +21,7 @@ func accessBundleFixture(t *testing.T) (Bundle, UserMapping, AccessMapping) {
 	for key, value := range options {
 		raw, err := json.Marshal(map[string]string{"key": key, "value": value})
 		require.NoError(t, err)
-		b.Tables["options"] = append(b.Tables["options"], raw)
+		b.Tables["options"].rows = append(b.Tables["options"].rows, raw)
 	}
 	ips := "127.0.0.1,\n192.0.2.0/24"
 	keys := []sourceKey{
@@ -39,7 +39,7 @@ func accessBundleFixture(t *testing.T) (Bundle, UserMapping, AccessMapping) {
 	for _, k := range keys {
 		raw, err := json.Marshal(k)
 		require.NoError(t, err)
-		b.Tables["tokens"] = append(b.Tables["tokens"], raw)
+		b.Tables["tokens"].rows = append(b.Tables["tokens"].rows, raw)
 	}
 	b.Inventory.RowCounts["tokens"] = int64(len(keys))
 	b.Inventory.RowCounts["options"] = int64(len(options))
@@ -109,12 +109,12 @@ func TestAccessRefusesAmbiguousPolicyUnmappedRightsAndUnlimitedConversion(t *tes
 		{"unmapped-group", func(b *Bundle, m *AccessMapping) { delete(m.GroupIDs, "pro") }, false},
 		{"zero-finite", func(b *Bundle, m *AccessMapping) {
 			var k sourceKey
-			require.NoError(t, json.Unmarshal(b.Tables["tokens"][0], &k))
+			require.NoError(t, json.Unmarshal(b.Tables["tokens"].rows[0], &k))
 			k.UsedQuota = 0
 			k.RemainQuota = 0
 			raw, err := json.Marshal(k)
 			require.NoError(t, err)
-			b.Tables["tokens"][0] = raw
+			b.Tables["tokens"].rows[0] = raw
 		}, false},
 		{"unknown-disposition", func(b *Bundle, m *AccessMapping) { m.ArchiveKeys[999] = "not present" }, true},
 		{"missing-fx", func(b *Bundle, m *AccessMapping) { m.USDPerCNY = "" }, false},
@@ -152,11 +152,11 @@ func TestAccessPlansAreDeterministic(t *testing.T) {
 
 	// Source UI prepends sk- even if manually stored data already contains it.
 	var key sourceKey
-	require.NoError(t, json.Unmarshal(b.Tables["tokens"][0], &key))
+	require.NoError(t, json.Unmarshal(b.Tables["tokens"].rows[0], &key))
 	key.Key = "sk-manually-stored"
 	raw, err := json.Marshal(key)
 	require.NoError(t, err)
-	b.Tables["tokens"][0] = raw
+	b.Tables["tokens"].rows[0] = raw
 	m.BundleSHA256, err = b.Fingerprint()
 	require.NoError(t, err)
 	p, err := PlanAccess(b, m)
