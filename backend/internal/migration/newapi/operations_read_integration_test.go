@@ -29,7 +29,7 @@ import (
 // does not start the scheduler, a provider probe or an application listener.
 func verifyNativePassiveOperationsReadPath(t *testing.T) {
 	t.Helper()
-	h := newNativeMigrationHTTPFixture(t)
+	h := newNativeMigrationHTTPFixture(t, nil)
 	previousZone := timezone.Location().String()
 	require.NoError(t, timezone.Init(h.cfg.Timezone), "native InitEnt normally initializes the application timezone")
 	t.Cleanup(func() { require.NoError(t, timezone.Init(previousZone)) })

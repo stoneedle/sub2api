@@ -44,13 +44,13 @@ func TestTargetConsentDistinguishesVerificationFromRollbackWrites(t *testing.T) 
 		})
 	}
 	// Checks are not read-only operations merely because they roll back.
-	for _, action := range []string{"check-users", "check-routing", "check-access", "check-pages", "check-gifts", "check-branding", "check-smtp", "check-routing-defaults", "configure-routing-defaults", "import-users", "import-routing", "import-access", "import-pages", "import-gifts", "import-branding", "import-smtp", "check-auth", "import-auth", "check-announcements", "import-announcements", "check-operations", "import-operations"} {
+	for _, action := range []string{"check-users", "check-routing", "check-access", "check-pages", "check-gifts", "check-branding", "check-smtp", "check-routing-defaults", "configure-routing-defaults", "import-users", "import-routing", "import-access", "import-pages", "import-gifts", "import-branding", "import-smtp", "check-auth", "import-auth", "check-announcements", "import-announcements", "check-operations", "import-operations", "check-moderation", "import-moderation"} {
 		access, err := dataActionAccess(action)
 		require.NoError(t, err)
 		assert.Equal(t, targetWrite, access)
 		require.ErrorContains(t, prod.validate(access, false), "confirm-production-write")
 	}
-	for _, action := range []string{"verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts", "branding-map", "verify-branding", "smtp-map", "verify-smtp", "prepare-routing-defaults", "auth-map", "verify-auth", "verify-announcements", "operations-map", "verify-operations"} {
+	for _, action := range []string{"verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts", "branding-map", "verify-branding", "smtp-map", "verify-smtp", "prepare-routing-defaults", "auth-map", "verify-auth", "verify-announcements", "operations-map", "verify-operations", "moderation-map", "verify-moderation"} {
 		access, err := dataActionAccess(action)
 		require.NoError(t, err)
 		assert.Equal(t, targetReadOnly, access)
@@ -112,6 +112,9 @@ func TestTargetCLIRefusesInvalidConsentBeforeFilesOrConnections(t *testing.T) {
 		{"auth plan requires private receipt", []string{"-data-action", "plan-auth", "-bundle-file", "not-opened.json"}, "private -out"},
 		{"auth check needs production write consent", []string{"-data-action", "check-auth", "-bundle-file", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-out", "main_test.go"}, "confirm-production-write"},
 		{"announcement check needs production write consent", []string{"-data-action", "check-announcements", "-bundle-file", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-out", "main_test.go"}, "confirm-production-write"},
+		{"moderation baseline requires private receipt", []string{"-data-action", "moderation-map", "-bundle-file", "not-opened.json"}, "private -out"},
+		{"moderation plan requires private receipt", []string{"-data-action", "plan-moderation", "-bundle-file", "not-opened.json"}, "private -out"},
+		{"moderation check needs production write consent", []string{"-data-action", "check-moderation", "-bundle-file", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-out", "main_test.go"}, "confirm-production-write"},
 		{"operations baseline requires private receipt", []string{"-data-action", "operations-map", "-bundle-file", "not-opened.json"}, "private -out"},
 		{"operations plan requires private receipt", []string{"-data-action", "plan-operations", "-bundle-file", "not-opened.json"}, "private -out"},
 		{"operations check needs production write consent", []string{"-data-action", "check-operations", "-bundle-file", "not-opened.json", "-target-environment", "production", "-expect-target-database", "sub2api_target", "-out", "main_test.go"}, "confirm-production-write"},

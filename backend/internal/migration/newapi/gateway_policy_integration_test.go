@@ -28,7 +28,7 @@ func TestNativeMigrationStickyAndHeaderPolicies(t *testing.T) {
 	for _, scenario := range []string{"force-cc", "force-cc-body", "responses", "responses-body", "claude"} {
 		t.Run(scenario, func(t *testing.T) {
 			protocol, bodyOnly := strings.TrimSuffix(scenario, "-body"), strings.HasSuffix(scenario, "-body")
-			h := newNativeMigrationHTTPFixture(t)
+			h := newNativeMigrationHTTPFixture(t, nil)
 			ctx := h.ctx
 			account := h.account
 			path := "/v1/responses"
@@ -197,7 +197,7 @@ func TestNativeMigrationFailoverSettlesOnlyCompletedAttempt(t *testing.T) {
 		{"native-pool-same-account-retry", "force-cc", "0.00007813", []int{401, 200}, 200, 2, 1, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := newNativeMigrationHTTPFixture(t)
+			h := newNativeMigrationHTTPFixture(t, nil)
 			t.Logf("native config: switches=%d, gemini_switches=%d, openai_sticky_ttl_seconds=%d; not a source RetryTimes conversion", h.cfg.Gateway.MaxAccountSwitches, h.cfg.Gateway.MaxAccountSwitchesGemini, h.cfg.Gateway.OpenAIWS.StickySessionTTLSeconds)
 			account, path := h.account, "/v1/responses"
 			body := `{"model":"migration-settlement-token","input":"controlled","prompt_cache_key":"migration-failover"}`

@@ -15,11 +15,11 @@ import (
 
 func dataActionAccess(action string) (targetAccess, error) {
 	switch action {
-	case "user-map", "routing-map", "access-map", "page-map", "plan-users", "plan-routing", "plan-access", "plan-pages", "plan-media", "plan-obligations", "gift-map", "plan-gifts", "plan-branding", "plan-smtp", "plan-auth", "announcement-map", "plan-announcements", "plan-operations":
+	case "user-map", "routing-map", "access-map", "page-map", "plan-users", "plan-routing", "plan-access", "plan-pages", "plan-media", "plan-obligations", "gift-map", "plan-gifts", "plan-branding", "plan-smtp", "plan-auth", "announcement-map", "plan-announcements", "plan-operations", "plan-moderation":
 		return targetOffline, nil
-	case "verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts", "branding-map", "verify-branding", "smtp-map", "verify-smtp", "prepare-routing-defaults", "auth-map", "verify-auth", "verify-announcements", "operations-map", "verify-operations":
+	case "verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts", "branding-map", "verify-branding", "smtp-map", "verify-smtp", "prepare-routing-defaults", "auth-map", "verify-auth", "verify-announcements", "operations-map", "verify-operations", "moderation-map", "verify-moderation":
 		return targetReadOnly, nil
-	case "check-users", "import-users", "check-routing", "import-routing", "check-access", "import-access", "check-pages", "import-pages", "check-gifts", "import-gifts", "check-branding", "import-branding", "check-smtp", "import-smtp", "check-routing-defaults", "configure-routing-defaults", "check-auth", "import-auth", "check-announcements", "import-announcements", "check-operations", "import-operations":
+	case "check-users", "import-users", "check-routing", "import-routing", "check-access", "import-access", "check-pages", "import-pages", "check-gifts", "import-gifts", "check-branding", "import-branding", "check-smtp", "import-smtp", "check-routing-defaults", "configure-routing-defaults", "check-auth", "import-auth", "check-announcements", "import-announcements", "check-operations", "import-operations", "check-moderation", "import-moderation":
 		return targetWrite, nil
 	default:
 		return targetOffline, fmt.Errorf("unknown data action %q", action)
@@ -53,6 +53,9 @@ func runDataAction(action, bundlePath, mappingPath string, options migrationTarg
 		return nil, err
 	}
 	defer bundle.Close()
+	if action == "moderation-map" || strings.HasSuffix(action, "moderation") {
+		return runModerationAction(action, bundle, mappingPath, options)
+	}
 	if action == "operations-map" || strings.HasSuffix(action, "operations") {
 		return runOperationsAction(action, bundle, mappingPath, options)
 	}

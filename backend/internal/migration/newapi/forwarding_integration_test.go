@@ -186,7 +186,7 @@ type nativeMigrationHTTPFixture struct {
 	rdb              *redis.Client
 }
 
-func newNativeMigrationHTTPFixture(t *testing.T) *nativeMigrationHTTPFixture {
+func newNativeMigrationHTTPFixture(t *testing.T, moderation *service.ContentModerationService) *nativeMigrationHTTPFixture {
 	t.Helper()
 	f := newNativeSettlementFixture(t)
 	ctx, db, client := f.ctx, f.db, f.client
@@ -256,8 +256,8 @@ func newNativeMigrationHTTPFixture(t *testing.T) *nativeMigrationHTTPFixture {
 	claude := service.NewGatewayService(accountRepo, groups, usage, ledger, users, nil, rates, gatewayCache, cfg, nil, concurrency, billing, rateLimit, billingCache, nil, upstream, &service.DeferredService{}, nil, nil, nil, nil, nil, nil, channels, pricing, composite, nil, nil)
 	gemini := service.NewGeminiMessagesCompatService(accountRepo, groups, nil, nil, nil, nil, upstream, nil, cfg)
 	h := &nativehandler.Handlers{
-		Gateway:       nativehandler.NewGatewayHandler(claude, openai, gemini, nil, nil, concurrency, billingCache, nil, keyService, nil, nil, nil, nil, cfg, nil),
-		OpenAIGateway: nativehandler.NewOpenAIGatewayHandler(openai, concurrency, billingCache, keyService, nil, nil, nil, nil, cfg),
+		Gateway:       nativehandler.NewGatewayHandler(claude, openai, gemini, nil, nil, concurrency, billingCache, nil, keyService, nil, nil, moderation, nil, cfg, nil),
+		OpenAIGateway: nativehandler.NewOpenAIGatewayHandler(openai, concurrency, billingCache, keyService, nil, nil, moderation, nil, cfg),
 		AsyncImage:    nativehandler.NewAsyncImageHandler(nil, nil),
 	}
 	gin.SetMode(gin.TestMode)
@@ -268,7 +268,7 @@ func newNativeMigrationHTTPFixture(t *testing.T) *nativeMigrationHTTPFixture {
 }
 
 func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
-	h := newNativeMigrationHTTPFixture(t)
+	h := newNativeMigrationHTTPFixture(t, nil)
 	f := h.nativeSettlementFixture
 	ctx, db := f.ctx, f.db
 	accountRepo, upstream, router := h.accountRepo, h.upstream, h.router
