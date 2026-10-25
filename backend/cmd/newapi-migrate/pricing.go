@@ -18,10 +18,11 @@ import (
 )
 
 type textPricingInput struct {
-	Model               string  `json:"model"`
-	Expression          string  `json:"expression"`
-	Platform            string  `json:"platform"`
-	TargetCreditsPerCNY float64 `json:"target_credits_per_cny"`
+	Model               string                    `json:"model"`
+	Expression          string                    `json:"expression"`
+	Ratio               *newapi.RatioTokenFactors `json:"ratio,omitempty"`
+	Platform            string                    `json:"platform"`
+	TargetCreditsPerCNY float64                   `json:"target_credits_per_cny"`
 }
 
 func convertPricingFile(path string) (map[string]any, error) {
@@ -33,14 +34,23 @@ func convertPricingFile(path string) (map[string]any, error) {
 	decoder.DisallowUnknownFields()
 	var inputs []textPricingInput
 	if err := decoder.Decode(&inputs); err != nil {
-		return nil, errors.New("invalid text pricing input; expected model, expression, concrete platform and explicit target_credits_per_cny")
+		return nil, errors.New("invalid text pricing input; expected model, expression or complete effective ratio factors, concrete platform and explicit target_credits_per_cny")
 	}
 	if decoder.Decode(new(any)) != io.EOF || len(inputs) == 0 {
 		return nil, errors.New("pricing input must be one non-empty JSON array")
 	}
 	out := make([]service.ChannelModelPricing, 0, len(inputs))
 	for _, input := range inputs {
-		pricing, err := newapi.ConvertTextTokenPricing(input.Model, input.Expression, input.Platform, input.TargetCreditsPerCNY)
+		if (input.Expression != "") == (input.Ratio != nil) {
+			return nil, errors.New("each text price requires exactly one expression or effective ratio contract")
+		}
+		var pricing service.ChannelModelPricing
+		var err error
+		if input.Ratio != nil {
+			pricing, err = newapi.ConvertRatioTextTokenPricing(input.Model, input.Platform, input.TargetCreditsPerCNY, *input.Ratio)
+		} else {
+			pricing, err = newapi.ConvertTextTokenPricing(input.Model, input.Expression, input.Platform, input.TargetCreditsPerCNY)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("text pricing for model %q: %w", input.Model, err)
 		}

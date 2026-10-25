@@ -83,6 +83,38 @@ func TestTokenPriceConversionRejectsRulesNeedingDifferentNativePrimitives(t *tes
 	require.ErrorContains(t, err, "numeric(20,12)", "a conversion factor must not silently round the stored tariff")
 }
 
+func TestOrdinaryRatioPricesUseNativeBillingAndApplyGroupRateOnce(t *testing.T) {
+	factors := RatioTokenFactors{QuotaPerCNY: 500000, Model: "2.5", Completion: "5", CacheRead: "0.1", CacheWrite: "1.25", CacheWrite1h: "2"}
+	pricing, err := ConvertRatioTextTokenPricing("claude-ratio-contract", service.PlatformAnthropic, 0.5, factors)
+	require.NoError(t, err)
+	billing := service.NewBillingService(nil, nil)
+	channels := service.NewChannelService(&nativePricingRepo{pricing: pricing}, nil, nil, nil, nil)
+	resolver := service.NewModelPricingResolver(channels, billing)
+	groupID := int64(1)
+	cost, err := billing.CalculateCostUnified(service.CostInput{
+		Ctx: context.Background(), Model: "claude-ratio-contract", RateMultiplier: 0.2, Resolver: resolver, GroupID: &groupID,
+		Group:  &service.Group{ID: 1, Platform: service.PlatformAnthropic, LongContextPricingEnabled: true},
+		Tokens: service.UsageTokens{InputTokens: 100, OutputTokens: 20, CacheReadTokens: 10, CacheCreationTokens: 6, CacheCreation5mTokens: 4, CacheCreation1hTokens: 2},
+	})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.000105, cost.ActualCost, 1e-14, "525 source quota / 500000 * 0.5 FX * 0.2 user-group rate")
+	factors.Model = "0"
+	free, err := ConvertRatioTextTokenPricing("free-contract", service.PlatformOpenAI, 1, factors)
+	require.NoError(t, err)
+	require.NotNil(t, free.InputPrice)
+	require.NotNil(t, free.CacheWritePrice)
+	assert.Zero(t, *free.InputPrice)
+	assert.Zero(t, *free.OutputPrice)
+	assert.Zero(t, *free.CacheWritePrice)
+	factors.Model = "0.15"
+	factors.Completion = "8.333333333333"
+	_, err = ConvertRatioTextTokenPricing("gemini-precision-contract", service.PlatformGemini, 1, factors)
+	require.ErrorContains(t, err, "numeric(20,12)", "repeating-ratio residue requires an explicit rounding decision, not a silent price change")
+	factors.Completion = ""
+	_, err = ConvertRatioTextTokenPricing("missing-factor", service.PlatformOpenAI, 1, factors)
+	require.ErrorContains(t, err, "explicit")
+}
+
 // Only repository I/O is substituted. Native cache loading, model/platform
 // lookup, resolver, interval selection and billing all run.
 type nativePricingRepo struct {

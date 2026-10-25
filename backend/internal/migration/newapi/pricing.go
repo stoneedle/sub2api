@@ -21,6 +21,46 @@ var (
 	linearTermPattern = regexp.MustCompile(`^(cc1h|cr|cc|p|c)\s*\*\s*([0-9]+(?:\.[0-9]*)?(?:[eE][+-]?[0-9]+)?)\s*`)
 )
 
+// RatioTokenFactors are explicit EFFECTIVE source factors, not an incomplete
+// options map. Source completion overrides/defaults must be resolved by its
+// existing pricing owner before export. Zero is valid; missing is not zero.
+type RatioTokenFactors struct {
+	QuotaPerCNY  int64  `json:"quota_per_cny"`
+	Model        string `json:"model_ratio"`
+	Completion   string `json:"completion_ratio"`
+	CacheRead    string `json:"cache_read_ratio"`
+	CacheWrite   string `json:"cache_write_ratio"`
+	CacheWrite1h string `json:"cache_write_1h_ratio"`
+}
+
+// ConvertRatioTextTokenPricing lowers ordinary source text/cache billing into
+// the SAME static native price compiler as expressions. Group/UserGroupRate
+// remains outside this base card; applying it here would charge it twice.
+func ConvertRatioTextTokenPricing(model, platform string, scale float64, factors RatioTokenFactors) (service.ChannelModelPricing, error) {
+	unit, err := QuotaToDecimal(1, factors.QuotaPerCNY)
+	if err != nil {
+		return service.ChannelModelPricing{}, err
+	}
+	perQuota, err := decimal.NewFromString(unit)
+	if err != nil {
+		return service.ChannelModelPricing{}, err
+	}
+	raw := []string{factors.Model, factors.Completion, factors.CacheRead, factors.CacheWrite, factors.CacheWrite1h}
+	values := make([]decimal.Decimal, len(raw))
+	for i, text := range raw {
+		d, err := decimal.NewFromString(text)
+		if err != nil || d.IsNegative() {
+			return service.ChannelModelPricing{}, errors.New("all five effective ratio factors must be explicit nonnegative decimal values")
+		}
+		values[i] = d
+	}
+	// A source token consumes model_ratio quota, hence its CNY price is
+	// model_ratio / QuotaPerCNY. The existing compiler accepts per-million CNY.
+	input := values[0].Mul(perQuota).Shift(6)
+	expression := fmt.Sprintf(`tier("source_ratio", p * %s + c * %s + cr * %s + cc * %s + cc1h * %s)`, input.String(), input.Mul(values[1]).String(), input.Mul(values[2]).String(), input.Mul(values[3]).String(), input.Mul(values[4]).String())
+	return ConvertTextTokenPricing(model, expression, platform, scale)
+}
+
 type staticTier struct {
 	name   string
 	prices map[string]float64
