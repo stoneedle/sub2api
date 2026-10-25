@@ -13,11 +13,7 @@ import (
 	"reflect"
 	"strings"
 
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
-	"github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/handler/dto"
-	"github.com/Wei-Shaw/sub2api/internal/repository"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
@@ -51,17 +47,11 @@ func importNativePages(ctx context.Context, db *sql.DB, dataDir string, p *Pages
 	if dataDir == "" {
 		return nil, errors.New("native pricing.data_dir is required; no alternate page location")
 	}
-	c := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
-	tx, err := c.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+	ctx, tx, repo, err := beginNativeSettingsTx(ctx, db, true)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
-	ctx = ent.NewTxContext(ctx, tx)
-	if _, err = tx.Client().ExecContext(ctx, "LOCK TABLE settings IN SHARE ROW EXCLUSIVE MODE"); err != nil {
-		return nil, err
-	}
-	repo := repository.NewSettingRepository(tx.Client())
 	raw, err := nativePageMenus(ctx, repo)
 	if err != nil {
 		return nil, err
@@ -126,13 +116,12 @@ func VerifyPages(ctx context.Context, db *sql.DB, dataDir string, b Bundle, m Pa
 	if !p.Ready {
 		return nil, errors.New("cannot verify unresolved native pages")
 	}
-	c := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
-	tx, err := c.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	ctx, tx, repo, err := beginNativeSettingsTx(ctx, db, false)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
-	return verifyPages(ctx, repository.NewSettingRepository(tx.Client()), dataDir, p)
+	return verifyPages(ctx, repo, dataDir, p)
 }
 
 func verifyPages(ctx context.Context, repo service.SettingRepository, dataDir string, p *PagesPlan) (*PagesReceipt, error) {

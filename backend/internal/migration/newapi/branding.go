@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"net/url"
 	"strings"
@@ -116,10 +115,4 @@ func brandingValues(p *BrandingPlan) map[string]string {
 func brandingDigest(data []byte) string {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
-}
-
-func brandingSettingsSHA256(values map[string]string) string {
-	// Presence is significant: an absent native setting is not an empty row.
-	raw, _ := json.Marshal(values)
-	return brandingDigest(raw)
 }

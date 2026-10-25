@@ -6,10 +6,6 @@ import (
 	"errors"
 	"reflect"
 
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
-	"github.com/Wei-Shaw/sub2api/ent"
-	"github.com/Wei-Shaw/sub2api/internal/repository"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
@@ -32,17 +28,16 @@ func PrepareBrandingMapping(ctx context.Context, db *sql.DB, b Bundle) (*Brandin
 	if err != nil {
 		return nil, err
 	}
-	c := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
-	tx, err := c.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	ctx, tx, repo, err := beginNativeSettingsTx(ctx, db, false)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
-	values, err := nativeBrandingValues(ctx, repository.NewSettingRepository(tx.Client()))
+	values, err := nativeBrandingValues(ctx, repo)
 	if err != nil {
 		return nil, err
 	}
-	return &BrandingMapping{BundleSHA256: hash, ExpectedCurrentBrandingSHA256: brandingSettingsSHA256(values)}, nil
+	return &BrandingMapping{BundleSHA256: hash, ExpectedCurrentBrandingSHA256: settingsValuesSHA256(values)}, nil
 }
 
 func ImportBranding(ctx context.Context, db *sql.DB, b Bundle, m BrandingMapping, commit bool) (*BrandingReceipt, error) {
@@ -53,17 +48,11 @@ func ImportBranding(ctx context.Context, db *sql.DB, b Bundle, m BrandingMapping
 	if !p.Ready {
 		return nil, errors.New("branding mapping has unresolved findings; run plan-branding first")
 	}
-	c := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
-	tx, err := c.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+	ctx, tx, repo, err := beginNativeSettingsTx(ctx, db, true)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
-	ctx = ent.NewTxContext(ctx, tx)
-	if _, err = tx.Client().ExecContext(ctx, "LOCK TABLE settings IN SHARE ROW EXCLUSIVE MODE"); err != nil {
-		return nil, err
-	}
-	repo := repository.NewSettingRepository(tx.Client())
 	current, err := nativeBrandingValues(ctx, repo)
 	if err != nil {
 		return nil, err
@@ -71,7 +60,7 @@ func ImportBranding(ctx context.Context, db *sql.DB, b Bundle, m BrandingMapping
 	if reflect.DeepEqual(current, brandingValues(p)) {
 		return verifyBranding(ctx, repo, p)
 	}
-	if brandingSettingsSHA256(current) != m.ExpectedCurrentBrandingSHA256 {
+	if settingsValuesSHA256(current) != m.ExpectedCurrentBrandingSHA256 {
 		return nil, errors.New("native branding changed after mapping preparation; refusing unreviewed replacement")
 	}
 	// Only these two settings belong to this domain. In particular, do not
@@ -100,13 +89,12 @@ func VerifyBranding(ctx context.Context, db *sql.DB, b Bundle, m BrandingMapping
 	if !p.Ready {
 		return nil, errors.New("cannot verify unresolved native branding")
 	}
-	c := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
-	tx, err := c.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	ctx, tx, repo, err := beginNativeSettingsTx(ctx, db, false)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
-	return verifyBranding(ctx, repository.NewSettingRepository(tx.Client()), p)
+	return verifyBranding(ctx, repo, p)
 }
 
 func nativeBrandingValues(ctx context.Context, repo service.SettingRepository) (map[string]string, error) {
@@ -130,5 +118,5 @@ func verifyBranding(ctx context.Context, repo service.SettingRepository, p *Bran
 	if public.SiteName != p.SiteName || public.SiteLogo != p.Logo {
 		return nil, errors.New("native public settings do not expose the reviewed branding")
 	}
-	return &BrandingReceipt{BundleSHA256: p.BundleSHA256, BrandingSHA256: brandingSettingsSHA256(values), SiteName: p.SiteName, LogoSHA256: p.LogoSHA256, Verified: true}, nil
+	return &BrandingReceipt{BundleSHA256: p.BundleSHA256, BrandingSHA256: settingsValuesSHA256(values), SiteName: p.SiteName, LogoSHA256: p.LogoSHA256, Verified: true}, nil
 }
