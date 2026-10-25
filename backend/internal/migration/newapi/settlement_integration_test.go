@@ -4,6 +4,7 @@ package newapi
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -36,10 +37,21 @@ func (w *droppedSettlementUsageWriter) CreateBestEffortSync(ctx context.Context,
 	return w.syncWriter.CreateBestEffortSync(ctx, log)
 }
 
-// Uses the real post-forward native gateway billing entry and PostgreSQL, but
-// supplies completed synthetic usage directly: no upstream/server is started.
+type nativeSettlementFixture struct {
+	ctx                    context.Context
+	db                     *sql.DB
+	client                 *ent.Client
+	owner                  *service.User
+	group                  *service.Group
+	account, claudeAccount *service.Account
+	key                    *service.APIKey
+	disabledUserID         int64
+}
+
+// Shared native migration fixture; scoped cleanup owns only these exact IDs.
 // Fixture FX=1 is NOT approval of a production currency/rounding contract.
-func TestNativeMigratedWalletKeyAndPriceBookSettlement(t *testing.T) {
+func newNativeSettlementFixture(t *testing.T) nativeSettlementFixture {
+	t.Helper()
 	ctx, db := nativeMigrationTarget(t)
 	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
 	users := repository.NewUserRepository(client, db)
@@ -93,7 +105,7 @@ func TestNativeMigratedWalletKeyAndPriceBookSettlement(t *testing.T) {
 	}
 	owner, err := users.GetByID(ctx, imported.UserIDs[1])
 	require.NoError(t, err)
-	group := service.Group{Name: "New API / settlement-contract", Platform: service.PlatformComposite, Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, RateMultiplier: 4, IsExclusive: true, LongContextPricingEnabled: true, AllowImageGeneration: true, ImageRateMultiplier: 1, PeakRateMultiplier: 1, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: []string{"migration-settlement-token", "migration-settlement-image"}}}
+	group := service.Group{Name: "New API / settlement-contract", Platform: service.PlatformComposite, Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, RateMultiplier: 4, IsExclusive: true, LongContextPricingEnabled: true, AllowImageGeneration: true, ImageRateMultiplier: 1, PeakRateMultiplier: 1, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: []string{"migration-settlement-token", "gpt-image-1"}}}
 	require.NoError(t, groups.Create(ctx, &group))
 	groupID = group.ID
 	for _, model := range group.ModelAllowlist.Models {
@@ -120,7 +132,7 @@ func TestNativeMigratedWalletKeyAndPriceBookSettlement(t *testing.T) {
 	rates := repository.NewUserGroupRateRepository(db)
 	require.NoError(t, rates.SyncUserGroupRates(ctx, owner.ID, map[int64]*float64{groupID: floatPointer(1.25)}))
 	imagePrice := "0.1"
-	book := PricingBook{Name: "offline settlement fixture", USDPerCNY: "1", ExpectedModels: 2, BaseGroupIDs: []int64{groupID}, Models: []PricingContract{{Model: "migration-settlement-token", Platforms: []string{service.PlatformOpenAI, service.PlatformAnthropic}, Expression: `tier("base", p * 1.25 + c * 10 + cr * 0.1 + cc * 1.5 + cc1h * 2.5)`}, {Model: "migration-settlement-image", Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &imagePrice}}}
+	book := PricingBook{Name: "offline settlement fixture", USDPerCNY: "1", ExpectedModels: 2, BaseGroupIDs: []int64{groupID}, Models: []PricingContract{{Model: "migration-settlement-token", Platforms: []string{service.PlatformOpenAI, service.PlatformAnthropic}, Expression: `tier("base", p * 1.25 + c * 10 + cr * 0.1 + cc * 1.5 + cc1h * 2.5)`}, {Model: "gpt-image-1", Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &imagePrice}}}
 	priceReceipt, err := ImportPriceBook(ctx, db, book)
 	require.NoError(t, err)
 	channelID = priceReceipt.ChannelID
@@ -128,6 +140,23 @@ func TestNativeMigratedWalletKeyAndPriceBookSettlement(t *testing.T) {
 	require.NoError(t, err)
 	nativeChannel.Status = service.StatusActive
 	require.NoError(t, channelRepo.Update(ctx, nativeChannel))
+	return nativeSettlementFixture{ctx, db, client, owner, &group, &account, &claudeAccount, &key, imported.UserIDs[2]}
+}
+
+// Uses the real post-forward native gateway billing entry and PostgreSQL, but
+// supplies completed synthetic usage directly: no upstream/server is started.
+func TestNativeMigratedWalletKeyAndPriceBookSettlement(t *testing.T) {
+	f := newNativeSettlementFixture(t)
+	ctx, db, client := f.ctx, f.db, f.client
+	var err error
+	keys := repository.NewAPIKeyRepository(client, db)
+	owner, group := f.owner, f.group
+	account, claudeAccount, key := *f.account, *f.claudeAccount, *f.key
+	groupID, accountID, keyID := group.ID, account.ID, key.ID
+	users := repository.NewUserRepository(client, db)
+	groups := repository.NewGroupRepository(client, db)
+	rates := repository.NewUserGroupRateRepository(db)
+	channelRepo := repository.NewChannelRepository(db)
 	cfg := &config.Config{RunMode: config.RunModeStandard}
 	cfg.Default.RateMultiplier = 7
 	billing := service.NewBillingService(cfg, nil)
@@ -240,7 +269,7 @@ func TestNativeMigratedWalletKeyAndPriceBookSettlement(t *testing.T) {
 	assert.Equal(t, balance, repeated)
 	require.NoError(t, rates.SyncUserGroupRates(ctx, owner.ID, map[int64]*float64{groupID: floatPointer(1.25)}))
 	image := *input
-	imageResult := service.OpenAIForwardResult{RequestID: "migration-settlement-image", Model: "migration-settlement-image", UpstreamModel: "migration-settlement-image", ImageCount: 3, ImageSize: "4K", Usage: service.OpenAIUsage{InputTokens: 1000, OutputTokens: 2000}, Duration: time.Millisecond}
+	imageResult := service.OpenAIForwardResult{RequestID: "migration-settlement-image", Model: "gpt-image-1", UpstreamModel: "gpt-image-1", ImageCount: 3, ImageSize: "4K", Usage: service.OpenAIUsage{InputTokens: 1000, OutputTokens: 2000}, Duration: time.Millisecond}
 	image.Result = &imageResult
 	require.NoError(t, newGateway().RecordUsage(requestCtx, &image))
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT balance::text FROM users WHERE id=$1", owner.ID).Scan(&repeated))
@@ -260,6 +289,6 @@ func TestNativeMigratedWalletKeyAndPriceBookSettlement(t *testing.T) {
 	assert.Equal(t, "0.000019", decimal.RequireFromString(cacheCreationCost).String())
 	assert.Equal(t, "0.000002", decimal.RequireFromString(cacheReadCost).String())
 	var debt string
-	require.NoError(t, db.QueryRowContext(ctx, "SELECT balance::text FROM users WHERE id=$1", imported.UserIDs[2]).Scan(&debt))
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT balance::text FROM users WHERE id=$1", f.disabledUserID).Scan(&debt))
 	assert.Equal(t, "-0.00000200", debt, "unrelated migrated debt is not forgiven or charged")
 }

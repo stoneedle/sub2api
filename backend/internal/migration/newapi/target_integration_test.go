@@ -18,15 +18,7 @@ func nativeMigrationTarget(t *testing.T) (context.Context, *sql.DB) {
 	if os.Getenv("NEWAPI_MIGRATION_TARGET_TEST") != "1" {
 		t.Skip("set NEWAPI_MIGRATION_TARGET_TEST=1 to use the existing native development database")
 	}
-	cwd, err := os.Getwd()
-	require.NoError(t, err)
-	require.NoError(t, os.Chdir("../../.."))
-	defer func() { require.NoError(t, os.Chdir(cwd)) }()
-	cfg, err := config.Load()
-	require.NoError(t, err)
-	require.Equal(t, "sub2api_dev", cfg.Database.DBName)
-	require.Equal(t, "debug", cfg.Server.Mode)
-	require.Contains(t, []string{"localhost", "127.0.0.1", "::1"}, cfg.Database.Host)
+	cfg := nativeMigrationTargetConfig(t)
 	db, err := sql.Open("postgres", cfg.Database.DSNWithTimezone(cfg.Timezone))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
@@ -38,4 +30,18 @@ func nativeMigrationTarget(t *testing.T) (context.Context, *sql.DB) {
 	require.Equal(t, "sub2api_dev", name)
 	require.False(t, sourceTables)
 	return ctx, db
+}
+
+func nativeMigrationTargetConfig(t *testing.T) *config.Config {
+	t.Helper()
+	cwd, err := os.Getwd()
+	require.NoError(t, err)
+	require.NoError(t, os.Chdir("../../.."))
+	defer func() { require.NoError(t, os.Chdir(cwd)) }()
+	cfg, err := config.Load()
+	require.NoError(t, err)
+	require.Equal(t, "sub2api_dev", cfg.Database.DBName)
+	require.Equal(t, "debug", cfg.Server.Mode)
+	require.Contains(t, []string{"localhost", "127.0.0.1", "::1"}, cfg.Database.Host)
+	return cfg
 }
