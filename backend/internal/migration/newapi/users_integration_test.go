@@ -4,12 +4,8 @@ package newapi
 
 import (
 	"context"
-	"database/sql"
-	"os"
 	"testing"
-	"time"
 
-	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/lib/pq"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,23 +15,7 @@ import (
 // service. Synthetic target fixtures are explicitly cleaned by their receipt
 // IDs; they are not mappings for the real source users who lack email.
 func TestNativeUserImportTransactionAndReconciliation(t *testing.T) {
-	if os.Getenv("NEWAPI_MIGRATION_TARGET_TEST") != "1" {
-		t.Skip("set NEWAPI_MIGRATION_TARGET_TEST=1 to use the existing empty native development user domain")
-	}
-	cwd, err := os.Getwd()
-	require.NoError(t, err)
-	require.NoError(t, os.Chdir("../../.."))
-	defer func() { require.NoError(t, os.Chdir(cwd)) }()
-	cfg, err := config.Load()
-	require.NoError(t, err)
-	require.Equal(t, "sub2api_dev", cfg.Database.DBName)
-	require.Equal(t, "debug", cfg.Server.Mode)
-	require.Contains(t, []string{"localhost", "127.0.0.1", "::1"}, cfg.Database.Host)
-	db, err := sql.Open("postgres", cfg.Database.DSNWithTimezone(cfg.Timezone))
-	require.NoError(t, err)
-	defer db.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
+	ctx, db := nativeMigrationTarget(t)
 	var before int
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM users").Scan(&before))
 	require.Zero(t, before, "test must never clear existing native users")

@@ -1,0 +1,457 @@
+package newapi
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"sort"
+	"strings"
+
+	"github.com/Wei-Shaw/sub2api/internal/service"
+	"github.com/shopspring/decimal"
+)
+
+type sourceChannel struct {
+	ID                int64   `json:"id"`
+	Name              string  `json:"name"`
+	Type              int     `json:"type"`
+	Key               string  `json:"key"`
+	Status            int     `json:"status"`
+	BaseURL           *string `json:"base_url"`
+	Models            string  `json:"models"`
+	Group             string  `json:"group"`
+	ModelMapping      *string `json:"model_mapping"`
+	Priority          *int64  `json:"priority"`
+	Weight            *int64  `json:"weight"`
+	Setting           *string `json:"setting"`
+	Settings          string  `json:"settings"`
+	ParamOverride     *string `json:"param_override"`
+	HeaderOverride    *string `json:"header_override"`
+	StatusCodeMapping *string `json:"status_code_mapping"`
+	Organization      *string `json:"open_ai_organization"`
+	Remark            *string `json:"remark"`
+	Other             string  `json:"other"`
+	ChannelInfo       struct {
+		MultiKey bool `json:"is_multi_key"`
+	} `json:"channel_info"`
+}
+
+type RoutingMapping struct {
+	BundleSHA256    string                      `json:"bundle_sha256"`
+	Policy          string                      `json:"policy"` // native scheduling/request behavior, not the old gateway pipeline
+	Concurrency     int                         `json:"account_concurrency"`
+	ArchiveChannels map[int64]string            `json:"archive_channels"`
+	RetirePolicies  map[int64]map[string]string `json:"retire_source_policies"`
+	RouteOverrides  []RoutingRoute              `json:"route_overrides"`
+}
+
+type RoutingRoute struct {
+	Group    string `json:"source_group"`
+	Model    string `json:"public_model"`
+	Platform string `json:"target_platform"`
+}
+
+type PlannedAccount struct {
+	SourceID       int64           `json:"source_id"`
+	SourceName     string          `json:"source_name"`
+	SourceStatus   int             `json:"source_status"`
+	SourcePriority int64           `json:"source_priority"`
+	SourceWeight   int64           `json:"source_weight"`
+	Platform       string          `json:"native_platform"`
+	Groups         []string        `json:"source_groups"`
+	Models         []string        `json:"public_models"`
+	Native         service.Account `json:"-"` // secret-bearing, never serialize a routing plan
+}
+
+type PlannedGroup struct {
+	SourceGroup    string        `json:"source_group"`
+	RateMultiplier float64       `json:"rate_multiplier"`
+	Models         []string      `json:"public_models"`
+	Native         service.Group `json:"-"`
+}
+
+type RoutingPlan struct {
+	BundleSHA256 string           `json:"bundle_sha256"`
+	Policy       string           `json:"policy"`
+	Accounts     []PlannedAccount `json:"accounts"`
+	Groups       []PlannedGroup   `json:"groups"`
+	Routes       []RoutingRoute   `json:"routes"`
+	Archived     map[int64]string `json:"archived_source_channels"`
+	Differences  []Finding        `json:"native_behavior_changes"`
+	Findings     []Finding        `json:"requires_resolution"`
+	Ready        bool             `json:"ready_for_disabled_routing_import"`
+}
+
+var sourcePlatforms = map[int]string{1: service.PlatformOpenAI, 14: service.PlatformAnthropic, 24: service.PlatformGemini, 25: service.PlatformKimi, 43: service.PlatformDeepseek, 48: service.PlatformGrok}
+
+func RoutingMappingTemplate(b Bundle) (RoutingMapping, error) {
+	if err := b.Validate(); err != nil {
+		return RoutingMapping{}, err
+	}
+	channels, err := decodeRows[sourceChannel](b, "channels")
+	if err != nil {
+		return RoutingMapping{}, err
+	}
+	hash, err := b.Fingerprint()
+	if err != nil {
+		return RoutingMapping{}, err
+	}
+	m := RoutingMapping{BundleSHA256: hash, Policy: "native", Concurrency: 5, ArchiveChannels: map[int64]string{}, RetirePolicies: map[int64]map[string]string{}, RouteOverrides: []RoutingRoute{}}
+	for _, c := range channels {
+		switch c.Type {
+		case 60:
+			m.ArchiveChannels[c.ID] = "retire chained New API gateway; original record remains in the private bundle"
+		case 61:
+			m.ArchiveChannels[c.ID] = "retire legacy task-plugin runtime; historical tasks/media remain separately archived"
+		}
+	}
+	return m, nil
+}
+
+func PlanRouting(b Bundle, m RoutingMapping) (*RoutingPlan, error) {
+	if err := b.Validate(); err != nil {
+		return nil, err
+	}
+	hash, err := b.Fingerprint()
+	if err != nil {
+		return nil, err
+	}
+	if hash != m.BundleSHA256 {
+		return nil, errors.New("routing mapping fingerprint does not match this source bundle")
+	}
+	p := &RoutingPlan{BundleSHA256: hash, Policy: m.Policy, Accounts: []PlannedAccount{}, Groups: []PlannedGroup{}, Routes: []RoutingRoute{}, Archived: map[int64]string{}, Differences: []Finding{}, Findings: []Finding{}}
+	if m.Policy != "native" || m.Concurrency <= 0 {
+		return nil, errors.New("choose explicit native routing policy and positive account concurrency")
+	}
+	channels, err := decodeRows[sourceChannel](b, "channels")
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(channels, func(i, j int) bool { return channels[i].ID < channels[j].ID })
+	seen := map[int64]bool{}
+	// Graph records only declared source group/model edges. Native public
+	// defaults must not accidentally make additional models or groups bindable.
+	graph := map[string]map[string]map[string]int64{}
+	for _, c := range channels {
+		if c.ID <= 0 || seen[c.ID] {
+			return nil, errors.New("invalid/duplicate source channel")
+		}
+		seen[c.ID] = true
+		if reason, ok := m.ArchiveChannels[c.ID]; ok {
+			if strings.TrimSpace(reason) == "" {
+				return nil, errors.New("archiving a channel requires an explicit disposition")
+			}
+			p.Archived[c.ID] = reason
+			continue
+		}
+		platform, ok := sourcePlatforms[c.Type]
+		if !ok {
+			p.Findings = append(p.Findings, Finding{Code: "CHANNEL_PROTOCOL_MAPPING_REQUIRED", Detail: fmt.Sprintf("channel %d type %d has no verified native converter", c.ID, c.Type)})
+			continue
+		}
+		account, changes, err := convertAccount(c, platform, m.Concurrency, m.RetirePolicies[c.ID])
+		if err != nil {
+			p.Findings = append(p.Findings, Finding{Code: "CHANNEL_POLICY_MAPPING_REQUIRED", Detail: fmt.Sprintf("channel %d: %s", c.ID, err)})
+			continue
+		}
+		p.Differences = append(p.Differences, changes...)
+		p.Accounts = append(p.Accounts, account)
+		for _, g := range account.Groups {
+			if graph[g] == nil {
+				graph[g] = map[string]map[string]int64{}
+			}
+			for _, model := range account.Models {
+				if graph[g][model] == nil {
+					graph[g][model] = map[string]int64{}
+				}
+				if old, ok := graph[g][model][platform]; !ok || account.SourcePriority > old {
+					graph[g][model][platform] = account.SourcePriority
+				}
+			}
+		}
+	}
+	for id := range m.ArchiveChannels {
+		if !seen[id] {
+			return nil, fmt.Errorf("archive disposition references unknown channel %d", id)
+		}
+	}
+	for id := range m.RetirePolicies {
+		if !seen[id] {
+			return nil, fmt.Errorf("policy retirement references unknown channel %d", id)
+		}
+		if _, archived := m.ArchiveChannels[id]; archived {
+			return nil, errors.New("cannot retire policies on a channel already explicitly archived")
+		}
+	}
+	options, err := decodeRows[struct {
+		Key   string `json:"key"`
+		Value string `json:"value"`
+	}](b, "options")
+	if err != nil {
+		return nil, err
+	}
+	ratios := map[string]json.RawMessage{}
+	for _, o := range options {
+		if o.Key == "GroupRatio" {
+			if err := json.Unmarshal([]byte(o.Value), &ratios); err != nil {
+				return nil, errors.New("source GroupRatio is malformed")
+			}
+		}
+	}
+	groups := sortedKeys(graph)
+	overrides := map[string]map[string]string{}
+	for _, r := range m.RouteOverrides {
+		if graph[r.Group] == nil || graph[r.Group][r.Model] == nil {
+			return nil, errors.New("route override is not an existing source group/model edge")
+		}
+		if _, ok := graph[r.Group][r.Model][r.Platform]; !ok {
+			return nil, errors.New("route override platform has no declared source account for this model")
+		}
+		if overrides[r.Group] == nil {
+			overrides[r.Group] = map[string]string{}
+		}
+		if _, ok := overrides[r.Group][r.Model]; ok {
+			return nil, errors.New("duplicate route override")
+		}
+		overrides[r.Group][r.Model] = r.Platform
+	}
+	for _, g := range groups {
+		rate := decimal.NewFromInt(1) // both native default and source GetGroupRatio fallback
+		if raw, ok := ratios[g]; ok {
+			rate, err = decimal.NewFromString(string(raw))
+			if err != nil {
+				return nil, fmt.Errorf("group %q ratio is malformed", g)
+			}
+		}
+		if rate.IsNegative() || !rate.Equal(rate.Round(4)) || !rate.LessThan(decimal.New(1, 6)) {
+			return nil, fmt.Errorf("group %q ratio cannot be represented in native numeric(10,4)", g)
+		}
+		models := sortedKeys(graph[g])
+		f, _ := rate.Float64()
+		native := service.Group{Name: "New API / " + g, Description: "New API migration: native Composite routing and scheduling", Platform: service.PlatformComposite, RateMultiplier: f, IsExclusive: true, Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, LongContextPricingEnabled: true, AllowImageGeneration: true, ImageRateMultiplier: 1, VideoRateMultiplier: 1, BatchImageDiscountMultiplier: 1, BatchImageHoldMultiplier: 1, PeakRateMultiplier: 1, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: models}, SupportedModelScopes: []string{}}
+		p.Groups = append(p.Groups, PlannedGroup{SourceGroup: g, RateMultiplier: f, Models: models, Native: native})
+		for _, model := range models {
+			candidates := graph[g][model]
+			platform := overrides[g][model]
+			if platform == "" {
+				detected, known := service.DetectModelPlatform(model)
+				if _, ok := candidates[detected]; known && ok {
+					platform = detected
+				} else {
+					for _, candidate := range sortedKeys(candidates) {
+						if platform == "" || candidates[candidate] > candidates[platform] {
+							platform = candidate
+						}
+					}
+				}
+			}
+			if len(candidates) > 1 {
+				p.Differences = append(p.Differences, Finding{Code: "NATIVE_SINGLE_PLATFORM_ROUTE", Detail: fmt.Sprintf("group=%q model=%q chooses %s from %v; cross-protocol failover is not ported", g, model, platform, sortedKeys(candidates))})
+			}
+			p.Routes = append(p.Routes, RoutingRoute{Group: g, Model: model, Platform: platform})
+		}
+	}
+	sort.Slice(p.Differences, func(i, j int) bool {
+		a, b := p.Differences[i], p.Differences[j]
+		if a.Code != b.Code {
+			return a.Code < b.Code
+		}
+		return a.Detail < b.Detail
+	})
+	p.Ready = len(p.Findings) == 0
+	return p, nil
+}
+
+func convertAccount(c sourceChannel, platform string, concurrency int, retired map[string]string) (PlannedAccount, []Finding, error) {
+	p := PlannedAccount{SourceID: c.ID, SourceName: c.Name, SourceStatus: c.Status, Platform: platform, Groups: splitSourceList(c.Group), Models: splitSourceList(c.Models)}
+	if c.Priority != nil {
+		p.SourcePriority = *c.Priority
+	}
+	if c.Weight != nil {
+		p.SourceWeight = *c.Weight
+	}
+	if len(p.Groups) == 0 || len(p.Models) == 0 {
+		return p, nil, errors.New("source groups/models are empty; no broader defaults will be inferred")
+	}
+	for _, model := range p.Models {
+		if strings.Contains(model, "*") {
+			return p, nil, errors.New("wildcard source model requires an explicit native route conversion")
+		}
+	}
+	if c.ChannelInfo.MultiKey || strings.ContainsAny(strings.TrimSpace(c.Key), "\r\n") || strings.TrimSpace(c.Key) == "" {
+		return p, nil, errors.New("source credential is not one nonempty API key; multi-key pools require explicit account splitting")
+	}
+	if p.SourcePriority < -2147483647 || p.SourcePriority > 2147483647 {
+		return p, nil, errors.New("priority cannot be inverted exactly into native int32")
+	}
+	changes := []Finding{}
+	for _, field := range sortedKeys(retired) {
+		reason := retired[field]
+		if strings.TrimSpace(reason) == "" {
+			return p, nil, errors.New("retiring a source policy requires an explicit reason")
+		}
+		switch field {
+		case "param_override":
+			if !nonemptyJSON(c.ParamOverride) {
+				return p, nil, errors.New("there is no source parameter override to retire")
+			}
+			c.ParamOverride = nil
+		case "header_override":
+			if !nonemptyJSON(c.HeaderOverride) {
+				return p, nil, errors.New("there is no source header override to retire")
+			}
+			c.HeaderOverride = nil
+		default:
+			return p, nil, fmt.Errorf("policy %q has no explicit retirement conversion", field)
+		}
+		changes = append(changes, Finding{Code: "RETIRED_SOURCE_POLICY", Detail: fmt.Sprintf("channel %d %s: %s; original policy remains in the private bundle", c.ID, field, reason)})
+	}
+	if nonemptyJSON(c.ParamOverride) || nonemptyJSON(c.StatusCodeMapping) {
+		return p, nil, errors.New("source parameter/status-code mutation requires explicit native configuration or archival, not a hidden compatibility engine")
+	}
+	var settings map[string]any
+	if c.Setting != nil && strings.TrimSpace(*c.Setting) != "" {
+		if err := json.Unmarshal([]byte(*c.Setting), &settings); err != nil {
+			return p, nil, errors.New("source channel setting is malformed")
+		}
+	}
+	allowed := map[string]bool{"force_format": true, "pass_through_body_enabled": true, "proxy": true, "system_prompt": true, "system_prompt_override": true, "thinking_to_content": true, "http_protocol": true, "http2_connection_shards": true}
+	for _, k := range sortedKeys(settings) {
+		v := settings[k]
+		if !nondefaultSetting(v) {
+			continue
+		}
+		if !allowed[k] {
+			return p, nil, fmt.Errorf("non-default setting %q needs a native owner", k)
+		}
+		if k != "force_format" && k != "pass_through_body_enabled" && !(k == "http_protocol" && v == "auto") {
+			return p, nil, fmt.Errorf("non-default setting %q requires explicit translation", k)
+		}
+		changes = append(changes, Finding{Code: "NATIVE_REQUEST_POLICY", Detail: fmt.Sprintf("channel %d uses native protocol handling instead of source %s; native passthrough is not enabled because it bypasses account model filtering", c.ID, k)})
+	}
+	if strings.TrimSpace(c.Other) != "" {
+		return p, nil, errors.New("source provider-specific other field needs explicit translation")
+	}
+	if strings.TrimSpace(c.Settings) != "" {
+		var other map[string]any
+		if err := json.Unmarshal([]byte(c.Settings), &other); err != nil {
+			return p, nil, errors.New("source other settings are malformed")
+		}
+		for _, k := range sortedKeys(other) {
+			v := other[k]
+			if !nondefaultSetting(v) || strings.HasPrefix(k, "upstream_model_update_") {
+				continue
+			}
+			switch k {
+			case "allow_service_tier", "allow_speed", "allow_inference_geo", "allow_safety_identifier", "allow_include_obfuscation", "disable_task_polling_sleep":
+				changes = append(changes, Finding{Code: "NATIVE_REQUEST_POLICY", Detail: fmt.Sprintf("channel %d adopts native handling instead of source %s", c.ID, k)})
+			default:
+				return p, nil, fmt.Errorf("non-default provider setting %q needs explicit native translation", k)
+			}
+		}
+	}
+	mapping := map[string]string{}
+	if nonemptyJSON(c.ModelMapping) {
+		if err := json.Unmarshal([]byte(*c.ModelMapping), &mapping); err != nil {
+			return p, nil, errors.New("source model mapping is not a string map")
+		}
+	}
+	nativeModels := map[string]any{}
+	for _, model := range p.Models {
+		upstream := model
+		if value, ok := mapping[model]; ok {
+			if strings.TrimSpace(value) == "" {
+				return p, nil, errors.New("source model mapping contains an empty destination")
+			}
+			upstream = value
+		}
+		nativeModels[model] = upstream
+	}
+	credentials := map[string]any{"api_key": strings.TrimSpace(c.Key), "model_mapping": nativeModels}
+	if platform == service.PlatformKimi || platform == service.PlatformDeepseek {
+		credentials["account_mode"] = "payg"
+		credentials["api_protocol"] = service.APIProtocolChatCompletions
+	}
+	if c.BaseURL != nil && strings.TrimSpace(*c.BaseURL) != "" {
+		base := strings.TrimSpace(*c.BaseURL)
+		u, err := url.Parse(base)
+		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || strings.ContainsAny(base, "?#") || u.User != nil {
+			return p, nil, errors.New("base URL requires explicit native endpoint translation (URL suppressed)")
+		}
+		credentials["base_url"] = strings.TrimRight(base, "/")
+	}
+	headers := map[string]string{}
+	if nonemptyJSON(c.HeaderOverride) {
+		if err := json.Unmarshal([]byte(*c.HeaderOverride), &headers); err != nil {
+			return p, nil, errors.New("source headers require native static string mapping")
+		}
+	}
+	if c.Organization != nil && strings.TrimSpace(*c.Organization) != "" {
+		headers["OpenAI-Organization"] = strings.TrimSpace(*c.Organization)
+	}
+	if len(headers) > 0 {
+		for _, v := range headers {
+			if strings.Contains(v, "${") || strings.Contains(v, "{{") {
+				return p, nil, errors.New("dynamic source header templates have no verified native equivalent")
+			}
+		}
+		credentials["header_override_enabled"] = true
+		credentials["header_overrides"] = headers
+		if err := service.NormalizeHeaderOverrideCredentials(credentials); err != nil {
+			return p, nil, errors.New("source headers violate native header-override rules; values suppressed")
+		}
+	}
+	one := float64(1)
+	p.Native = service.Account{Name: c.Name, Notes: c.Remark, Platform: platform, Type: service.AccountTypeAPIKey, Credentials: credentials, Extra: map[string]any{"newapi_source_id": fmt.Sprint(c.ID)}, Concurrency: concurrency, Priority: -int(p.SourcePriority), RateMultiplier: &one, Status: service.StatusDisabled, Schedulable: false}
+	if p.Native.Name == "" {
+		p.Native.Name = fmt.Sprintf("New API channel %d", c.ID)
+	}
+	if len(headers) > 0 && !p.Native.IsHeaderOverrideEligible() {
+		return p, nil, errors.New("native platform does not apply account header overrides")
+	}
+	return p, changes, nil
+}
+
+func nonemptyJSON(s *string) bool {
+	if s == nil || strings.TrimSpace(*s) == "" || strings.TrimSpace(*s) == "null" {
+		return false
+	}
+	var object map[string]json.RawMessage
+	return json.Unmarshal([]byte(*s), &object) != nil || len(object) != 0
+}
+func nondefaultSetting(v any) bool {
+	switch v := v.(type) {
+	case nil:
+		return false
+	case bool:
+		return v
+	case string:
+		return v != ""
+	case float64:
+		return v != 0
+	case []any:
+		return len(v) != 0
+	case map[string]any:
+		return len(v) != 0
+	default:
+		return true
+	}
+}
+func splitSourceList(raw string) []string {
+	seen := map[string]bool{}
+	for _, s := range strings.Split(raw, ",") {
+		if s = strings.TrimSpace(s); s != "" {
+			seen[s] = true
+		}
+	}
+	return sortedKeys(seen)
+}
+func sortedKeys[T any](m map[string]T) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}

@@ -35,7 +35,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	pricingFile := flags.String("convert-text-prices", "", "convert an explicit text/cache price mapping JSON file into native Channel pricing; no database access")
 	importPricingFile := flags.String("import-dev-text-prices", "", "persist and verify converted text prices through the native Channel repository in local sub2api_dev; never activates traffic")
 	exportEnv := flags.String("export-source", "", "export a SECRET-BEARING consistent source bundle from this dotenv file; -out is mandatory")
-	dataAction := flags.String("data-action", "", "private bundle operation: user-map, plan-users, check-users, import-users, verify-users")
+	dataAction := flags.String("data-action", "", "private bundle operation: user-map/routing-map or plan/check/import/verify-users/routing")
 	bundleFile := flags.String("bundle-file", "", "private source bundle for a data action; never commit this file")
 	mappingFile := flags.String("mapping-file", "", "explicit reviewed identity/currency mapping for a data action")
 	printSQL := flags.Bool("print-sql", false, "emit the identical read-only psql inventory script; do not connect")

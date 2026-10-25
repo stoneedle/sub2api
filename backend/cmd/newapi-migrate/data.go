@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/migration/newapi"
@@ -27,6 +29,11 @@ func exportSourceBundle(envFile, schema string) (newapi.Bundle, error) {
 }
 
 func runDataAction(action, bundlePath, mappingPath string) (any, error) {
+	switch action {
+	case "user-map", "routing-map", "plan-users", "check-users", "import-users", "verify-users", "plan-routing", "check-routing", "import-routing", "verify-routing":
+	default:
+		return nil, fmt.Errorf("unknown data action %q", action)
+	}
 	if bundlePath == "" {
 		return nil, errors.New("data actions require -bundle-file")
 	}
@@ -37,24 +44,34 @@ func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 	if err := bundle.Validate(); err != nil {
 		return nil, err
 	}
-	if action == "user-map" {
+	if action == "user-map" || action == "routing-map" {
 		if mappingPath != "" {
-			return nil, errors.New("user-map generates a template; it does not read -mapping-file")
+			return nil, errors.New("mapping generation does not read -mapping-file")
+		}
+		if action == "routing-map" {
+			return newapi.RoutingMappingTemplate(bundle)
 		}
 		return newapi.UserMappingTemplate(bundle)
 	}
 	if mappingPath == "" {
 		return nil, errors.New("this data action requires -mapping-file")
 	}
-	var mapping newapi.UserMapping
-	if err := readDataJSON(mappingPath, &mapping); err != nil {
-		return nil, err
-	}
-	if action == "plan-users" {
-		return newapi.PlanUsers(bundle, mapping)
-	}
-	if action != "check-users" && action != "import-users" && action != "verify-users" {
-		return nil, fmt.Errorf("unknown data action %q", action)
+	var users newapi.UserMapping
+	var routing newapi.RoutingMapping
+	if strings.HasSuffix(action, "routing") {
+		if err := readDataJSON(mappingPath, &routing); err != nil {
+			return nil, err
+		}
+		if action == "plan-routing" {
+			return newapi.PlanRouting(bundle, routing)
+		}
+	} else {
+		if err := readDataJSON(mappingPath, &users); err != nil {
+			return nil, err
+		}
+		if action == "plan-users" {
+			return newapi.PlanUsers(bundle, users)
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -63,10 +80,16 @@ func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 		return nil, err
 	}
 	defer db.Close()
-	if action == "verify-users" {
-		return newapi.VerifyUsers(ctx, db, bundle, mapping)
+	switch action {
+	case "verify-users":
+		return newapi.VerifyUsers(ctx, db, bundle, users)
+	case "verify-routing":
+		return newapi.VerifyRouting(ctx, db, bundle, routing)
+	case "check-users", "import-users":
+		return newapi.ImportUsers(ctx, db, bundle, users, action == "import-users")
+	default:
+		return newapi.ImportRouting(ctx, db, bundle, routing, action == "import-routing")
 	}
-	return newapi.ImportUsers(ctx, db, bundle, mapping, action == "import-users")
 }
 
 func readDataJSON(path string, dst any) error {
@@ -79,6 +102,9 @@ func readDataJSON(path string, dst any) error {
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {
 		return fmt.Errorf("decode migration input: %w", err)
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		return errors.New("migration input must contain exactly one JSON value")
 	}
 	return nil
 }
