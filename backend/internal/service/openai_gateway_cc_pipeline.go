@@ -321,6 +321,7 @@ func (s *OpenAIGatewayService) scanCCStream(
 			)
 			continue
 		}
+		applyCCCacheReadUsage(chunk.Usage, st.Usage)
 		if st.FirstTokenMs == nil && !isOpenAIChatUsageOnlyStreamChunk(payload) && chatChunkStartsResponsesOutput(&chunk) {
 			ms := int(time.Since(startTime).Milliseconds())
 			st.FirstTokenMs = &ms
@@ -377,7 +378,20 @@ func (s *OpenAIGatewayService) readCCUpstreamJSONResponse(
 	if parsed, ok := extractOpenAIUsageFromJSONBytes(respBody); ok {
 		usage = parsed
 	}
+	applyCCCacheReadUsage(ccResp.Usage, usage)
 	return &ccResp, usage, nil
+}
+
+// Typed protocol converters must expose the same canonical cache bucket as
+// settlement. Provider-field precedence belongs to openAIUsageFromGJSON only.
+func applyCCCacheReadUsage(usage *apicompat.ChatUsage, normalized OpenAIUsage) {
+	if usage == nil || normalized.CacheReadInputTokens <= 0 {
+		return
+	}
+	if usage.PromptTokensDetails == nil {
+		usage.PromptTokensDetails = &apicompat.ChatTokenDetails{}
+	}
+	usage.PromptTokensDetails.CachedTokens = normalized.CacheReadInputTokens
 }
 
 // writeOpenAIResponsesFallbackError 以 /v1/responses 回退路径的既有错误格式回写

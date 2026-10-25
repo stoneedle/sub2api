@@ -44,8 +44,22 @@ type nativeSettlementFixture struct {
 	owner                  *service.User
 	group                  *service.Group
 	account, claudeAccount *service.Account
+	otherAccounts          map[string]*service.Account
 	key                    *service.APIKey
 	disabledUserID         int64
+}
+
+var migrationAdditionalModels = map[string]string{
+	service.PlatformGemini: "gemini-3.6-flash", service.PlatformKimi: "kimi-k3",
+	service.PlatformDeepseek: "deepseek-v4.1-flash", service.PlatformGrok: "grok-4.5",
+}
+
+func (f nativeSettlementFixture) upstreamAccounts() []*service.Account {
+	accounts := []*service.Account{f.account, f.claudeAccount}
+	for _, platform := range []string{service.PlatformGemini, service.PlatformKimi, service.PlatformDeepseek, service.PlatformGrok} {
+		accounts = append(accounts, f.otherAccounts[platform])
+	}
+	return accounts
 }
 
 // Shared native migration fixture; scoped cleanup owns only these exact IDs.
@@ -106,10 +120,19 @@ func newNativeSettlementFixture(t *testing.T) nativeSettlementFixture {
 	owner, err := users.GetByID(ctx, imported.UserIDs[1])
 	require.NoError(t, err)
 	group := service.Group{Name: "New API / settlement-contract", Platform: service.PlatformComposite, Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, RateMultiplier: 4, IsExclusive: true, LongContextPricingEnabled: true, AllowImageGeneration: true, ImageRateMultiplier: 1, PeakRateMultiplier: 1, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: []string{"migration-settlement-token", "gpt-image-1"}}}
+	for _, platform := range []string{service.PlatformGemini, service.PlatformKimi, service.PlatformDeepseek, service.PlatformGrok} {
+		group.ModelAllowlist.Models = append(group.ModelAllowlist.Models, migrationAdditionalModels[platform])
+	}
 	require.NoError(t, groups.Create(ctx, &group))
 	groupID = group.ID
 	for _, model := range group.ModelAllowlist.Models {
-		route := service.CompositeModelRoute{GroupID: groupID, PublicModel: model, MatchType: "exact", TargetPlatform: service.PlatformOpenAI, Endpoint: "any", Priority: 100, Enabled: true}
+		target := service.PlatformOpenAI
+		for platform, name := range migrationAdditionalModels {
+			if model == name {
+				target = platform
+			}
+		}
+		route := service.CompositeModelRoute{GroupID: groupID, PublicModel: model, MatchType: "exact", TargetPlatform: target, Endpoint: "any", Priority: 100, Enabled: true}
 		require.NoError(t, repository.NewCompositeModelRouteRepository(client).Create(ctx, &route))
 	}
 	one := 1.0
@@ -125,6 +148,17 @@ func newNativeSettlementFixture(t *testing.T) nativeSettlementFixture {
 	accountIDs = append(accountIDs, claudeAccount.ID)
 	claudeRoute := service.CompositeModelRoute{GroupID: groupID, PublicModel: "migration-settlement-token", MatchType: "exact", TargetPlatform: service.PlatformAnthropic, Endpoint: service.CompositeRouteEndpointMessages, Priority: 200, Enabled: true}
 	require.NoError(t, repository.NewCompositeModelRouteRepository(client).Create(ctx, &claudeRoute))
+	otherAccounts := map[string]*service.Account{}
+	for i, platform := range []string{service.PlatformGemini, service.PlatformKimi, service.PlatformDeepseek, service.PlatformGrok} {
+		base := "https://example.test"
+		source := sourceChannel{ID: int64(100 + i), Name: "migration-memory-" + platform, Key: "synthetic-not-real", Status: 1, BaseURL: &base, Group: "settlement-contract", Models: migrationAdditionalModels[platform]}
+		planned, _, err := convertAccount(source, platform, 1, nil)
+		require.NoError(t, err)
+		a := planned.Native
+		require.NoError(t, repository.NewAdminAccountRepository(client, db, nil).CreateWithAccountGroups(ctx, &a, []service.AccountGroup{{GroupID: groupID, Priority: a.Priority}}))
+		accountIDs = append(accountIDs, a.ID)
+		otherAccounts[platform] = &a
+	}
 	key := service.APIKey{UserID: owner.ID, GroupID: &groupID, Name: "settlement-fixture", Key: "sk-migration-settlement-fixture", Status: service.StatusActive, Quota: 1, QuotaUsed: 0.00001, RateLimit5h: 1}
 	require.NoError(t, keys.Create(ctx, &key))
 	keyID = key.ID
@@ -133,6 +167,10 @@ func newNativeSettlementFixture(t *testing.T) nativeSettlementFixture {
 	require.NoError(t, rates.SyncUserGroupRates(ctx, owner.ID, map[int64]*float64{groupID: floatPointer(1.25)}))
 	imagePrice := "0.1"
 	book := PricingBook{Name: "offline settlement fixture", USDPerCNY: "1", ExpectedModels: 2, BaseGroupIDs: []int64{groupID}, Models: []PricingContract{{Model: "migration-settlement-token", Platforms: []string{service.PlatformOpenAI, service.PlatformAnthropic}, Expression: `tier("base", p * 1.25 + c * 10 + cr * 0.1 + cc * 1.5 + cc1h * 2.5)`}, {Model: "gpt-image-1", Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &imagePrice}}}
+	for _, platform := range []string{service.PlatformGemini, service.PlatformKimi, service.PlatformDeepseek, service.PlatformGrok} {
+		book.Models = append(book.Models, PricingContract{Model: migrationAdditionalModels[platform], Platforms: []string{platform}, Expression: book.Models[0].Expression})
+	}
+	book.ExpectedModels = len(book.Models)
 	priceReceipt, err := ImportPriceBook(ctx, db, book)
 	require.NoError(t, err)
 	channelID = priceReceipt.ChannelID
@@ -140,7 +178,7 @@ func newNativeSettlementFixture(t *testing.T) nativeSettlementFixture {
 	require.NoError(t, err)
 	nativeChannel.Status = service.StatusActive
 	require.NoError(t, channelRepo.Update(ctx, nativeChannel))
-	return nativeSettlementFixture{ctx, db, client, owner, &group, &account, &claudeAccount, &key, imported.UserIDs[2]}
+	return nativeSettlementFixture{ctx: ctx, db: db, client: client, owner: owner, group: &group, account: &account, claudeAccount: &claudeAccount, otherAccounts: otherAccounts, key: &key, disabledUserID: imported.UserIDs[2]}
 }
 
 // Uses the real post-forward native gateway billing entry and PostgreSQL, but
