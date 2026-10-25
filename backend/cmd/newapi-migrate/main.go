@@ -33,6 +33,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	inventoryFile := flags.String("inventory-file", "", "an existing credential-free JSON inventory produced by the emitted psql script")
 	schema := flags.String("source-schema", "public", "source PostgreSQL schema")
 	pricingFile := flags.String("convert-prices", "", "compile a reviewed price book (expression/ratio/fixed image); no database access")
+	auditPricing := flags.String("audit-prices", "", "audit a reviewed book against the existing native local catalog and settlement precision; no DB/network or activation")
 	importPricingFile := flags.String("import-dev-prices", "", "atomically persist and verify a reviewed price book and base/scope bindings in local sub2api_dev; never activates traffic")
 	verifyPricingFile := flags.String("verify-dev-prices", "", "independently verify a reviewed native price book without changing data")
 	mediaExportFile := flags.String("export-media", "", "GET and verify source media objects listed in this private bundle; requires -source-env-file and a NEW -media-dir; never writes source storage")
@@ -62,7 +63,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	}
 	sourceInventory := *sourceFile != "" && *mediaExportFile == ""
 	modes := 0
-	for _, enabled := range []bool{*printSQL, sourceInventory, *mediaExportFile != "", *mediaVerifyFile != "", *inventoryFile != "", *initializeTarget, *pricingFile != "", *importPricingFile != "", *verifyPricingFile != "", *exportEnv != "", *dataAction != ""} {
+	for _, enabled := range []bool{*printSQL, sourceInventory, *mediaExportFile != "", *mediaVerifyFile != "", *inventoryFile != "", *initializeTarget, *pricingFile != "", *auditPricing != "", *importPricingFile != "", *verifyPricingFile != "", *exportEnv != "", *dataAction != ""} {
 		if enabled {
 			modes++
 		}
@@ -92,7 +93,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		writer = report
 	}
 	var payload []byte
-	if *mediaExportFile != "" || *mediaVerifyFile != "" || *initializeTarget || *pricingFile != "" || *importPricingFile != "" || *verifyPricingFile != "" || *exportEnv != "" || *dataAction != "" {
+	if *mediaExportFile != "" || *mediaVerifyFile != "" || *initializeTarget || *pricingFile != "" || *auditPricing != "" || *importPricingFile != "" || *verifyPricingFile != "" || *exportEnv != "" || *dataAction != "" {
 		var result any
 		var err error
 		if *mediaExportFile != "" {
@@ -105,6 +106,8 @@ func run(args []string, stdout, stderr io.Writer) error {
 			result, err = runDataAction(*dataAction, *bundleFile, *mappingFile)
 		} else if *initializeTarget {
 			result, err = initializeDevelopmentTarget()
+		} else if *auditPricing != "" {
+			result, err = auditPricingFile(*auditPricing)
 		} else if *importPricingFile != "" {
 			result, err = developmentPriceBook(*importPricingFile, true)
 		} else if *verifyPricingFile != "" {
