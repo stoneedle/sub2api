@@ -30,7 +30,7 @@ func exportSourceBundle(envFile, schema string) (newapi.Bundle, error) {
 
 func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 	switch action {
-	case "user-map", "routing-map", "access-map", "plan-users", "check-users", "import-users", "verify-users", "plan-routing", "check-routing", "import-routing", "verify-routing", "plan-access", "check-access", "import-access", "verify-access", "plan-media", "plan-obligations":
+	case "user-map", "routing-map", "access-map", "plan-users", "check-users", "import-users", "verify-users", "plan-routing", "check-routing", "import-routing", "verify-routing", "plan-access", "check-access", "import-access", "verify-access", "plan-media", "plan-obligations", "page-map", "plan-pages", "check-pages", "import-pages", "verify-pages":
 	default:
 		return nil, fmt.Errorf("unknown data action %q", action)
 	}
@@ -53,9 +53,12 @@ func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 		}
 		return newapi.PlanObligations(bundle)
 	}
-	if action == "user-map" || action == "routing-map" || action == "access-map" {
+	if action == "user-map" || action == "routing-map" || action == "access-map" || action == "page-map" {
 		if mappingPath != "" {
 			return nil, errors.New("mapping generation does not read -mapping-file")
+		}
+		if action == "page-map" {
+			return newapi.PagesMappingTemplate(bundle)
 		}
 		if action == "routing-map" {
 			return newapi.RoutingMappingTemplate(bundle)
@@ -67,6 +70,9 @@ func runDataAction(action, bundlePath, mappingPath string) (any, error) {
 	}
 	if mappingPath == "" {
 		return nil, errors.New("this data action requires -mapping-file")
+	}
+	if strings.HasSuffix(action, "pages") {
+		return runPagesAction(action, bundle, mappingPath)
 	}
 	var users newapi.UserMapping
 	var routing newapi.RoutingMapping
