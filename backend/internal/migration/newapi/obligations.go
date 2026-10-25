@@ -365,19 +365,21 @@ func PlanObligations(b Bundle) (*ObligationPlan, error) {
 // Source redemption credits gift quota with principal=0. Native balance codes
 // can additionally trigger affiliate credit; neither a raw archive nor the
 // existence of native redeem_codes is evidence that this contract is preserved.
+type sourceRedemption struct {
+	ID         int64      `json:"id"`
+	UserID     int64      `json:"user_id"`
+	Key        string     `json:"key"`
+	Status     int        `json:"status"`
+	Quota      int64      `json:"quota"`
+	CreatedAt  int64      `json:"created_time"`
+	RedeemedAt int64      `json:"redeemed_time"`
+	UsedBy     int64      `json:"used_user_id"`
+	DeletedAt  *time.Time `json:"deleted_at"`
+	ExpiresAt  int64      `json:"expired_time"`
+}
+
 func planRedemptionObligations(b Bundle, p *ObligationPlan, per int64) error {
-	rows, err := decodeRows[struct {
-		ID         int64      `json:"id"`
-		UserID     int64      `json:"user_id"`
-		Key        string     `json:"key"`
-		Status     int        `json:"status"`
-		Quota      int64      `json:"quota"`
-		CreatedAt  int64      `json:"created_time"`
-		RedeemedAt int64      `json:"redeemed_time"`
-		UsedBy     int64      `json:"used_user_id"`
-		DeletedAt  *time.Time `json:"deleted_at"`
-		ExpiresAt  int64      `json:"expired_time"`
-	}](b, "redemptions")
+	rows, err := decodeRows[sourceRedemption](b, "redemptions")
 	if err != nil {
 		return err
 	}

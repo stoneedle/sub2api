@@ -44,13 +44,13 @@ func TestTargetConsentDistinguishesVerificationFromRollbackWrites(t *testing.T) 
 		})
 	}
 	// Checks are not read-only operations merely because they roll back.
-	for _, action := range []string{"check-users", "check-routing", "check-access", "check-pages", "import-users", "import-routing", "import-access", "import-pages"} {
+	for _, action := range []string{"check-users", "check-routing", "check-access", "check-pages", "check-gifts", "import-users", "import-routing", "import-access", "import-pages", "import-gifts"} {
 		access, err := dataActionAccess(action)
 		require.NoError(t, err)
 		assert.Equal(t, targetWrite, access)
 		require.ErrorContains(t, prod.validate(access, false), "confirm-production-write")
 	}
-	for _, action := range []string{"verify-users", "verify-routing", "verify-access", "verify-pages"} {
+	for _, action := range []string{"verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts"} {
 		access, err := dataActionAccess(action)
 		require.NoError(t, err)
 		assert.Equal(t, targetReadOnly, access)

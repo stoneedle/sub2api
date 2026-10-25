@@ -73,6 +73,7 @@ const (
 // Redeem type constants
 const (
 	RedeemTypeBalance      = "balance"
+	RedeemTypeBalanceGift  = "balance_gift" // gift credit, never recharge/affiliate principal
 	RedeemTypeConcurrency  = "concurrency"
 	RedeemTypeSubscription = "subscription"
 	RedeemTypeInvitation   = "invitation"

@@ -254,6 +254,7 @@ export default {
       },
       types: {
         balance: '余额',
+        balance_gift: '余额赠送',
         concurrency: '并发数',
         subscription: '订阅',
         invitation: '邀请码',
@@ -267,6 +268,8 @@ export default {
       subscription: '订阅',
       invitation: '邀请码',
       invitationHint: '邀请码用于限制用户注册，使用后自动标记为已使用。',
+      balanceGift: '余额赠送',
+      balanceGiftHint: '赠送余额不属于充值，不触发邀请返佣。',
       allTypes: '全部类型',
       allStatus: '全部状态',
       unused: '未使用',

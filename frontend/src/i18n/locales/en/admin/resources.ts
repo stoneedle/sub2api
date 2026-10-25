@@ -251,6 +251,8 @@ export default {
       subscription: 'Subscription',
       invitation: 'Invitation',
       invitationHint: 'Invitation codes are used to restrict user registration. They are automatically marked as used after use.',
+      balanceGift: 'Gift balance',
+      balanceGiftHint: 'Gift credit is not a recharge and does not earn affiliate rebates.',
       unused: 'Unused',
       used: 'Used',
       columns: {
@@ -313,6 +315,7 @@ export default {
       failedToCopy: 'Failed to copy codes',
       types: {
         balance: 'Balance',
+        balance_gift: 'Gift balance',
         concurrency: 'Concurrency',
         subscription: 'Subscription',
         invitation: 'Invitation',

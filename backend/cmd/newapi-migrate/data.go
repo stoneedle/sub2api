@@ -15,11 +15,11 @@ import (
 
 func dataActionAccess(action string) (targetAccess, error) {
 	switch action {
-	case "user-map", "routing-map", "access-map", "page-map", "plan-users", "plan-routing", "plan-access", "plan-pages", "plan-media", "plan-obligations":
+	case "user-map", "routing-map", "access-map", "page-map", "plan-users", "plan-routing", "plan-access", "plan-pages", "plan-media", "plan-obligations", "gift-map", "plan-gifts":
 		return targetOffline, nil
-	case "verify-users", "verify-routing", "verify-access", "verify-pages":
+	case "verify-users", "verify-routing", "verify-access", "verify-pages", "verify-gifts":
 		return targetReadOnly, nil
-	case "check-users", "import-users", "check-routing", "import-routing", "check-access", "import-access", "check-pages", "import-pages":
+	case "check-users", "import-users", "check-routing", "import-routing", "check-access", "import-access", "check-pages", "import-pages", "check-gifts", "import-gifts":
 		return targetWrite, nil
 	default:
 		return targetOffline, fmt.Errorf("unknown data action %q", action)
@@ -62,9 +62,12 @@ func runDataAction(action, bundlePath, mappingPath string, options migrationTarg
 		}
 		return newapi.PlanObligations(bundle)
 	}
-	if action == "user-map" || action == "routing-map" || action == "access-map" || action == "page-map" {
+	if action == "user-map" || action == "routing-map" || action == "access-map" || action == "page-map" || action == "gift-map" {
 		if mappingPath != "" {
 			return nil, errors.New("mapping generation does not read -mapping-file")
+		}
+		if action == "gift-map" {
+			return newapi.GiftMappingTemplate(bundle)
 		}
 		if action == "page-map" {
 			return newapi.PagesMappingTemplate(bundle)
@@ -79,6 +82,9 @@ func runDataAction(action, bundlePath, mappingPath string, options migrationTarg
 	}
 	if mappingPath == "" {
 		return nil, errors.New("this data action requires -mapping-file")
+	}
+	if strings.HasSuffix(action, "gifts") {
+		return runGiftsAction(action, bundle, mappingPath, options)
 	}
 	if strings.HasSuffix(action, "pages") {
 		return runPagesAction(action, bundle, mappingPath, options)
