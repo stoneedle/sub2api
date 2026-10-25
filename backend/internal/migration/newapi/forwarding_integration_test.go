@@ -144,9 +144,19 @@ func (u *migrationMemoryUpstream) Do(req *http.Request, proxy string, accountID 
 		}
 	case "/v1/images/generations":
 		require.Equal(u.t, u.f.account.ID, accountID)
-		assert.Equal(u.t, "gpt-image-1", model)
-		assert.Equal(u.t, float64(3), input["n"])
-		output = `{"created":1792900000,"data":[{"b64_json":"AA=="},{"b64_json":"AA=="},{"b64_json":"AA=="}]}`
+		switch u.variant {
+		case "images-odd-size":
+			assert.JSONEq(u.t, `{"model":"gpt-image-2","prompt":"  synthetic prompt / 图片\n  ","size":"1254x1254"}`, string(body), "preserve explicit size, prompt and omitted n; do not normalize the native API-key payload")
+		case "images-aliased-4k":
+			assert.JSONEq(u.t, `{"model":"gpt-image-2.5-sunburst-4k","prompt":"synthetic aliased image","size":"3840x1648"}`, string(body), "only the account's explicit alias changes; dimensions remain verbatim")
+		default:
+			assert.Equal(u.t, "gpt-image-1", model)
+			assert.Equal(u.t, float64(3), input["n"])
+		}
+		output = `{"created":1792900000,"data":[{"b64_json":"AA=="}]}`
+		if u.variant == "images" {
+			output = `{"created":1792900000,"data":[{"b64_json":"AA=="},{"b64_json":"AA=="},{"b64_json":"AA=="}]}`
+		}
 	default:
 		u.t.Fatalf("unexpected upstream path %s", req.URL.Path)
 	}
@@ -194,7 +204,7 @@ func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 		// otherwise default to Responses. No passthrough/model-filter bypass.
 		if a.Platform == service.PlatformOpenAI || a.Platform == service.PlatformAnthropic {
 			a.Extra = map[string]any{openai_compat.ExtraKeyResponsesMode: string(openai_compat.ResponsesSupportModeForceChatCompletions)}
-			a.Credentials["model_mapping"] = map[string]any{"migration-settlement-token": "migration-settlement-token", "gpt-image-1": "gpt-image-1"}
+			a.Credentials["model_mapping"] = map[string]any{"migration-settlement-token": "migration-settlement-token", "gpt-image-1": "gpt-image-1", migrationSizedImage: migrationSizedImage, migrationAliasedImage: migrationImageAliasTarget}
 		}
 		require.NoError(t, accountRepo.Update(ctx, a))
 	}
@@ -245,6 +255,8 @@ func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 		{"deepseek-via-messages", "/v1/messages", `{"model":"deepseek-v4.1-flash","messages":[{"role":"user","content":"controlled"}],"max_tokens":16,"stream":false}`, "0.00008063", 200, 1},
 		{"grok-native-reasoning", "/v1/chat/completions", `{"model":"grok-4.5","messages":[{"role":"user","content":"controlled"}],"stream":false}`, "0.00011563", 200, 1},
 		{"images", "/v1/images/generations", `{"model":"gpt-image-1","prompt":"synthetic no generation","n":3}`, "0.375", 200, 1},
+		{"images-odd-size", "/v1/images/generations", `{"model":"gpt-image-2","prompt":"  synthetic prompt / 图片\n  ","size":"1254x1254"}`, "0.125", 200, 1},
+		{"images-aliased-4k", "/v1/images/generations", `{"model":"gpt-image-2.5-sunburst","prompt":"synthetic aliased image","size":"3840x1648"}`, "0.125", 200, 1},
 		{"model-denied-before-forward", "/v1/chat/completions", `{"model":"not-granted","messages":[{"role":"user","content":"controlled"}]}`, "0", 404, 0},
 		{"upstream-refusal-no-charge", "/v1/chat/completions", `{"model":"migration-settlement-token","messages":[{"role":"user","content":"controlled"}]}`, "0", 400, 1},
 	} {
@@ -272,7 +284,7 @@ func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 			require.Equal(t, tc.status, w.Code, w.Body.String())
 			assert.Equal(t, tc.calls, upstream.calls-before)
 			if tc.status == 200 {
-				if tc.name == "images" {
+				if strings.HasPrefix(tc.name, "images") {
 					assert.Contains(t, w.Body.String(), "AA==")
 				} else {
 					assert.Contains(t, w.Body.String(), "controlled reply")
@@ -317,6 +329,21 @@ func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 				}
 				assert.Equal(t, expected, cached)
 			}
+			if tc.name == "images-odd-size" || tc.name == "images-aliased-4k" {
+				var billedModel, requestedModel, upstreamModel, dimensions, mode string
+				var count int
+				require.NoError(t, db.QueryRowContext(ctx, "SELECT model,COALESCE(requested_model,''),COALESCE(upstream_model,''),image_count,COALESCE(image_input_size,''),COALESCE(billing_mode,'') FROM usage_logs WHERE api_key_id=$1 ORDER BY id DESC LIMIT 1", f.key.ID).Scan(&billedModel, &requestedModel, &upstreamModel, &count, &dimensions, &mode))
+				wantModel, wantUpstream, wantSize := migrationSizedImage, migrationSizedImage, "1254x1254"
+				if tc.name == "images-aliased-4k" {
+					wantModel, wantUpstream, wantSize = migrationAliasedImage, migrationImageAliasTarget, "3840x1648"
+				}
+				assert.Equal(t, wantModel, billedModel, "requested-model tariff, not the different upstream-name price")
+				assert.Equal(t, wantModel, requestedModel)
+				assert.Equal(t, wantUpstream, upstreamModel)
+				assert.Equal(t, wantSize, dimensions)
+				assert.Equal(t, 1, count)
+				assert.Equal(t, string(service.BillingModeImage), mode)
+			}
 			assert.True(t, initial.Sub(decimal.RequireFromString(balance)).Equal(expectedTotal), "wallet: %s expected %s", balance, expectedTotal)
 			assert.True(t, decimal.RequireFromString(quota).Sub(decimal.RequireFromString("0.00001")).Equal(expectedTotal), "key: %s", quota)
 			assert.True(t, decimal.RequireFromString(window).Equal(expectedTotal), "rate window: %s", window)
@@ -341,6 +368,6 @@ func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 	var logCount, claims int
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM usage_logs WHERE api_key_id=$1", f.key.ID).Scan(&logCount))
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM usage_billing_dedup WHERE api_key_id=$1", f.key.ID).Scan(&claims))
-	assert.Equal(t, 18, logCount)
-	assert.Equal(t, 18, claims)
+	assert.Equal(t, 20, logCount)
+	assert.Equal(t, 20, claims)
 }

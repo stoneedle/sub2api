@@ -49,6 +49,12 @@ type nativeSettlementFixture struct {
 	disabledUserID         int64
 }
 
+const (
+	migrationSizedImage       = "gpt-image-2"
+	migrationAliasedImage     = "gpt-image-2.5-sunburst"
+	migrationImageAliasTarget = "gpt-image-2.5-sunburst-4k"
+)
+
 var migrationAdditionalModels = map[string]string{
 	service.PlatformGemini: "gemini-3.6-flash", service.PlatformKimi: "kimi-k3",
 	service.PlatformDeepseek: "deepseek-v4.1-flash", service.PlatformGrok: "grok-4.5",
@@ -119,7 +125,7 @@ func newNativeSettlementFixture(t *testing.T) nativeSettlementFixture {
 	}
 	owner, err := users.GetByID(ctx, imported.UserIDs[1])
 	require.NoError(t, err)
-	group := service.Group{Name: "New API / settlement-contract", Platform: service.PlatformComposite, Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, RateMultiplier: 4, IsExclusive: true, LongContextPricingEnabled: true, AllowImageGeneration: true, ImageRateMultiplier: 1, PeakRateMultiplier: 1, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: []string{"migration-settlement-token", "gpt-image-1"}}}
+	group := service.Group{Name: "New API / settlement-contract", Platform: service.PlatformComposite, Status: service.StatusActive, SubscriptionType: service.SubscriptionTypeStandard, RateMultiplier: 4, IsExclusive: true, LongContextPricingEnabled: true, AllowImageGeneration: true, ImageRateMultiplier: 1, PeakRateMultiplier: 1, ModelAllowlist: service.GroupModelAllowlist{Enabled: true, Models: []string{"migration-settlement-token", "gpt-image-1", migrationSizedImage, migrationAliasedImage}}}
 	for _, platform := range []string{service.PlatformGemini, service.PlatformKimi, service.PlatformDeepseek, service.PlatformGrok} {
 		group.ModelAllowlist.Models = append(group.ModelAllowlist.Models, migrationAdditionalModels[platform])
 	}
@@ -167,6 +173,13 @@ func newNativeSettlementFixture(t *testing.T) nativeSettlementFixture {
 	require.NoError(t, rates.SyncUserGroupRates(ctx, owner.ID, map[int64]*float64{groupID: floatPointer(1.25)}))
 	imagePrice := "0.1"
 	book := PricingBook{Name: "offline settlement fixture", USDPerCNY: "1", ExpectedModels: 2, BaseGroupIDs: []int64{groupID}, Models: []PricingContract{{Model: "migration-settlement-token", Platforms: []string{service.PlatformOpenAI, service.PlatformAnthropic}, Expression: `tier("base", p * 1.25 + c * 10 + cr * 0.1 + cc * 1.5 + cc1h * 2.5)`}, {Model: "gpt-image-1", Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &imagePrice}}}
+	for _, model := range []string{migrationSizedImage, migrationAliasedImage} {
+		book.Models = append(book.Models, PricingContract{Model: model, Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &imagePrice})
+	}
+	// Deliberately different upstream-name tariff: an alias must retain the
+	// requested model's price, never silently switch to its provider name.
+	upstreamImagePrice := "0.7"
+	book.Models = append(book.Models, PricingContract{Model: migrationImageAliasTarget, Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &upstreamImagePrice})
 	for _, platform := range []string{service.PlatformGemini, service.PlatformKimi, service.PlatformDeepseek, service.PlatformGrok} {
 		book.Models = append(book.Models, PricingContract{Model: migrationAdditionalModels[platform], Platforms: []string{platform}, Expression: book.Models[0].Expression})
 	}
