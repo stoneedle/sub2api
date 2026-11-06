@@ -1,13 +1,14 @@
 <template>
-  <label class="flex flex-col items-center gap-0.5 cursor-pointer">
+  <label class="flex flex-col items-center gap-0.5" :class="disabled ? 'cursor-not-allowed' : 'cursor-pointer'">
     <span class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ label }}</span>
     <button
       type="button"
       role="switch"
       :aria-checked="checked"
+      :disabled="disabled"
       @click="emit('toggle')"
       :class="[
-        'relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200',
+        'relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50',
         checked ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600',
       ]"
     >
@@ -20,6 +21,6 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ label: string; checked: boolean }>()
+defineProps<{ label: string; checked: boolean; disabled?: boolean }>()
 const emit = defineEmits<{ toggle: [] }>()
 </script>

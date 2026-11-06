@@ -13,6 +13,8 @@
 - 人工余额修正
 - 前端购买页参数透传
 
+金额约定：本站余额及兑换码 `value`、余额调整 `balance` 均为人民币（CNY），原数值直接入账，不做汇率换算。外部支付系统须自行保留实际支付币种和交易凭据。
+
 ### 基础地址
 - 生产：`https://<your-domain>`
 - Beta：`http://<your-server-ip>:8084`
@@ -132,6 +134,8 @@ This document describes the minimal Sub2API Admin API surface for external payme
 - User lookup
 - Manual balance correction
 - Purchase page query parameter forwarding
+
+Amounts: redeem-code `value` and balance-adjustment `balance` are CNY ledger amounts, credited directly without FX conversion. External payment integrations retain their actual transaction currency and payment evidence.
 
 ### Base URL
 - Production: `https://<your-domain>`

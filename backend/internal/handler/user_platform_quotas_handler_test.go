@@ -64,8 +64,8 @@ func TestGetMyPlatformQuotas_D14_LazyZeroForExpiredWindow(t *testing.T) {
 	repo := &fakeQuotaRepoForUserHandler{records: []service.UserPlatformQuotaRecord{{
 		UserID:           42,
 		Platform:         "anthropic",
-		DailyLimitUSD:    &daily,
-		DailyUsageUSD:    3.0,
+		DailyLimitCNY:    &daily,
+		DailyUsageCNY:    3.0,
 		DailyWindowStart: &pastStart,
 	}}}
 	h := &UserHandler{userPlatformQuotaRepo: repo}
@@ -80,10 +80,10 @@ func TestGetMyPlatformQuotas_D14_LazyZeroForExpiredWindow(t *testing.T) {
 		t.Fatalf("expected 200, got %d. body: %s", w.Code, w.Body.String())
 	}
 
-	// 解析 response，验证过期 daily 的 usage_usd=0 且 window_resets_at=null
+	// 解析 response，验证过期 daily 的 usage_cny=0 且 window_resets_at=null
 	body := w.Body.String()
-	if !strings.Contains(body, `"daily_usage_usd":0`) {
-		t.Errorf("expected daily_usage_usd:0 in body, got: %s", body)
+	if !strings.Contains(body, `"daily_usage_cny":0`) {
+		t.Errorf("expected daily_usage_cny:0 in body, got: %s", body)
 	}
 	if !strings.Contains(body, `"daily_window_resets_at":null`) {
 		t.Errorf("expected daily_window_resets_at:null in body, got: %s", body)
@@ -120,7 +120,7 @@ func TestLazyZeroQuotaForResponse_UserViewStripsWindowStart(t *testing.T) {
 	start := time.Now().UTC().Add(-1 * time.Hour)
 	r := service.UserPlatformQuotaRecord{
 		Platform:         "anthropic",
-		DailyUsageUSD:    1.0,
+		DailyUsageCNY:    1.0,
 		DailyWindowStart: &start,
 	}
 	out := quotaview.LazyZeroQuotaForResponse(r, time.Now().UTC(), false)
@@ -148,12 +148,12 @@ func TestLazyZeroQuotaForResponse_ActiveWindowPreservesUsage(t *testing.T) {
 	usage := 2.5
 	r := service.UserPlatformQuotaRecord{
 		Platform:         "openai",
-		DailyUsageUSD:    usage,
+		DailyUsageCNY:    usage,
 		DailyWindowStart: &today,
 	}
 	out := quotaview.LazyZeroQuotaForResponse(r, now, false)
-	if out["daily_usage_usd"] != usage {
-		t.Errorf("expected daily_usage_usd=%v, got %v", usage, out["daily_usage_usd"])
+	if out["daily_usage_cny"] != usage {
+		t.Errorf("expected daily_usage_cny=%v, got %v", usage, out["daily_usage_cny"])
 	}
 	// 活跃窗口应有 resets_at（非 nil）
 	if out["daily_window_resets_at"] == nil {

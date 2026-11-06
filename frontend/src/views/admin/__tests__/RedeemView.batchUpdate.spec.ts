@@ -145,6 +145,23 @@ describe('admin RedeemView batch update', () => {
     getAllGroups.mockResolvedValue([])
   })
 
+  it('renders gift type and the exact ledger value in the native table', async () => {
+    listRedeemCodes.mockResolvedValue({ items: [{ id: 1, code: 'GIFT-CODE', type: 'balance_gift', value: 0.00000028, status: 'unused' }], total: 1, page: 1, page_size: 20, pages: 1 })
+    const wrapper = mount(RedeemView, {
+      global: { stubs: {
+        AppLayout: { template: '<div><slot /></div>' },
+        TablePageLayout: { template: '<div><slot name="filters" /><slot name="table" /></div>' },
+        DataTable: DataTableStub, Select: SelectStub, Pagination: true, Icon: true,
+        ConfirmDialog: true, GroupBadge: true, GroupOptionItem: true, Teleport: true
+      } }
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('admin.redeem.types.balance_gift')
+    expect(wrapper.text()).toContain('¥0.00000028')
+    expect(wrapper.findAll('select option').some(option => option.element.value === 'balance_gift')).toBe(true)
+    wrapper.unmount()
+  })
+
   it('submits only checked fields for selected redeem codes', async () => {
     const wrapper = mount(RedeemView, {
       attachTo: document.body,

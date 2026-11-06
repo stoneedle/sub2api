@@ -302,8 +302,8 @@ func TestAuthService_Register_SnapshotsPlatformQuotaDefaults(t *testing.T) {
 	openaiRecord := records[0]
 	require.Equal(t, "openai", openaiRecord.Platform)
 	require.Equal(t, int64(77), openaiRecord.UserID)
-	require.NotNil(t, openaiRecord.WeeklyLimitUSD)
-	require.InDelta(t, 12.34, *openaiRecord.WeeklyLimitUSD, 0.0001)
+	require.NotNil(t, openaiRecord.WeeklyLimitCNY)
+	require.InDelta(t, 12.34, *openaiRecord.WeeklyLimitCNY, 0.0001)
 }
 
 func TestAuthService_Register_NoDefaultQuotasSkipsSnapshot(t *testing.T) {

@@ -5,6 +5,8 @@ package service
 import (
 	"testing"
 
+	"github.com/Wei-Shaw/sub2api/internal/payment"
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/stretchr/testify/require"
 )
 
@@ -193,31 +195,18 @@ func TestValidatePlanPatch_AllNil(t *testing.T) {
 }
 
 // --- normalizePlanCurrency tests ---
-// Empty must stay empty (not coerced to the default payment currency),
-// so existing plans keep rendering without any currency label.
-
-func TestNormalizePlanCurrency_EmptyKeepsEmpty(t *testing.T) {
-	currency, err := normalizePlanCurrency("")
-	require.NoError(t, err)
-	require.Equal(t, "", currency)
+func TestNormalizePlanCurrencyDefaultsEmptyToCNY(t *testing.T) {
+	for _, raw := range []string{"", "   ", "cny"} {
+		currency, err := normalizePlanCurrency(raw)
+		require.NoError(t, err)
+		require.Equal(t, payment.DefaultPaymentCurrency, currency)
+	}
 }
 
-func TestNormalizePlanCurrency_WhitespaceKeepsEmpty(t *testing.T) {
-	currency, err := normalizePlanCurrency("   ")
-	require.NoError(t, err)
-	require.Equal(t, "", currency)
-}
-
-func TestNormalizePlanCurrency_LowercaseNormalized(t *testing.T) {
-	currency, err := normalizePlanCurrency("nzd")
-	require.NoError(t, err)
-	require.Equal(t, "NZD", currency)
-}
-
-func TestNormalizePlanCurrency_ValidUppercase(t *testing.T) {
-	currency, err := normalizePlanCurrency("USD")
-	require.NoError(t, err)
-	require.Equal(t, "USD", currency)
+func TestNormalizePlanCurrencyRejectsNonCNY(t *testing.T) {
+	_, err := normalizePlanCurrency("USD")
+	require.Error(t, err)
+	require.Equal(t, "PAYMENT_CURRENCY_UNSUPPORTED", infraerrors.Reason(err))
 }
 
 func TestNormalizePlanCurrency_TooShort(t *testing.T) {

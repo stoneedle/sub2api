@@ -44,16 +44,16 @@ type UserPlatformQuotaKey struct {
 const UserPlatformQuotaCacheSchemaV1 = int64(1)
 
 type UserPlatformQuotaCacheEntry struct {
-	DailyUsageUSD   float64
-	WeeklyUsageUSD  float64
-	MonthlyUsageUSD float64
+	DailyUsageCNY   float64
+	WeeklyUsageCNY  float64
+	MonthlyUsageCNY float64
 	Version         int64
 	SchemaVersion   int64
 
 	// 以下字段仅在 SchemaVersion >= 1 时有效
-	DailyLimitUSD   *float64
-	WeeklyLimitUSD  *float64
-	MonthlyLimitUSD *float64
+	DailyLimitCNY   *float64
+	WeeklyLimitCNY  *float64
+	MonthlyLimitCNY *float64
 
 	DailyWindowStart   *time.Time
 	WeeklyWindowStart  *time.Time
@@ -98,28 +98,28 @@ type BillingCache interface {
 type ModelPricing struct {
 	// UltrafastMultiplier is model-owned and independent of operator Fast pricing.
 	UltrafastMultiplier                float64
-	InputPricePerToken                 float64            // 每token输入价格 (USD)
-	InputPricePerTokenPriority         float64            // priority service tier 下每token输入价格 (USD)
-	ImageInputPricePerToken            float64            // 图片输入 token 价格 (USD)，用于多模态 embedding 等图文不同价场景；为 0 时回退到 InputPricePerToken
+	InputPricePerToken                 float64            // 每token输入价格 (CNY)
+	InputPricePerTokenPriority         float64            // priority service tier 下每token输入价格 (CNY)
+	ImageInputPricePerToken            float64            // 图片输入 token 价格 (CNY)，用于多模态 embedding 等图文不同价场景；为 0 时回退到 InputPricePerToken
 	ImageCacheReadPricePerToken        float64            // 图片缓存输入价格；无独立价格时沿用缓存读取价
-	OutputPricePerToken                float64            // 每token输出价格 (USD)
-	OutputPricePerTokenPriority        float64            // priority service tier 下每token输出价格 (USD)
-	CacheCreationPricePerToken         float64            // 缓存创建每token价格 (USD)
-	CacheCreationPricePerTokenPriority float64            // priority service tier 下缓存创建每token价格 (USD)
+	OutputPricePerToken                float64            // 每token输出价格 (CNY)
+	OutputPricePerTokenPriority        float64            // priority service tier 下每token输出价格 (CNY)
+	CacheCreationPricePerToken         float64            // 缓存创建每token价格 (CNY)
+	CacheCreationPricePerTokenPriority float64            // priority service tier 下缓存创建每token价格 (CNY)
 	CacheCreationPriceExplicit         bool               // 是否由渠道/区间定价显式设定（为 true 时即使 == 0 也不回退）
-	CacheReadPricePerToken             float64            // 缓存读取每token价格 (USD)
-	CacheReadPricePerTokenPriority     float64            // priority service tier 下缓存读取每token价格 (USD)
+	CacheReadPricePerToken             float64            // 缓存读取每token价格 (CNY)
+	CacheReadPricePerTokenPriority     float64            // priority service tier 下缓存读取每token价格 (CNY)
 	FastMultiplier                     *float64           // 渠道显式 Fast/priority 倍率；nil 时沿用模型目录行为
 	FlexMultiplier                     *float64           // 渠道显式 Flex 倍率；nil 时沿用默认行为
 	ReasoningEffortMultipliers         map[string]float64 // 最终转发的推理等级对应的计费倍率；未配置的等级按 1 倍计费
-	CacheCreation5mPrice               float64            // 5分钟缓存创建每token价格 (USD)
-	CacheCreation1hPrice               float64            // 1小时缓存创建每token价格 (USD)
+	CacheCreation5mPrice               float64            // 5分钟缓存创建每token价格 (CNY)
+	CacheCreation1hPrice               float64            // 1小时缓存创建每token价格 (CNY)
 	SupportsCacheBreakdown             bool               // 是否支持详细的缓存分类
 	LongContextInputThreshold          int                // 超过阈值后按整次会话提升输入价格
 	LongContextThresholdInclusive      bool               // 达到阈值即应用（xAI）；默认保持严格大于以兼容既有模型
 	LongContextInputMultiplier         float64            // 长上下文整次会话输入倍率
 	LongContextOutputMultiplier        float64            // 长上下文整次会话输出倍率
-	ImageOutputPricePerToken           float64            // 图片输出 token 价格 (USD)
+	ImageOutputPricePerToken           float64            // 图片输出 token 价格 (CNY)
 	ImageOutputPriceExplicit           bool               // 是否由渠道定价显式设定（为 true 时即使 == 0 也不回退）
 }
 
@@ -359,7 +359,7 @@ func NewBillingService(cfg *config.Config, pricingService *PricingService) *Bill
 }
 
 // initFallbackPricing 初始化硬编码回退价格（当动态价格不可用时使用）
-// 价格单位：USD per token（与LiteLLM格式一致）
+// 价格单位：CNY per token（与LiteLLM格式一致）
 func (s *BillingService) initFallbackPricing() {
 	// Claude 4.5 Opus
 	s.fallbackPrices["claude-opus-4.5"] = &ModelPricing{
@@ -1390,7 +1390,7 @@ func (s *BillingService) GetModelPricing(model string) (*ModelPricing, error) {
 	return s.getModelPricingAt(model, timezone.Now())
 }
 
-// CacheStoragePricePerTokenHour 返回模型的显式上下文缓存存储单价（每 token 每小时，USD）。
+// CacheStoragePricePerTokenHour 返回模型的显式上下文缓存存储单价（每 token 每小时，CNY）。
 // 优先级：价格表（override_file 等）按确定性识别配置的值 > 内置型号价 > 内置 Pro/Flash 系列兜底价；
 // 均未命中返回 0。
 func (s *BillingService) CacheStoragePricePerTokenHour(model string) float64 {
@@ -2114,12 +2114,12 @@ type ImagePriceConfig struct {
 	Price4K *float64 // 4K 尺寸价格（nil 表示使用默认值）
 }
 
-// VideoPriceConfig 视频生成计费配置。所有价格均为**每秒**单价（USD/s），与 xAI 官方计费口径一致。
+// VideoPriceConfig 视频生成计费配置。本站价格按 CNY/s 计费；xAI 官方参考价的原币种为 USD/s。
 type VideoPriceConfig struct {
 	Price480P  *float64 // 480p 每秒价格（nil 表示使用默认值）
 	Price720P  *float64 // 720p 每秒价格（nil 表示使用默认值）
 	Price1080P *float64 // 1080p 每秒价格（nil 表示使用默认值）
-	// ModelPrices is optional per-model-family override: family → resolution → USD/s.
+	// ModelPrices is optional per-model-family override: family → resolution → CNY/s.
 	// When set for a model, it wins over Price* flat columns for that model only.
 	ModelPrices map[string]map[string]float64
 }
@@ -2134,7 +2134,7 @@ const (
 	defaultGrokImagineImage20Price1K      = 0.06 // default quality is Medium
 	defaultGrokImagineImage20Price2K      = 0.08
 
-	// 视频默认价为 xAI 官方**每秒**输出价格（USD/s），总价 = 每秒价 × 时长（秒）。
+	// 视频默认价按本站 CNY 计量（数值沿用官方 USD 参考价，不做 FX）；总价 = 每秒价 × 时长（秒）。
 	defaultGrokImagineVideoPrice480P    = 0.05
 	defaultGrokImagineVideoPrice720P    = 0.07
 	defaultGrokImagineVideo15Price480P  = 0.08

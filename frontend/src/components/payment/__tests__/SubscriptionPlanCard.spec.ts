@@ -78,13 +78,11 @@ describe("SubscriptionPlanCard", () => {
     expect(mountPlanCard("openai", { validity_days: 30, validity_unit: "day" }).text()).toContain("/ 30payment.days");
   });
 
-  it("uses the configured currency symbol while preserving USD for legacy plans", () => {
+  it("displays plan and original prices in CNY", () => {
     const cnyPlan = mountPlanCard("openai", { currency: "CNY", original_price: 20 }).text();
 
     expect(cnyPlan).toContain("¥10CNY");
-    expect(cnyPlan).toContain("¥20CNY");
-    expect(mountPlanCard("openai", { currency: "USD" }).text()).toContain("$10USD");
-    expect(mountPlanCard("openai", { currency: "" }).text()).toContain("$10");
+    expect(cnyPlan).toContain("¥20 CNY");
   });
 
   it.each([
@@ -111,7 +109,6 @@ describe("SubscriptionPlanCard", () => {
     const wrapper = mountPlanCard("openai", {
       name: "Enterprise Global Acceleration Subscription with Priority Support",
       price: 123.45,
-      currency: "USD",
       description: "Includes advanced models and priority support.",
     });
     const title = wrapper.get("h3");

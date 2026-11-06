@@ -60,7 +60,7 @@ func TestSimpleModeBypassesQuotaCheck(t *testing.T) {
 		Status:           service.StatusActive,
 		Hydrated:         true,
 		SubscriptionType: service.SubscriptionTypeSubscription,
-		DailyLimitUSD:    &limit,
+		DailyLimitCNY:    &limit,
 	}
 	user := &service.User{
 		ID:          7,
@@ -106,7 +106,7 @@ func TestSimpleModeBypassesQuotaCheck(t *testing.T) {
 			DailyWindowStart:   &past,
 			WeeklyWindowStart:  &past,
 			MonthlyWindowStart: &past,
-			DailyUsageUSD:      0,
+			DailyUsageCNY:      0,
 		}
 		maintenanceCalled := make(chan struct{}, 1)
 		subscriptionRepo := &stubUserSubscriptionRepo{
@@ -122,7 +122,7 @@ func TestSimpleModeBypassesQuotaCheck(t *testing.T) {
 			activateWindow: func(ctx context.Context, id int64, dailyStart, periodicStart time.Time) error { return nil },
 			resetDaily: func(ctx context.Context, id int64, start time.Time) error {
 				sub.DailyWindowStart = &start
-				sub.DailyUsageUSD = 0
+				sub.DailyUsageCNY = 0
 				maintenanceCalled <- struct{}{}
 				return nil
 			},
@@ -169,13 +169,13 @@ func TestSimpleModeBypassesQuotaCheck(t *testing.T) {
 			DailyWindowStart:   &past,
 			WeeklyWindowStart:  &past,
 			MonthlyWindowStart: &past,
-			DailyUsageUSD:      10,
+			DailyUsageCNY:      10,
 		}
 		fresh := *stale
 		fresh.DailyWindowStart = &current
 		fresh.WeeklyWindowStart = &current
 		fresh.MonthlyWindowStart = &current
-		fresh.DailyUsageUSD = 2
+		fresh.DailyUsageCNY = 2
 
 		subscriptionRepo := &stubUserSubscriptionRepo{
 			getActive: func(context.Context, int64, int64) (*service.UserSubscription, error) {
@@ -241,7 +241,7 @@ func TestSimpleModeBypassesQuotaCheck(t *testing.T) {
 			Status:           service.SubscriptionStatusActive,
 			ExpiresAt:        now.Add(24 * time.Hour),
 			DailyWindowStart: &now,
-			DailyUsageUSD:    10,
+			DailyUsageCNY:    10,
 		}
 		subscriptionRepo := &stubUserSubscriptionRepo{
 			getActive: func(ctx context.Context, userID, groupID int64) (*service.UserSubscription, error) {
@@ -1785,7 +1785,7 @@ func (r *stubUserSubscriptionRepo) ResetMonthlyUsage(ctx context.Context, id int
 	return errors.New("not implemented")
 }
 
-func (r *stubUserSubscriptionRepo) IncrementUsage(ctx context.Context, id int64, costUSD float64) error {
+func (r *stubUserSubscriptionRepo) IncrementUsage(ctx context.Context, id int64, costCNY float64) error {
 	return errors.New("not implemented")
 }
 

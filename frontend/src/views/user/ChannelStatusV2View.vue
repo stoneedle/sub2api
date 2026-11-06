@@ -594,22 +594,21 @@ const groupOptions = computed(() =>
       label: item.platform ? `${item.platform} / ${item.name || `#${item.id}`}` : item.name || `#${item.id}`,
     }))
 )
-const modelOptions = computed(() =>
-  (dimensions.value.models || [])
-    .filter(
-      (item) =>
-        selectedPlatforms.value.size === 0 ||
-        !item.platform ||
-        selectedPlatforms.value.has(item.platform),
-    )
-    .map((item) => ({
-      value: item.value,
-      label:
-        item.platform && !item.label.includes(item.platform)
-          ? `${item.platform} / ${item.label}`
-          : item.label,
-    }))
-)
+const modelOptions = computed(() => {
+  const choices = new Map<string, { value: string; label: string }>()
+  for (const item of dimensions.value.models || []) {
+    if (selectedPlatforms.value.size > 0 && item.platform && !selectedPlatforms.value.has(item.platform)) {
+      continue
+    }
+    // Model and platform are independent filters. Identical names on several
+    // platforms share one model option, while their metric rows stay separate.
+    const label = choices.has(item.value) || !item.platform || item.label.includes(item.platform)
+      ? item.label
+      : `${item.platform} / ${item.label}`
+    choices.set(item.value, { value: item.value, label })
+  }
+  return [...choices.values()]
+})
 const selectedGroupIds = computed({
   get: () => filter.value.groupIds.map(String),
   set: (value: string[]) => {

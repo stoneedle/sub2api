@@ -55,7 +55,7 @@ describe('RedeemView refresh after redemption', () => {
     vi.restoreAllMocks()
   })
 
-  it.each(['balance', 'concurrency', 'subscription'])(
+  it.each(['balance', 'balance_gift', 'concurrency', 'subscription'])(
     'keeps a successful %s redemption when profile refresh fails', async (type) => {
       redeem.mockResolvedValue({ type, value: 20, message: 'Code applied' })
       refreshUser.mockRejectedValue({ status: 503, message: 'Service unavailable' })
@@ -83,6 +83,21 @@ describe('RedeemView refresh after redemption', () => {
       wrapper.unmount()
     }
   )
+
+  it('shows gift identity and exact small value in success and persisted history', async () => {
+    redeem.mockResolvedValue({ type: 'balance_gift', value: 0.00000028 })
+    getHistory.mockResolvedValueOnce({ items: [], total: 0 }).mockResolvedValueOnce({ total: 1, items: [{
+      id: 1, code: 'REDEEM-CODE', type: 'balance_gift', value: 0.00000028, used_at: '2026-10-25T00:00:00Z',
+    }] })
+    const wrapper = await submitCode()
+    expect(wrapper.text()).toContain('redeem.balanceAddedGift')
+    expect(wrapper.text()).toContain('¥0.00000028')
+    expect(wrapper.text()).toContain('+¥0.00000028')
+    expect(wrapper.text()).not.toContain('common.unknown')
+    expect(wrapper.text()).not.toContain('0.00000028 redeem.requests')
+    expect(refreshUser).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
 
   it('pages on the server, changes size, and resets page and total after redeeming', async () => {
     getHistory.mockResolvedValue({ items: [], total: 101 })

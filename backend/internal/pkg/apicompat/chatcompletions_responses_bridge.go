@@ -60,6 +60,7 @@ func ResponsesToChatCompletionsRequestWithOptions(req *ResponsesRequest, opts *R
 		TopP:                req.TopP,
 		Stream:              req.Stream,
 		ServiceTier:         req.ServiceTier,
+		PromptCacheKey:      req.PromptCacheKey,
 		ParallelToolCalls:   req.ParallelToolCalls,
 	}
 	if req.Reasoning != nil {

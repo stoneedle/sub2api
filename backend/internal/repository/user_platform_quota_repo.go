@@ -18,12 +18,12 @@ import (
 type UserPlatformQuotaRecord struct {
 	UserID             int64
 	Platform           string
-	DailyLimitUSD      *float64
-	WeeklyLimitUSD     *float64
-	MonthlyLimitUSD    *float64
-	DailyUsageUSD      float64
-	WeeklyUsageUSD     float64
-	MonthlyUsageUSD    float64
+	DailyLimitCNY      *float64
+	WeeklyLimitCNY     *float64
+	MonthlyLimitCNY    *float64
+	DailyUsageCNY      float64
+	WeeklyUsageCNY     float64
+	MonthlyUsageCNY    float64
 	DailyWindowStart   *time.Time
 	WeeklyWindowStart  *time.Time
 	MonthlyWindowStart *time.Time
@@ -32,7 +32,7 @@ type UserPlatformQuotaRecord struct {
 // HasAnyLimit 报告该记录是否至少配置了一档限额（0 也算配置）。
 // 三档全空的记录视为未配置：不写入 user_platform_quotas，等价于不限额。
 func (r UserPlatformQuotaRecord) HasAnyLimit() bool {
-	return r.DailyLimitUSD != nil || r.WeeklyLimitUSD != nil || r.MonthlyLimitUSD != nil
+	return r.DailyLimitCNY != nil || r.WeeklyLimitCNY != nil || r.MonthlyLimitCNY != nil
 }
 
 // ErrUserPlatformQuotaNotFound 用于 ResetExpiredWindow 等需要"必须命中已有记录"的方法。
@@ -46,9 +46,9 @@ var ErrUserPlatformQuotaFKViolation = errors.New("user platform quota snapshot F
 type UserPlatformQuotaSnapshot struct {
 	UserID             int64
 	Platform           string
-	DailyUsageUSD      float64
-	WeeklyUsageUSD     float64
-	MonthlyUsageUSD    float64
+	DailyUsageCNY      float64
+	WeeklyUsageCNY     float64
+	MonthlyUsageCNY    float64
 	DailyWindowStart   time.Time
 	WeeklyWindowStart  time.Time
 	MonthlyWindowStart time.Time
@@ -83,13 +83,13 @@ func NewUserPlatformQuotaRepository(client *dbent.Client) UserPlatformQuotaRepos
 }
 
 // BulkInsertInitial 用原生 SQL ON CONFLICT 实现幂等批量插入。
-// 仅插入 limit_usd 与元数据，usage_usd 用 DB 默认 0，window_start 留 NULL。
+// 仅插入 limit_cny 与元数据，usage_cny 用 DB 默认 0，window_start 留 NULL。
 // 三档限额全空的记录视为未配置，跳过不插入。
 // FK 约束要求 user_id 在 users 表中存在，调用方负责保证。
 //
-// 冲突策略：COALESCE(existing.*_limit_usd, EXCLUDED.*_limit_usd)
+// 冲突策略：COALESCE(existing.*_limit_cny, EXCLUDED.*_limit_cny)
 //   - 既有行某档 limit 为 NULL 时写入本次的值，非 NULL 的既有 limit 保持不动。
-//   - 不会改 usage_usd / window_start，保留累计的用量。
+//   - 不会改 usage_cny / window_start，保留累计的用量。
 //   - 仅命中 deleted_at IS NULL 的活跃记录（partial unique index 作用域）。
 func (r *userPlatformQuotaRepository) BulkInsertInitial(ctx context.Context, records []UserPlatformQuotaRecord) error {
 	records = configuredRecords(records)
@@ -103,7 +103,7 @@ func (r *userPlatformQuotaRepository) BulkInsertInitial(ctx context.Context, rec
 	client := clientFromContext(ctx, r.client)
 
 	var sb strings.Builder
-	_, _ = sb.WriteString("INSERT INTO user_platform_quotas (user_id, platform, daily_limit_usd, weekly_limit_usd, monthly_limit_usd, daily_usage_usd, weekly_usage_usd, monthly_usage_usd, created_at, updated_at) VALUES ")
+	_, _ = sb.WriteString("INSERT INTO user_platform_quotas (user_id, platform, daily_limit_cny, weekly_limit_cny, monthly_limit_cny, daily_usage_cny, weekly_usage_cny, monthly_usage_cny, created_at, updated_at) VALUES ")
 	args := make([]any, 0, len(records)*6)
 	// 统一时间戳：避免循环内多次 time.Now() 让同一批记录的 created_at/updated_at
 	// 出现亚毫秒级偏差（与 UpsertForUser 的 now := time.Now() 风格一致）。
@@ -117,7 +117,7 @@ func (r *userPlatformQuotaRepository) BulkInsertInitial(ctx context.Context, rec
 			base+1, base+2, base+3, base+4, base+5, base+6, base+6)
 		args = append(args,
 			rec.UserID, rec.Platform,
-			rec.DailyLimitUSD, rec.WeeklyLimitUSD, rec.MonthlyLimitUSD,
+			rec.DailyLimitCNY, rec.WeeklyLimitCNY, rec.MonthlyLimitCNY,
 			now,
 		)
 	}
@@ -125,9 +125,9 @@ func (r *userPlatformQuotaRepository) BulkInsertInitial(ctx context.Context, rec
 	// 条件覆盖：仅在现有 limit 为 NULL 时才写入 EXCLUDED，否则保留现有非 NULL 值。
 	_, _ = sb.WriteString(` ON CONFLICT (user_id, platform) WHERE deleted_at IS NULL
 		DO UPDATE SET
-			daily_limit_usd   = COALESCE(user_platform_quotas.daily_limit_usd, EXCLUDED.daily_limit_usd),
-			weekly_limit_usd  = COALESCE(user_platform_quotas.weekly_limit_usd, EXCLUDED.weekly_limit_usd),
-			monthly_limit_usd = COALESCE(user_platform_quotas.monthly_limit_usd, EXCLUDED.monthly_limit_usd),
+			daily_limit_cny   = COALESCE(user_platform_quotas.daily_limit_cny, EXCLUDED.daily_limit_cny),
+			weekly_limit_cny  = COALESCE(user_platform_quotas.weekly_limit_cny, EXCLUDED.weekly_limit_cny),
+			monthly_limit_cny = COALESCE(user_platform_quotas.monthly_limit_cny, EXCLUDED.monthly_limit_cny),
 			updated_at        = EXCLUDED.updated_at`)
 
 	_, err := client.ExecContext(ctx, sb.String(), args...)
@@ -172,7 +172,7 @@ func (r *userPlatformQuotaRepository) ListByUser(ctx context.Context, userID int
 	return out, nil
 }
 
-// IncrementUsageWithReset 原子累加 cost 到 (user, platform) 三个窗口的 *_usage_usd。
+// IncrementUsageWithReset 原子累加 cost 到 (user, platform) 三个窗口的 *_usage_cny。
 // 行为：
 //   - 记录存在：在事务内 SELECT FOR UPDATE，按 (prev_window_start vs current_window_start)
 //     判断是否需要重置（不同 = 重置为 cost；相同 = 累加 cost）
@@ -195,15 +195,15 @@ func (r *userPlatformQuotaRepository) IncrementUsageWithReset(ctx context.Contex
 			return err
 		}
 
-		newDaily := maybeReset(existing.DailyUsageUsd, existing.DailyWindowStart, timezone.StartOfDay(now), cost)
-		newWeekly := maybeReset(existing.WeeklyUsageUsd, existing.WeeklyWindowStart, timezone.StartOfWeek(now), cost)
+		newDaily := maybeReset(existing.DailyUsageCny, existing.DailyWindowStart, timezone.StartOfDay(now), cost)
+		newWeekly := maybeReset(existing.WeeklyUsageCny, existing.WeeklyWindowStart, timezone.StartOfWeek(now), cost)
 		// 30 天滚动月度窗口：过期时重置为 cost 并以 now 为新起始，否则累加保留原起始
-		newMonthly, newMonthlyStart := monthlyMaybeReset(existing.MonthlyUsageUsd, existing.MonthlyWindowStart, cost, now)
+		newMonthly, newMonthlyStart := monthlyMaybeReset(existing.MonthlyUsageCny, existing.MonthlyWindowStart, cost, now)
 
 		_, e := existing.Update().
-			SetDailyUsageUsd(newDaily).
-			SetWeeklyUsageUsd(newWeekly).
-			SetMonthlyUsageUsd(newMonthly).
+			SetDailyUsageCny(newDaily).
+			SetWeeklyUsageCny(newWeekly).
+			SetMonthlyUsageCny(newMonthly).
 			SetDailyWindowStart(timezone.StartOfDay(now)).
 			SetWeeklyWindowStart(timezone.StartOfWeek(now)).
 			SetMonthlyWindowStart(newMonthlyStart). // 30 天滚动：仅过期时更新起始
@@ -217,7 +217,7 @@ func (r *userPlatformQuotaRepository) IncrementUsageWithReset(ctx context.Contex
 // ⚠️ 命名警告（NOT a "check-then-reset" helper）：
 //
 //	名字里的 "Expired" 是历史遗留，**实现并不校验窗口是否真的过期**。
-//	任何调用都会无条件把对应窗口的 *_usage_usd 清零并重写 *_window_start。
+//	任何调用都会无条件把对应窗口的 *_usage_cny 清零并重写 *_window_start。
 //	目前唯一合法 caller 是 admin POST /reset 接口（管理员强制归零）。
 //
 //	如果你想要"仅在窗口过期才重置"的语义，请直接使用 IncrementUsageWithReset
@@ -235,11 +235,11 @@ func (r *userPlatformQuotaRepository) ResetExpiredWindow(ctx context.Context, us
 		)
 	switch window {
 	case "daily":
-		upd = upd.SetDailyUsageUsd(0).SetDailyWindowStart(newStart)
+		upd = upd.SetDailyUsageCny(0).SetDailyWindowStart(newStart)
 	case "weekly":
-		upd = upd.SetWeeklyUsageUsd(0).SetWeeklyWindowStart(newStart)
+		upd = upd.SetWeeklyUsageCny(0).SetWeeklyWindowStart(newStart)
 	case "monthly":
-		upd = upd.SetMonthlyUsageUsd(0).SetMonthlyWindowStart(newStart)
+		upd = upd.SetMonthlyUsageCny(0).SetMonthlyWindowStart(newStart)
 	default:
 		return fmt.Errorf("unknown window %q", window)
 	}
@@ -277,17 +277,17 @@ func (r *userPlatformQuotaRepository) withTx(ctx context.Context, fn func(txCtx 
 }
 
 // entQuotaToRecord 将 ent entity 映射为 repository record。
-// 注意 ent 生成字段名为 DailyLimitUsd（非 DailyLimitUSD）。
+// 注意 ent 生成字段名为 DailyLimitCny（非 DailyLimitCNY）。
 func entQuotaToRecord(e *dbent.UserPlatformQuota) *UserPlatformQuotaRecord {
 	return &UserPlatformQuotaRecord{
 		UserID:             e.UserID,
 		Platform:           e.Platform,
-		DailyLimitUSD:      e.DailyLimitUsd,
-		WeeklyLimitUSD:     e.WeeklyLimitUsd,
-		MonthlyLimitUSD:    e.MonthlyLimitUsd,
-		DailyUsageUSD:      e.DailyUsageUsd,
-		WeeklyUsageUSD:     e.WeeklyUsageUsd,
-		MonthlyUsageUSD:    e.MonthlyUsageUsd,
+		DailyLimitCNY:      e.DailyLimitCny,
+		WeeklyLimitCNY:     e.WeeklyLimitCny,
+		MonthlyLimitCNY:    e.MonthlyLimitCny,
+		DailyUsageCNY:      e.DailyUsageCny,
+		WeeklyUsageCNY:     e.WeeklyUsageCny,
+		MonthlyUsageCNY:    e.MonthlyUsageCny,
 		DailyWindowStart:   e.DailyWindowStart,
 		WeeklyWindowStart:  e.WeeklyWindowStart,
 		MonthlyWindowStart: e.MonthlyWindowStart,
@@ -318,7 +318,7 @@ func monthlyMaybeReset(prevUsage float64, prevStart *time.Time, cost float64, no
 //  1. 软删除未在 records 中出现、或在 records 中但三档全空的所有 active 行
 //  2. 对每条至少配置了一档限额的 record 尝试 UPDATE active 行；UPDATE 行数为 0 时 INSERT 新行
 //
-// 仅改 *_limit_usd + updated_at，保留 *_usage_usd / *_window_start。
+// 仅改 *_limit_cny + updated_at，保留 *_usage_cny / *_window_start。
 // 清空某平台的限额即软删该行并放弃其累计用量；之后再次配置限额会新建行、从新窗口起算。
 func (r *userPlatformQuotaRepository) UpsertForUser(ctx context.Context, userID int64, records []UserPlatformQuotaRecord) error {
 	records = configuredRecords(records)
@@ -384,10 +384,10 @@ func softDeleteMissingPlatforms(ctx context.Context, client *dbent.Client, userI
 // insertLimitsRow 路径创建新行。
 func updateLimitsRow(ctx context.Context, client *dbent.Client, userID int64, rec UserPlatformQuotaRecord, now time.Time) (int64, error) {
 	const query = `UPDATE user_platform_quotas
-		SET daily_limit_usd = $1, weekly_limit_usd = $2, monthly_limit_usd = $3, updated_at = $4
+		SET daily_limit_cny = $1, weekly_limit_cny = $2, monthly_limit_cny = $3, updated_at = $4
 		WHERE user_id = $5 AND platform = $6 AND deleted_at IS NULL`
 	res, err := client.ExecContext(ctx, query,
-		rec.DailyLimitUSD, rec.WeeklyLimitUSD, rec.MonthlyLimitUSD, now,
+		rec.DailyLimitCNY, rec.WeeklyLimitCNY, rec.MonthlyLimitCNY, now,
 		userID, rec.Platform)
 	if err != nil {
 		return 0, err
@@ -401,13 +401,13 @@ func updateLimitsRow(ctx context.Context, client *dbent.Client, userID int64, re
 // affected=0 时说明另一个并发请求刚完成 INSERT，fallback 到 updateLimitsRow 覆写 limits 值。
 func insertLimitsRow(ctx context.Context, client *dbent.Client, userID int64, rec UserPlatformQuotaRecord, now time.Time) error {
 	const query = `INSERT INTO user_platform_quotas
-		(user_id, platform, daily_limit_usd, weekly_limit_usd, monthly_limit_usd,
-		 daily_usage_usd, weekly_usage_usd, monthly_usage_usd, created_at, updated_at)
+		(user_id, platform, daily_limit_cny, weekly_limit_cny, monthly_limit_cny,
+		 daily_usage_cny, weekly_usage_cny, monthly_usage_cny, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, 0, 0, 0, $6, $6)
 		ON CONFLICT (user_id, platform) WHERE deleted_at IS NULL DO NOTHING`
 	res, err := client.ExecContext(ctx, query,
 		userID, rec.Platform,
-		rec.DailyLimitUSD, rec.WeeklyLimitUSD, rec.MonthlyLimitUSD,
+		rec.DailyLimitCNY, rec.WeeklyLimitCNY, rec.MonthlyLimitCNY,
 		now)
 	if err != nil {
 		return err
@@ -453,9 +453,9 @@ func (r *userPlatformQuotaRepository) BatchSnapshotUsage(ctx context.Context, sn
 		var sb strings.Builder
 		_, _ = sb.WriteString(
 			"UPDATE user_platform_quotas AS q SET" +
-				"  daily_usage_usd      = v.daily_usage_usd," +
-				"  weekly_usage_usd     = v.weekly_usage_usd," +
-				"  monthly_usage_usd    = v.monthly_usage_usd," +
+				"  daily_usage_cny      = v.daily_usage_cny," +
+				"  weekly_usage_cny     = v.weekly_usage_cny," +
+				"  monthly_usage_cny    = v.monthly_usage_cny," +
 				"  daily_window_start   = v.daily_window_start," +
 				"  weekly_window_start  = v.weekly_window_start," +
 				"  monthly_window_start = v.monthly_window_start," +
@@ -474,13 +474,13 @@ func (r *userPlatformQuotaRepository) BatchSnapshotUsage(ctx context.Context, sn
 				b+1, b+2, b+3, b+4, b+5, b+6, b+7, b+8)
 			args = append(args,
 				s.UserID, s.Platform,
-				s.DailyUsageUSD, s.WeeklyUsageUSD, s.MonthlyUsageUSD,
+				s.DailyUsageCNY, s.WeeklyUsageCNY, s.MonthlyUsageCNY,
 				s.DailyWindowStart, s.WeeklyWindowStart, s.MonthlyWindowStart,
 			)
 		}
 
 		_, _ = sb.WriteString(
-			") AS v(user_id, platform, daily_usage_usd, weekly_usage_usd, monthly_usage_usd," +
+			") AS v(user_id, platform, daily_usage_cny, weekly_usage_cny, monthly_usage_cny," +
 				" daily_window_start, weekly_window_start, monthly_window_start)" +
 				" WHERE q.user_id = v.user_id AND q.platform = v.platform AND q.deleted_at IS NULL")
 

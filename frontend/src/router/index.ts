@@ -40,6 +40,12 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/announcements',
+    name: 'PublicAnnouncements',
+    component: () => import('@/views/PublicAnnouncementsView.vue'),
+    meta: { requiresAuth: false, title: 'Announcements', titleKey: 'announcements.title' }
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/auth/LoginView.vue'),

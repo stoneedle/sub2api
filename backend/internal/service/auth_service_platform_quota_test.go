@@ -63,8 +63,8 @@ func TestSnapshotPlatformQuotaDefaults_PassesToRepoBulkInsert(t *testing.T) {
 	zero := 0.0
 	plan := &signupGrantPlan{
 		PlatformQuotas: map[string]*DefaultPlatformQuotaSetting{
-			"anthropic":   {DailyLimitUSD: &five},
-			"grok":        {MonthlyLimitUSD: &zero}, // 0 = 显式禁用，属于已配置
+			"anthropic":   {DailyLimitCNY: &five},
+			"grok":        {MonthlyLimitCNY: &zero}, // 0 = 显式禁用，属于已配置
 			"openai":      {},
 			"gemini":      {},
 			"antigravity": nil,
@@ -83,10 +83,10 @@ func TestSnapshotPlatformQuotaDefaults_PassesToRepoBulkInsert(t *testing.T) {
 		}
 		byPlatform[r.Platform] = r
 	}
-	if r, ok := byPlatform["anthropic"]; !ok || r.DailyLimitUSD == nil || *r.DailyLimitUSD != 5 {
+	if r, ok := byPlatform["anthropic"]; !ok || r.DailyLimitCNY == nil || *r.DailyLimitCNY != 5 {
 		t.Error("anthropic daily = 5 not snapshotted")
 	}
-	if r, ok := byPlatform["grok"]; !ok || r.MonthlyLimitUSD == nil || *r.MonthlyLimitUSD != 0 {
+	if r, ok := byPlatform["grok"]; !ok || r.MonthlyLimitCNY == nil || *r.MonthlyLimitCNY != 0 {
 		t.Error("grok monthly = 0 (explicit disable) must be snapshotted")
 	}
 	for _, p := range []string{"openai", "gemini", "antigravity"} {
@@ -132,7 +132,7 @@ func TestSnapshotPlatformQuotaDefaults_DetachesCallerTransaction(t *testing.T) {
 	five := 5.0
 	plan := &signupGrantPlan{
 		PlatformQuotas: map[string]*DefaultPlatformQuotaSetting{
-			"anthropic": {DailyLimitUSD: &five},
+			"anthropic": {DailyLimitCNY: &five},
 		},
 	}
 
@@ -168,7 +168,7 @@ func TestSnapshotPlatformQuotaDefaults_RepoErrorFailsOpen(t *testing.T) {
 	five := 5.0
 	plan := &signupGrantPlan{
 		PlatformQuotas: map[string]*DefaultPlatformQuotaSetting{
-			"anthropic": {DailyLimitUSD: &five},
+			"anthropic": {DailyLimitCNY: &five},
 		},
 	}
 	if err := s.snapshotPlatformQuotaDefaults(context.Background(), 1, plan); err != nil {
@@ -180,7 +180,7 @@ func TestSnapshotPlatformQuotaDefaults_NilRepoIsNoop(t *testing.T) {
 	s := &AuthService{userPlatformQuotaRepo: nil}
 	five := 5.0
 	plan := &signupGrantPlan{
-		PlatformQuotas: map[string]*DefaultPlatformQuotaSetting{"a": {DailyLimitUSD: &five}},
+		PlatformQuotas: map[string]*DefaultPlatformQuotaSetting{"a": {DailyLimitCNY: &five}},
 	}
 	if err := s.snapshotPlatformQuotaDefaults(context.Background(), 1, plan); err != nil {
 		t.Errorf("nil repo should be noop, got %v", err)
@@ -209,8 +209,8 @@ func TestResolveSignupGrantPlan_GlobalQuotaLoadedBeforeAuthSource(t *testing.T) 
 	if q == nil {
 		t.Fatal("expected anthropic quota to be set")
 	}
-	if q.DailyLimitUSD == nil || *q.DailyLimitUSD != 10 {
-		t.Errorf("expected anthropic daily=10, got %v", q.DailyLimitUSD)
+	if q.DailyLimitCNY == nil || *q.DailyLimitCNY != 10 {
+		t.Errorf("expected anthropic daily=10, got %v", q.DailyLimitCNY)
 	}
 }
 

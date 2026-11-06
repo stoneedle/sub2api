@@ -56,15 +56,15 @@ func (r *resetQuotaUserSubRepoStub) ResetUsageWindows(_ context.Context, _ int64
 		return nil
 	}
 	if resetDaily {
-		r.sub.DailyUsageUSD = 0
+		r.sub.DailyUsageCNY = 0
 		r.sub.DailyWindowStart = &dailyStart
 	}
 	if resetWeekly {
-		r.sub.WeeklyUsageUSD = 0
+		r.sub.WeeklyUsageCNY = 0
 		r.sub.WeeklyWindowStart = &periodicStart
 	}
 	if resetMonthly {
-		r.sub.MonthlyUsageUSD = 0
+		r.sub.MonthlyUsageCNY = 0
 		r.sub.MonthlyWindowStart = &periodicStart
 	}
 	return nil
@@ -73,7 +73,7 @@ func (r *resetQuotaUserSubRepoStub) ResetUsageWindows(_ context.Context, _ int64
 func (r *resetQuotaUserSubRepoStub) ResetDailyUsage(_ context.Context, _ int64, _ *time.Time, windowStart time.Time) error {
 	r.resetDailyCalled = true
 	if r.resetDailyErr == nil && r.sub != nil {
-		r.sub.DailyUsageUSD = 0
+		r.sub.DailyUsageCNY = 0
 		r.sub.DailyWindowStart = &windowStart
 	}
 	return r.resetDailyErr
@@ -259,7 +259,7 @@ func TestAdminResetQuota_ReturnsRefreshedSub(t *testing.T) {
 			ID:            6,
 			UserID:        10,
 			GroupID:       20,
-			DailyUsageUSD: 99.9,
+			DailyUsageCNY: 99.9,
 		},
 	}
 
@@ -267,8 +267,8 @@ func TestAdminResetQuota_ReturnsRefreshedSub(t *testing.T) {
 	result, err := svc.AdminResetQuota(context.Background(), 6, true, false, false)
 
 	require.NoError(t, err)
-	// ResetUsageWindows stub 会将 sub.DailyUsageUSD 归零，
+	// ResetUsageWindows stub 会将 sub.DailyUsageCNY 归零，
 	// 服务应返回第二次 GetByID 的刷新值而非初始的 99.9
-	require.Equal(t, float64(0), result.DailyUsageUSD, "返回的订阅应反映已归零的用量")
+	require.Equal(t, float64(0), result.DailyUsageCNY, "返回的订阅应反映已归零的用量")
 	require.True(t, stub.resetDailyCalled)
 }

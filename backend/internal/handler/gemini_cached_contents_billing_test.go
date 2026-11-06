@@ -713,7 +713,7 @@ func TestReserveGeminiCachedContentCharge_UnsettledChargeHoldsSubscriptionHeadro
 	env := newCachedBillingEnv(t, 1000, 900)
 	limit := 110.0
 	env.group.SubscriptionType = service.SubscriptionTypeSubscription
-	env.group.DailyLimitUSD = &limit
+	env.group.DailyLimitCNY = &limit
 	enableCachedBillingReservations(t, env, &cachedBillingReservationCache{balance: 1000,
 		sub: &service.SubscriptionCacheData{Status: service.SubscriptionStatusActive, ExpiresAt: time.Now().Add(time.Hour)}})
 	sub := &service.UserSubscription{ID: 1, UserID: env.apiKey.UserID, GroupID: env.group.ID, Status: service.SubscriptionStatusActive,

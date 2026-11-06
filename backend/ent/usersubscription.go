@@ -41,12 +41,12 @@ type UserSubscription struct {
 	WeeklyWindowStart *time.Time `json:"weekly_window_start,omitempty"`
 	// MonthlyWindowStart holds the value of the "monthly_window_start" field.
 	MonthlyWindowStart *time.Time `json:"monthly_window_start,omitempty"`
-	// DailyUsageUsd holds the value of the "daily_usage_usd" field.
-	DailyUsageUsd float64 `json:"daily_usage_usd,omitempty"`
-	// WeeklyUsageUsd holds the value of the "weekly_usage_usd" field.
-	WeeklyUsageUsd float64 `json:"weekly_usage_usd,omitempty"`
-	// MonthlyUsageUsd holds the value of the "monthly_usage_usd" field.
-	MonthlyUsageUsd float64 `json:"monthly_usage_usd,omitempty"`
+	// Daily subscription usage in CNY
+	DailyUsageCny float64 `json:"daily_usage_cny,omitempty"`
+	// Weekly subscription usage in CNY
+	WeeklyUsageCny float64 `json:"weekly_usage_cny,omitempty"`
+	// Monthly subscription usage in CNY
+	MonthlyUsageCny float64 `json:"monthly_usage_cny,omitempty"`
 	// AssignedBy holds the value of the "assigned_by" field.
 	AssignedBy *int64 `json:"assigned_by,omitempty"`
 	// AssignedAt holds the value of the "assigned_at" field.
@@ -121,7 +121,7 @@ func (*UserSubscription) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case usersubscription.FieldDailyUsageUsd, usersubscription.FieldWeeklyUsageUsd, usersubscription.FieldMonthlyUsageUsd:
+		case usersubscription.FieldDailyUsageCny, usersubscription.FieldWeeklyUsageCny, usersubscription.FieldMonthlyUsageCny:
 			values[i] = new(sql.NullFloat64)
 		case usersubscription.FieldID, usersubscription.FieldUserID, usersubscription.FieldGroupID, usersubscription.FieldAssignedBy:
 			values[i] = new(sql.NullInt64)
@@ -220,23 +220,23 @@ func (_m *UserSubscription) assignValues(columns []string, values []any) error {
 				_m.MonthlyWindowStart = new(time.Time)
 				*_m.MonthlyWindowStart = value.Time
 			}
-		case usersubscription.FieldDailyUsageUsd:
+		case usersubscription.FieldDailyUsageCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field daily_usage_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field daily_usage_cny", values[i])
 			} else if value.Valid {
-				_m.DailyUsageUsd = value.Float64
+				_m.DailyUsageCny = value.Float64
 			}
-		case usersubscription.FieldWeeklyUsageUsd:
+		case usersubscription.FieldWeeklyUsageCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field weekly_usage_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field weekly_usage_cny", values[i])
 			} else if value.Valid {
-				_m.WeeklyUsageUsd = value.Float64
+				_m.WeeklyUsageCny = value.Float64
 			}
-		case usersubscription.FieldMonthlyUsageUsd:
+		case usersubscription.FieldMonthlyUsageCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field monthly_usage_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field monthly_usage_cny", values[i])
 			} else if value.Valid {
-				_m.MonthlyUsageUsd = value.Float64
+				_m.MonthlyUsageCny = value.Float64
 			}
 		case usersubscription.FieldAssignedBy:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -355,14 +355,14 @@ func (_m *UserSubscription) String() string {
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
-	builder.WriteString("daily_usage_usd=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DailyUsageUsd))
+	builder.WriteString("daily_usage_cny=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DailyUsageCny))
 	builder.WriteString(", ")
-	builder.WriteString("weekly_usage_usd=")
-	builder.WriteString(fmt.Sprintf("%v", _m.WeeklyUsageUsd))
+	builder.WriteString("weekly_usage_cny=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WeeklyUsageCny))
 	builder.WriteString(", ")
-	builder.WriteString("monthly_usage_usd=")
-	builder.WriteString(fmt.Sprintf("%v", _m.MonthlyUsageUsd))
+	builder.WriteString("monthly_usage_cny=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MonthlyUsageCny))
 	builder.WriteString(", ")
 	if v := _m.AssignedBy; v != nil {
 		builder.WriteString("assigned_by=")

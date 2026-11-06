@@ -101,14 +101,14 @@
             </div>
 
             <!-- Daily Usage -->
-            <div v-if="subscription.group?.daily_limit_usd" class="space-y-2">
+            <div v-if="subscription.group?.daily_limit_cny" class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
                   {{ t('userSubscriptions.daily') }}
                 </span>
                 <span class="text-sm text-gray-500 dark:text-dark-400">
-                  ${{ (subscription.daily_usage_usd || 0).toFixed(2) }} / ${{
-                    subscription.group.daily_limit_usd.toFixed(2)
+                  ¥{{ (subscription.daily_usage_cny || 0).toFixed(2) }} / ¥{{
+                    subscription.group.daily_limit_cny.toFixed(2)
                   }}
                 </span>
               </div>
@@ -117,14 +117,14 @@
                   class="absolute inset-y-0 left-0 rounded-full transition-all duration-300"
                   :class="
                     getProgressBarClass(
-                      subscription.daily_usage_usd,
-                      subscription.group.daily_limit_usd
+                      subscription.daily_usage_cny,
+                      subscription.group.daily_limit_cny
                     )
                   "
                   :style="{
                     width: getProgressWidth(
-                      subscription.daily_usage_usd,
-                      subscription.group.daily_limit_usd
+                      subscription.daily_usage_cny,
+                      subscription.group.daily_limit_cny
                     )
                   }"
                 ></div>
@@ -138,14 +138,14 @@
             </div>
 
             <!-- Weekly Usage -->
-            <div v-if="subscription.group?.weekly_limit_usd" class="space-y-2">
+            <div v-if="subscription.group?.weekly_limit_cny" class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
                   {{ t('userSubscriptions.weekly') }}
                 </span>
                 <span class="text-sm text-gray-500 dark:text-dark-400">
-                  ${{ (subscription.weekly_usage_usd || 0).toFixed(2) }} / ${{
-                    subscription.group.weekly_limit_usd.toFixed(2)
+                  ¥{{ (subscription.weekly_usage_cny || 0).toFixed(2) }} / ¥{{
+                    subscription.group.weekly_limit_cny.toFixed(2)
                   }}
                 </span>
               </div>
@@ -154,14 +154,14 @@
                   class="absolute inset-y-0 left-0 rounded-full transition-all duration-300"
                   :class="
                     getProgressBarClass(
-                      subscription.weekly_usage_usd,
-                      subscription.group.weekly_limit_usd
+                      subscription.weekly_usage_cny,
+                      subscription.group.weekly_limit_cny
                     )
                   "
                   :style="{
                     width: getProgressWidth(
-                      subscription.weekly_usage_usd,
-                      subscription.group.weekly_limit_usd
+                      subscription.weekly_usage_cny,
+                      subscription.group.weekly_limit_cny
                     )
                   }"
                 ></div>
@@ -179,14 +179,14 @@
             </div>
 
             <!-- Monthly Usage -->
-            <div v-if="subscription.group?.monthly_limit_usd" class="space-y-2">
+            <div v-if="subscription.group?.monthly_limit_cny" class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
                   {{ t('userSubscriptions.monthly') }}
                 </span>
                 <span class="text-sm text-gray-500 dark:text-dark-400">
-                  ${{ (subscription.monthly_usage_usd || 0).toFixed(2) }} / ${{
-                    subscription.group.monthly_limit_usd.toFixed(2)
+                  ¥{{ (subscription.monthly_usage_cny || 0).toFixed(2) }} / ¥{{
+                    subscription.group.monthly_limit_cny.toFixed(2)
                   }}
                 </span>
               </div>
@@ -195,14 +195,14 @@
                   class="absolute inset-y-0 left-0 rounded-full transition-all duration-300"
                   :class="
                     getProgressBarClass(
-                      subscription.monthly_usage_usd,
-                      subscription.group.monthly_limit_usd
+                      subscription.monthly_usage_cny,
+                      subscription.group.monthly_limit_cny
                     )
                   "
                   :style="{
                     width: getProgressWidth(
-                      subscription.monthly_usage_usd,
-                      subscription.group.monthly_limit_usd
+                      subscription.monthly_usage_cny,
+                      subscription.group.monthly_limit_cny
                     )
                   }"
                 ></div>
@@ -222,9 +222,9 @@
             <!-- No limits configured - Unlimited badge -->
             <div
               v-if="
-                !subscription.group?.daily_limit_usd &&
-                !subscription.group?.weekly_limit_usd &&
-                !subscription.group?.monthly_limit_usd
+                !subscription.group?.daily_limit_cny &&
+                !subscription.group?.weekly_limit_cny &&
+                !subscription.group?.monthly_limit_cny
               "
               class="flex items-center justify-center rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 py-6 dark:from-emerald-900/20 dark:to-teal-900/20"
             >

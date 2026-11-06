@@ -243,84 +243,84 @@ func (_u *GroupUpdate) SetNillableSubscriptionType(v *string) *GroupUpdate {
 	return _u
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (_u *GroupUpdate) SetDailyLimitUsd(v float64) *GroupUpdate {
-	_u.mutation.ResetDailyLimitUsd()
-	_u.mutation.SetDailyLimitUsd(v)
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (_u *GroupUpdate) SetDailyLimitCny(v float64) *GroupUpdate {
+	_u.mutation.ResetDailyLimitCny()
+	_u.mutation.SetDailyLimitCny(v)
 	return _u
 }
 
-// SetNillableDailyLimitUsd sets the "daily_limit_usd" field if the given value is not nil.
-func (_u *GroupUpdate) SetNillableDailyLimitUsd(v *float64) *GroupUpdate {
+// SetNillableDailyLimitCny sets the "daily_limit_cny" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableDailyLimitCny(v *float64) *GroupUpdate {
 	if v != nil {
-		_u.SetDailyLimitUsd(*v)
+		_u.SetDailyLimitCny(*v)
 	}
 	return _u
 }
 
-// AddDailyLimitUsd adds value to the "daily_limit_usd" field.
-func (_u *GroupUpdate) AddDailyLimitUsd(v float64) *GroupUpdate {
-	_u.mutation.AddDailyLimitUsd(v)
+// AddDailyLimitCny adds value to the "daily_limit_cny" field.
+func (_u *GroupUpdate) AddDailyLimitCny(v float64) *GroupUpdate {
+	_u.mutation.AddDailyLimitCny(v)
 	return _u
 }
 
-// ClearDailyLimitUsd clears the value of the "daily_limit_usd" field.
-func (_u *GroupUpdate) ClearDailyLimitUsd() *GroupUpdate {
-	_u.mutation.ClearDailyLimitUsd()
+// ClearDailyLimitCny clears the value of the "daily_limit_cny" field.
+func (_u *GroupUpdate) ClearDailyLimitCny() *GroupUpdate {
+	_u.mutation.ClearDailyLimitCny()
 	return _u
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (_u *GroupUpdate) SetWeeklyLimitUsd(v float64) *GroupUpdate {
-	_u.mutation.ResetWeeklyLimitUsd()
-	_u.mutation.SetWeeklyLimitUsd(v)
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (_u *GroupUpdate) SetWeeklyLimitCny(v float64) *GroupUpdate {
+	_u.mutation.ResetWeeklyLimitCny()
+	_u.mutation.SetWeeklyLimitCny(v)
 	return _u
 }
 
-// SetNillableWeeklyLimitUsd sets the "weekly_limit_usd" field if the given value is not nil.
-func (_u *GroupUpdate) SetNillableWeeklyLimitUsd(v *float64) *GroupUpdate {
+// SetNillableWeeklyLimitCny sets the "weekly_limit_cny" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableWeeklyLimitCny(v *float64) *GroupUpdate {
 	if v != nil {
-		_u.SetWeeklyLimitUsd(*v)
+		_u.SetWeeklyLimitCny(*v)
 	}
 	return _u
 }
 
-// AddWeeklyLimitUsd adds value to the "weekly_limit_usd" field.
-func (_u *GroupUpdate) AddWeeklyLimitUsd(v float64) *GroupUpdate {
-	_u.mutation.AddWeeklyLimitUsd(v)
+// AddWeeklyLimitCny adds value to the "weekly_limit_cny" field.
+func (_u *GroupUpdate) AddWeeklyLimitCny(v float64) *GroupUpdate {
+	_u.mutation.AddWeeklyLimitCny(v)
 	return _u
 }
 
-// ClearWeeklyLimitUsd clears the value of the "weekly_limit_usd" field.
-func (_u *GroupUpdate) ClearWeeklyLimitUsd() *GroupUpdate {
-	_u.mutation.ClearWeeklyLimitUsd()
+// ClearWeeklyLimitCny clears the value of the "weekly_limit_cny" field.
+func (_u *GroupUpdate) ClearWeeklyLimitCny() *GroupUpdate {
+	_u.mutation.ClearWeeklyLimitCny()
 	return _u
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (_u *GroupUpdate) SetMonthlyLimitUsd(v float64) *GroupUpdate {
-	_u.mutation.ResetMonthlyLimitUsd()
-	_u.mutation.SetMonthlyLimitUsd(v)
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (_u *GroupUpdate) SetMonthlyLimitCny(v float64) *GroupUpdate {
+	_u.mutation.ResetMonthlyLimitCny()
+	_u.mutation.SetMonthlyLimitCny(v)
 	return _u
 }
 
-// SetNillableMonthlyLimitUsd sets the "monthly_limit_usd" field if the given value is not nil.
-func (_u *GroupUpdate) SetNillableMonthlyLimitUsd(v *float64) *GroupUpdate {
+// SetNillableMonthlyLimitCny sets the "monthly_limit_cny" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableMonthlyLimitCny(v *float64) *GroupUpdate {
 	if v != nil {
-		_u.SetMonthlyLimitUsd(*v)
+		_u.SetMonthlyLimitCny(*v)
 	}
 	return _u
 }
 
-// AddMonthlyLimitUsd adds value to the "monthly_limit_usd" field.
-func (_u *GroupUpdate) AddMonthlyLimitUsd(v float64) *GroupUpdate {
-	_u.mutation.AddMonthlyLimitUsd(v)
+// AddMonthlyLimitCny adds value to the "monthly_limit_cny" field.
+func (_u *GroupUpdate) AddMonthlyLimitCny(v float64) *GroupUpdate {
+	_u.mutation.AddMonthlyLimitCny(v)
 	return _u
 }
 
-// ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
-func (_u *GroupUpdate) ClearMonthlyLimitUsd() *GroupUpdate {
-	_u.mutation.ClearMonthlyLimitUsd()
+// ClearMonthlyLimitCny clears the value of the "monthly_limit_cny" field.
+func (_u *GroupUpdate) ClearMonthlyLimitCny() *GroupUpdate {
+	_u.mutation.ClearMonthlyLimitCny()
 	return _u
 }
 
@@ -1626,32 +1626,32 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.SubscriptionType(); ok {
 		_spec.SetField(group.FieldSubscriptionType, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.DailyLimitUsd(); ok {
-		_spec.SetField(group.FieldDailyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.DailyLimitCny(); ok {
+		_spec.SetField(group.FieldDailyLimitCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedDailyLimitUsd(); ok {
-		_spec.AddField(group.FieldDailyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedDailyLimitCny(); ok {
+		_spec.AddField(group.FieldDailyLimitCny, field.TypeFloat64, value)
 	}
-	if _u.mutation.DailyLimitUsdCleared() {
-		_spec.ClearField(group.FieldDailyLimitUsd, field.TypeFloat64)
+	if _u.mutation.DailyLimitCnyCleared() {
+		_spec.ClearField(group.FieldDailyLimitCny, field.TypeFloat64)
 	}
-	if value, ok := _u.mutation.WeeklyLimitUsd(); ok {
-		_spec.SetField(group.FieldWeeklyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.WeeklyLimitCny(); ok {
+		_spec.SetField(group.FieldWeeklyLimitCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedWeeklyLimitUsd(); ok {
-		_spec.AddField(group.FieldWeeklyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedWeeklyLimitCny(); ok {
+		_spec.AddField(group.FieldWeeklyLimitCny, field.TypeFloat64, value)
 	}
-	if _u.mutation.WeeklyLimitUsdCleared() {
-		_spec.ClearField(group.FieldWeeklyLimitUsd, field.TypeFloat64)
+	if _u.mutation.WeeklyLimitCnyCleared() {
+		_spec.ClearField(group.FieldWeeklyLimitCny, field.TypeFloat64)
 	}
-	if value, ok := _u.mutation.MonthlyLimitUsd(); ok {
-		_spec.SetField(group.FieldMonthlyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.MonthlyLimitCny(); ok {
+		_spec.SetField(group.FieldMonthlyLimitCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedMonthlyLimitUsd(); ok {
-		_spec.AddField(group.FieldMonthlyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedMonthlyLimitCny(); ok {
+		_spec.AddField(group.FieldMonthlyLimitCny, field.TypeFloat64, value)
 	}
-	if _u.mutation.MonthlyLimitUsdCleared() {
-		_spec.ClearField(group.FieldMonthlyLimitUsd, field.TypeFloat64)
+	if _u.mutation.MonthlyLimitCnyCleared() {
+		_spec.ClearField(group.FieldMonthlyLimitCny, field.TypeFloat64)
 	}
 	if value, ok := _u.mutation.DefaultValidityDays(); ok {
 		_spec.SetField(group.FieldDefaultValidityDays, field.TypeInt, value)
@@ -2446,84 +2446,84 @@ func (_u *GroupUpdateOne) SetNillableSubscriptionType(v *string) *GroupUpdateOne
 	return _u
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (_u *GroupUpdateOne) SetDailyLimitUsd(v float64) *GroupUpdateOne {
-	_u.mutation.ResetDailyLimitUsd()
-	_u.mutation.SetDailyLimitUsd(v)
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (_u *GroupUpdateOne) SetDailyLimitCny(v float64) *GroupUpdateOne {
+	_u.mutation.ResetDailyLimitCny()
+	_u.mutation.SetDailyLimitCny(v)
 	return _u
 }
 
-// SetNillableDailyLimitUsd sets the "daily_limit_usd" field if the given value is not nil.
-func (_u *GroupUpdateOne) SetNillableDailyLimitUsd(v *float64) *GroupUpdateOne {
+// SetNillableDailyLimitCny sets the "daily_limit_cny" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableDailyLimitCny(v *float64) *GroupUpdateOne {
 	if v != nil {
-		_u.SetDailyLimitUsd(*v)
+		_u.SetDailyLimitCny(*v)
 	}
 	return _u
 }
 
-// AddDailyLimitUsd adds value to the "daily_limit_usd" field.
-func (_u *GroupUpdateOne) AddDailyLimitUsd(v float64) *GroupUpdateOne {
-	_u.mutation.AddDailyLimitUsd(v)
+// AddDailyLimitCny adds value to the "daily_limit_cny" field.
+func (_u *GroupUpdateOne) AddDailyLimitCny(v float64) *GroupUpdateOne {
+	_u.mutation.AddDailyLimitCny(v)
 	return _u
 }
 
-// ClearDailyLimitUsd clears the value of the "daily_limit_usd" field.
-func (_u *GroupUpdateOne) ClearDailyLimitUsd() *GroupUpdateOne {
-	_u.mutation.ClearDailyLimitUsd()
+// ClearDailyLimitCny clears the value of the "daily_limit_cny" field.
+func (_u *GroupUpdateOne) ClearDailyLimitCny() *GroupUpdateOne {
+	_u.mutation.ClearDailyLimitCny()
 	return _u
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (_u *GroupUpdateOne) SetWeeklyLimitUsd(v float64) *GroupUpdateOne {
-	_u.mutation.ResetWeeklyLimitUsd()
-	_u.mutation.SetWeeklyLimitUsd(v)
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (_u *GroupUpdateOne) SetWeeklyLimitCny(v float64) *GroupUpdateOne {
+	_u.mutation.ResetWeeklyLimitCny()
+	_u.mutation.SetWeeklyLimitCny(v)
 	return _u
 }
 
-// SetNillableWeeklyLimitUsd sets the "weekly_limit_usd" field if the given value is not nil.
-func (_u *GroupUpdateOne) SetNillableWeeklyLimitUsd(v *float64) *GroupUpdateOne {
+// SetNillableWeeklyLimitCny sets the "weekly_limit_cny" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableWeeklyLimitCny(v *float64) *GroupUpdateOne {
 	if v != nil {
-		_u.SetWeeklyLimitUsd(*v)
+		_u.SetWeeklyLimitCny(*v)
 	}
 	return _u
 }
 
-// AddWeeklyLimitUsd adds value to the "weekly_limit_usd" field.
-func (_u *GroupUpdateOne) AddWeeklyLimitUsd(v float64) *GroupUpdateOne {
-	_u.mutation.AddWeeklyLimitUsd(v)
+// AddWeeklyLimitCny adds value to the "weekly_limit_cny" field.
+func (_u *GroupUpdateOne) AddWeeklyLimitCny(v float64) *GroupUpdateOne {
+	_u.mutation.AddWeeklyLimitCny(v)
 	return _u
 }
 
-// ClearWeeklyLimitUsd clears the value of the "weekly_limit_usd" field.
-func (_u *GroupUpdateOne) ClearWeeklyLimitUsd() *GroupUpdateOne {
-	_u.mutation.ClearWeeklyLimitUsd()
+// ClearWeeklyLimitCny clears the value of the "weekly_limit_cny" field.
+func (_u *GroupUpdateOne) ClearWeeklyLimitCny() *GroupUpdateOne {
+	_u.mutation.ClearWeeklyLimitCny()
 	return _u
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (_u *GroupUpdateOne) SetMonthlyLimitUsd(v float64) *GroupUpdateOne {
-	_u.mutation.ResetMonthlyLimitUsd()
-	_u.mutation.SetMonthlyLimitUsd(v)
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (_u *GroupUpdateOne) SetMonthlyLimitCny(v float64) *GroupUpdateOne {
+	_u.mutation.ResetMonthlyLimitCny()
+	_u.mutation.SetMonthlyLimitCny(v)
 	return _u
 }
 
-// SetNillableMonthlyLimitUsd sets the "monthly_limit_usd" field if the given value is not nil.
-func (_u *GroupUpdateOne) SetNillableMonthlyLimitUsd(v *float64) *GroupUpdateOne {
+// SetNillableMonthlyLimitCny sets the "monthly_limit_cny" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableMonthlyLimitCny(v *float64) *GroupUpdateOne {
 	if v != nil {
-		_u.SetMonthlyLimitUsd(*v)
+		_u.SetMonthlyLimitCny(*v)
 	}
 	return _u
 }
 
-// AddMonthlyLimitUsd adds value to the "monthly_limit_usd" field.
-func (_u *GroupUpdateOne) AddMonthlyLimitUsd(v float64) *GroupUpdateOne {
-	_u.mutation.AddMonthlyLimitUsd(v)
+// AddMonthlyLimitCny adds value to the "monthly_limit_cny" field.
+func (_u *GroupUpdateOne) AddMonthlyLimitCny(v float64) *GroupUpdateOne {
+	_u.mutation.AddMonthlyLimitCny(v)
 	return _u
 }
 
-// ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
-func (_u *GroupUpdateOne) ClearMonthlyLimitUsd() *GroupUpdateOne {
-	_u.mutation.ClearMonthlyLimitUsd()
+// ClearMonthlyLimitCny clears the value of the "monthly_limit_cny" field.
+func (_u *GroupUpdateOne) ClearMonthlyLimitCny() *GroupUpdateOne {
+	_u.mutation.ClearMonthlyLimitCny()
 	return _u
 }
 
@@ -3859,32 +3859,32 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	if value, ok := _u.mutation.SubscriptionType(); ok {
 		_spec.SetField(group.FieldSubscriptionType, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.DailyLimitUsd(); ok {
-		_spec.SetField(group.FieldDailyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.DailyLimitCny(); ok {
+		_spec.SetField(group.FieldDailyLimitCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedDailyLimitUsd(); ok {
-		_spec.AddField(group.FieldDailyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedDailyLimitCny(); ok {
+		_spec.AddField(group.FieldDailyLimitCny, field.TypeFloat64, value)
 	}
-	if _u.mutation.DailyLimitUsdCleared() {
-		_spec.ClearField(group.FieldDailyLimitUsd, field.TypeFloat64)
+	if _u.mutation.DailyLimitCnyCleared() {
+		_spec.ClearField(group.FieldDailyLimitCny, field.TypeFloat64)
 	}
-	if value, ok := _u.mutation.WeeklyLimitUsd(); ok {
-		_spec.SetField(group.FieldWeeklyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.WeeklyLimitCny(); ok {
+		_spec.SetField(group.FieldWeeklyLimitCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedWeeklyLimitUsd(); ok {
-		_spec.AddField(group.FieldWeeklyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedWeeklyLimitCny(); ok {
+		_spec.AddField(group.FieldWeeklyLimitCny, field.TypeFloat64, value)
 	}
-	if _u.mutation.WeeklyLimitUsdCleared() {
-		_spec.ClearField(group.FieldWeeklyLimitUsd, field.TypeFloat64)
+	if _u.mutation.WeeklyLimitCnyCleared() {
+		_spec.ClearField(group.FieldWeeklyLimitCny, field.TypeFloat64)
 	}
-	if value, ok := _u.mutation.MonthlyLimitUsd(); ok {
-		_spec.SetField(group.FieldMonthlyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.MonthlyLimitCny(); ok {
+		_spec.SetField(group.FieldMonthlyLimitCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedMonthlyLimitUsd(); ok {
-		_spec.AddField(group.FieldMonthlyLimitUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedMonthlyLimitCny(); ok {
+		_spec.AddField(group.FieldMonthlyLimitCny, field.TypeFloat64, value)
 	}
-	if _u.mutation.MonthlyLimitUsdCleared() {
-		_spec.ClearField(group.FieldMonthlyLimitUsd, field.TypeFloat64)
+	if _u.mutation.MonthlyLimitCnyCleared() {
+		_spec.ClearField(group.FieldMonthlyLimitCny, field.TypeFloat64)
 	}
 	if value, ok := _u.mutation.DefaultValidityDays(); ok {
 		_spec.SetField(group.FieldDefaultValidityDays, field.TypeInt, value)

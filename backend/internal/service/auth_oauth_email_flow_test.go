@@ -549,6 +549,6 @@ func TestFinalizeOAuthEmailAccount_SnapshotsPlatformQuotaDefaults(t *testing.T) 
 	}
 	require.NotNil(t, anthropicRecord, "expected anthropic platform record")
 	require.Equal(t, int64(99), anthropicRecord.UserID)
-	require.NotNil(t, anthropicRecord.DailyLimitUSD)
-	require.InDelta(t, 5.5, *anthropicRecord.DailyLimitUSD, 0.0001)
+	require.NotNil(t, anthropicRecord.DailyLimitCNY)
+	require.InDelta(t, 5.5, *anthropicRecord.DailyLimitCNY, 0.0001)
 }

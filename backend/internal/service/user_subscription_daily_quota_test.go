@@ -38,9 +38,9 @@ func TestAssignOrExtendSubscription_ExpiredDailyCardStartsNewOneTimeQuota(t *tes
 		DailyWindowStart:   &oldWindowStart,
 		WeeklyWindowStart:  &oldWindowStart,
 		MonthlyWindowStart: &oldWindowStart,
-		DailyUsageUSD:      10,
-		WeeklyUsageUSD:     20,
-		MonthlyUsageUSD:    30,
+		DailyUsageCNY:      10,
+		WeeklyUsageCNY:     20,
+		MonthlyUsageCNY:    30,
 		Notes:              "old",
 	})
 	svc := NewSubscriptionService(groupRepo, subRepo, nil, nil, nil)
@@ -60,9 +60,9 @@ func TestAssignOrExtendSubscription_ExpiredDailyCardStartsNewOneTimeQuota(t *tes
 	require.False(t, renewed.ExpiresAt.After(renewed.StartsAt.AddDate(0, 0, 1)))
 	require.NotNil(t, renewed.DailyWindowStart)
 	require.Equal(t, timezone.StartOfDay(renewed.StartsAt), *renewed.DailyWindowStart, "续期后日窗口应锚定当天 0 点")
-	require.Equal(t, 0.0, renewed.DailyUsageUSD)
-	require.Equal(t, 0.0, renewed.WeeklyUsageUSD)
-	require.Equal(t, 0.0, renewed.MonthlyUsageUSD)
+	require.Equal(t, 0.0, renewed.DailyUsageCNY)
+	require.Equal(t, 0.0, renewed.WeeklyUsageCNY)
+	require.Equal(t, 0.0, renewed.MonthlyUsageCNY)
 	require.Equal(t, "old\nnew", renewed.Notes)
 }
 
@@ -102,7 +102,7 @@ func TestUserSubscriptionNeedsDailyReset_DailyCardKeepsOneTimeQuota(t *testing.T
 		StartsAt:         start,
 		ExpiresAt:        start.Add(24 * time.Hour),
 		DailyWindowStart: &dailyWindowStart,
-		DailyUsageUSD:    10,
+		DailyUsageCNY:    10,
 	}
 
 	require.True(t, sub.HasOneTimeDailyQuota())
@@ -149,7 +149,7 @@ func TestCheckAndResetWindows_DailyCardDoesNotResetDailyUsage(t *testing.T) {
 		GroupID:          20,
 		StartsAt:         startsAt,
 		ExpiresAt:        startsAt.Add(24 * time.Hour),
-		DailyUsageUSD:    10,
+		DailyUsageCNY:    10,
 		DailyWindowStart: &dailyWindowStart,
 	}
 
@@ -157,7 +157,7 @@ func TestCheckAndResetWindows_DailyCardDoesNotResetDailyUsage(t *testing.T) {
 
 	require.NoError(t, err)
 	require.False(t, repo.resetDailyCalled, "日卡作为一次性配额，过了 24 小时日窗口也不应重置 daily usage")
-	require.Equal(t, 10.0, sub.DailyUsageUSD)
+	require.Equal(t, 10.0, sub.DailyUsageCNY)
 }
 
 func TestCheckAndResetWindows_MultiDaySubscriptionStillResetsDailyUsage(t *testing.T) {
@@ -173,7 +173,7 @@ func TestCheckAndResetWindows_MultiDaySubscriptionStillResetsDailyUsage(t *testi
 		GroupID:          20,
 		StartsAt:         startsAt,
 		ExpiresAt:        startsAt.AddDate(0, 0, 4),
-		DailyUsageUSD:    10,
+		DailyUsageCNY:    10,
 		DailyWindowStart: &dailyWindowStart,
 	}
 
@@ -181,7 +181,7 @@ func TestCheckAndResetWindows_MultiDaySubscriptionStillResetsDailyUsage(t *testi
 
 	require.NoError(t, err)
 	require.True(t, repo.resetDailyCalled, "多日订阅仍应重置过期 daily window")
-	require.Equal(t, 0.0, sub.DailyUsageUSD)
+	require.Equal(t, 0.0, sub.DailyUsageCNY)
 }
 
 func TestValidateAndCheckLimits_DailyCardDoesNotAllowSecondQuotaAfterMidnight(t *testing.T) {
@@ -193,11 +193,11 @@ func TestValidateAndCheckLimits_DailyCardDoesNotAllowSecondQuotaAfterMidnight(t 
 		StartsAt:         start,
 		ExpiresAt:        start.Add(24 * time.Hour),
 		DailyWindowStart: &dailyWindowStart,
-		DailyUsageUSD:    dailyLimit + 0.01,
+		DailyUsageCNY:    dailyLimit + 0.01,
 	}
 	group := &Group{
 		SubscriptionType: SubscriptionTypeSubscription,
-		DailyLimitUSD:    &dailyLimit,
+		DailyLimitCNY:    &dailyLimit,
 	}
 	svc := NewSubscriptionService(groupRepoNoop{}, userSubRepoNoop{}, nil, nil, nil)
 
@@ -205,5 +205,5 @@ func TestValidateAndCheckLimits_DailyCardDoesNotAllowSecondQuotaAfterMidnight(t 
 
 	require.False(t, needsMaintenance, "日卡跨过日窗口后不应触发 daily reset 维护")
 	require.True(t, errors.Is(err, ErrDailyLimitExceeded))
-	require.Equal(t, dailyLimit+0.01, sub.DailyUsageUSD, "热路径不应清零日卡已用额度")
+	require.Equal(t, dailyLimit+0.01, sub.DailyUsageCNY, "热路径不应清零日卡已用额度")
 }

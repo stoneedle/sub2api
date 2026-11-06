@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AdminAffiliateRecordsTable from '../AdminAffiliateRecordsTable.vue'
+import { formatCurrency } from '@/utils/format'
 
 const { listInviteRecords, listRebateRecords, listTransferRecords, getUserOverview } = vi.hoisted(() => ({
   listInviteRecords: vi.fn(),
@@ -94,6 +95,7 @@ describe('AdminAffiliateRecordsTable', () => {
         invitee_username: 'invitee',
         order_amount: null,
         pay_amount: null,
+        currency: '',
         rebate_amount: 2,
         payment_type: '',
         order_status: '',
@@ -110,8 +112,37 @@ describe('AdminAffiliateRecordsTable', () => {
     expect(row.get('[data-test="cell-pay_amount"]').text()).toBe('-')
     expect(row.get('[data-test="cell-payment_type"]').text()).toBe('-')
     expect(row.get('[data-test="cell-order_status"]').text()).toBe('-')
-    expect(row.get('[data-test="cell-rebate_amount"]').text()).toBe('$2.00')
+    expect(row.get('[data-test="cell-rebate_amount"]').text()).toBe('¥2.00')
     expect(wrapper.find('[data-test="affiliate-withdraw-open"]').exists()).toBe(false)
+  })
+
+  it('formats provider pay_amount using the order currency while keeping rebate amounts in CNY', async () => {
+    listRebateRecords.mockResolvedValue(page([
+      {
+        order_id: 7,
+        out_trade_no: 'order-usd',
+        inviter_id: 1,
+        inviter_email: 'inviter@example.com',
+        inviter_username: 'inviter',
+        invitee_id: 2,
+        invitee_email: 'invitee@example.com',
+        invitee_username: 'invitee',
+        order_amount: 100,
+        pay_amount: 108,
+        currency: 'USD',
+        rebate_amount: 5,
+        payment_type: 'stripe',
+        order_status: 'COMPLETED',
+        created_at: '2026-09-17T08:00:00Z',
+      },
+    ]))
+
+    const wrapper = mountTable('rebates')
+    await flushPromises()
+
+    const row = wrapper.get('[data-test="row-0"]')
+    expect(row.get('[data-test="cell-pay_amount"]').text()).toBe(`${formatCurrency(108, 'USD')} USD`)
+    expect(row.get('[data-test="cell-rebate_amount"]').text()).toBe('¥5.00')
   })
 
   it('lists offline withdrawals next to balance transfers with their type', async () => {
@@ -151,7 +182,7 @@ describe('AdminAffiliateRecordsTable', () => {
 
     const withdrawRow = wrapper.get('[data-test="row-0"]')
     expect(withdrawRow.get('[data-test="cell-action"]').text()).toBe('admin.affiliates.outflowTypes.withdraw')
-    expect(withdrawRow.get('[data-test="cell-amount"]').text()).toBe('$12.50')
+    expect(withdrawRow.get('[data-test="cell-amount"]').text()).toBe('¥12.50')
 
     const transferRow = wrapper.get('[data-test="row-1"]')
     expect(transferRow.get('[data-test="cell-action"]').text()).toBe('admin.affiliates.outflowTypes.transfer')

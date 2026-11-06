@@ -28,7 +28,7 @@ func (s *PaymentConfigService) GetAvailableMethodLimits(ctx context.Context) (*M
 	}
 	for pt, insts := range typeInstances {
 		currency, ok := s.pcAggregateMethodCurrency(insts)
-		if !ok {
+		if !ok || currency != payment.DefaultPaymentCurrency {
 			continue
 		}
 		ml := pcAggregateMethodLimits(pt, insts)
@@ -91,7 +91,7 @@ func (s *PaymentConfigService) GetMethodLimits(ctx context.Context, types []stri
 			}
 		}
 		currency, ok := s.pcAggregateMethodCurrency(matching)
-		if !ok {
+		if !ok || currency != payment.DefaultPaymentCurrency {
 			continue
 		}
 		ml := pcAggregateMethodLimits(pt, matching)
@@ -127,6 +127,12 @@ func (s *PaymentConfigService) ValidateMethodCurrencyConsistency(ctx context.Con
 			"PAYMENT_METHOD_CURRENCY_CONFLICT",
 			"payment method has enabled provider instances with mixed currencies",
 		).WithMetadata(map[string]string{"payment_type": method})
+	}
+	if currency != payment.DefaultPaymentCurrency {
+		return "", infraerrors.ServiceUnavailable(
+			"PAYMENT_CURRENCY_UNSUPPORTED",
+			"payment method is not configured for CNY collection",
+		).WithMetadata(map[string]string{"payment_type": method, "currency": currency})
 	}
 	return currency, nil
 }

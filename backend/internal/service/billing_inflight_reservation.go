@@ -305,8 +305,8 @@ func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, g
 	if group != nil && group.IsSubscriptionType() && subscription != nil {
 		return nil, nil
 	}
-	if capped && cfg.MaxReservationUSD > 0 && estimate > cfg.MaxReservationUSD {
-		estimate = cfg.MaxReservationUSD
+	if capped && cfg.MaxReservationCNY > 0 && estimate > cfg.MaxReservationCNY {
+		estimate = cfg.MaxReservationCNY
 	}
 	if estimate <= 0 || math.IsNaN(estimate) || math.IsInf(estimate, 0) {
 		return nil, nil
@@ -634,7 +634,7 @@ func (d inflightEstimateDeps) estimateOne(ctx context.Context, apiKey *APIKey, m
 	return cost
 }
 
-// estimate 返回保守的单请求费用（USD，已乘倍率）；无法定价返回 (0,false)。
+// estimate 返回保守的单请求费用（CNY，已乘倍率）；无法定价返回 (0,false)。
 func (d inflightEstimateDeps) estimate(ctx context.Context, apiKey *APIKey, req InflightEstimateRequest) (float64, bool) {
 	if apiKey == nil || apiKey.User == nil {
 		return 0, false

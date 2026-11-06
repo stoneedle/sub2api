@@ -66,7 +66,7 @@ func TestMigration242DropsPlatformCheckConstraints(t *testing.T) {
 	// 数据库层不再限制平台取值：模拟未来新登记的平台。
 	userID := mustCreateUserForQuota(t, client)
 	_, err = client.ExecContext(ctx, `
-INSERT INTO user_platform_quotas (user_id, platform, daily_limit_usd, daily_usage_usd, weekly_usage_usd, monthly_usage_usd, created_at, updated_at)
+INSERT INTO user_platform_quotas (user_id, platform, daily_limit_cny, daily_usage_cny, weekly_usage_cny, monthly_usage_cny, created_at, updated_at)
 VALUES ($1, 'future_platform', 1, 0, 0, 0, NOW(), NOW())`, userID)
 	require.NoError(t, err)
 	group := mustCreateGroup(t, client, &service.Group{Name: "platform-list-composite", Platform: service.PlatformComposite})
@@ -87,17 +87,17 @@ func TestUserPlatformQuotaRepository_RejectsUnregisteredPlatform(t *testing.T) {
 	repo := NewUserPlatformQuotaRepository(client)
 	daily := 5.0
 	require.NoError(t, repo.UpsertForUser(txCtx, userID, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: service.PlatformOpenCodeGo, DailyLimitUSD: &daily},
+		{UserID: userID, Platform: service.PlatformOpenCodeGo, DailyLimitCNY: &daily},
 	}))
 
 	for _, platform := range []string{"bogus", "moonshot", "Kimi", service.PlatformComposite} {
 		err := repo.BulkInsertInitial(txCtx, []UserPlatformQuotaRecord{
-			{UserID: userID, Platform: service.PlatformAnthropic, DailyLimitUSD: &daily},
-			{UserID: userID, Platform: platform, DailyLimitUSD: &daily},
+			{UserID: userID, Platform: service.PlatformAnthropic, DailyLimitCNY: &daily},
+			{UserID: userID, Platform: platform, DailyLimitCNY: &daily},
 		})
 		require.ErrorContains(t, err, "is not allowed", platform)
 		err = repo.UpsertForUser(txCtx, userID, []UserPlatformQuotaRecord{
-			{UserID: userID, Platform: platform, DailyLimitUSD: &daily},
+			{UserID: userID, Platform: platform, DailyLimitCNY: &daily},
 		})
 		require.ErrorContains(t, err, "is not allowed", platform)
 	}

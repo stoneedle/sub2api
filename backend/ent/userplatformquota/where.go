@@ -80,34 +80,34 @@ func Platform(v string) predicate.UserPlatformQuota {
 	return predicate.UserPlatformQuota(sql.FieldEQ(FieldPlatform, v))
 }
 
-// DailyLimitUsd applies equality check predicate on the "daily_limit_usd" field. It's identical to DailyLimitUsdEQ.
-func DailyLimitUsd(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldDailyLimitUsd, v))
+// DailyLimitCny applies equality check predicate on the "daily_limit_cny" field. It's identical to DailyLimitCnyEQ.
+func DailyLimitCny(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldDailyLimitCny, v))
 }
 
-// WeeklyLimitUsd applies equality check predicate on the "weekly_limit_usd" field. It's identical to WeeklyLimitUsdEQ.
-func WeeklyLimitUsd(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCny applies equality check predicate on the "weekly_limit_cny" field. It's identical to WeeklyLimitCnyEQ.
+func WeeklyLimitCny(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldWeeklyLimitCny, v))
 }
 
-// MonthlyLimitUsd applies equality check predicate on the "monthly_limit_usd" field. It's identical to MonthlyLimitUsdEQ.
-func MonthlyLimitUsd(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCny applies equality check predicate on the "monthly_limit_cny" field. It's identical to MonthlyLimitCnyEQ.
+func MonthlyLimitCny(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldMonthlyLimitCny, v))
 }
 
-// DailyUsageUsd applies equality check predicate on the "daily_usage_usd" field. It's identical to DailyUsageUsdEQ.
-func DailyUsageUsd(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldDailyUsageUsd, v))
+// DailyUsageCny applies equality check predicate on the "daily_usage_cny" field. It's identical to DailyUsageCnyEQ.
+func DailyUsageCny(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldDailyUsageCny, v))
 }
 
-// WeeklyUsageUsd applies equality check predicate on the "weekly_usage_usd" field. It's identical to WeeklyUsageUsdEQ.
-func WeeklyUsageUsd(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCny applies equality check predicate on the "weekly_usage_cny" field. It's identical to WeeklyUsageCnyEQ.
+func WeeklyUsageCny(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldWeeklyUsageCny, v))
 }
 
-// MonthlyUsageUsd applies equality check predicate on the "monthly_usage_usd" field. It's identical to MonthlyUsageUsdEQ.
-func MonthlyUsageUsd(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCny applies equality check predicate on the "monthly_usage_cny" field. It's identical to MonthlyUsageCnyEQ.
+func MonthlyUsageCny(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldMonthlyUsageCny, v))
 }
 
 // DailyWindowStart applies equality check predicate on the "daily_window_start" field. It's identical to DailyWindowStartEQ.
@@ -340,274 +340,274 @@ func PlatformContainsFold(v string) predicate.UserPlatformQuota {
 	return predicate.UserPlatformQuota(sql.FieldContainsFold(FieldPlatform, v))
 }
 
-// DailyLimitUsdEQ applies the EQ predicate on the "daily_limit_usd" field.
-func DailyLimitUsdEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldDailyLimitUsd, v))
+// DailyLimitCnyEQ applies the EQ predicate on the "daily_limit_cny" field.
+func DailyLimitCnyEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdNEQ applies the NEQ predicate on the "daily_limit_usd" field.
-func DailyLimitUsdNEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldDailyLimitUsd, v))
+// DailyLimitCnyNEQ applies the NEQ predicate on the "daily_limit_cny" field.
+func DailyLimitCnyNEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdIn applies the In predicate on the "daily_limit_usd" field.
-func DailyLimitUsdIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldIn(FieldDailyLimitUsd, vs...))
+// DailyLimitCnyIn applies the In predicate on the "daily_limit_cny" field.
+func DailyLimitCnyIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldIn(FieldDailyLimitCny, vs...))
 }
 
-// DailyLimitUsdNotIn applies the NotIn predicate on the "daily_limit_usd" field.
-func DailyLimitUsdNotIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldDailyLimitUsd, vs...))
+// DailyLimitCnyNotIn applies the NotIn predicate on the "daily_limit_cny" field.
+func DailyLimitCnyNotIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldDailyLimitCny, vs...))
 }
 
-// DailyLimitUsdGT applies the GT predicate on the "daily_limit_usd" field.
-func DailyLimitUsdGT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGT(FieldDailyLimitUsd, v))
+// DailyLimitCnyGT applies the GT predicate on the "daily_limit_cny" field.
+func DailyLimitCnyGT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGT(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdGTE applies the GTE predicate on the "daily_limit_usd" field.
-func DailyLimitUsdGTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGTE(FieldDailyLimitUsd, v))
+// DailyLimitCnyGTE applies the GTE predicate on the "daily_limit_cny" field.
+func DailyLimitCnyGTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGTE(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdLT applies the LT predicate on the "daily_limit_usd" field.
-func DailyLimitUsdLT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLT(FieldDailyLimitUsd, v))
+// DailyLimitCnyLT applies the LT predicate on the "daily_limit_cny" field.
+func DailyLimitCnyLT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLT(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdLTE applies the LTE predicate on the "daily_limit_usd" field.
-func DailyLimitUsdLTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLTE(FieldDailyLimitUsd, v))
+// DailyLimitCnyLTE applies the LTE predicate on the "daily_limit_cny" field.
+func DailyLimitCnyLTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLTE(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdIsNil applies the IsNil predicate on the "daily_limit_usd" field.
-func DailyLimitUsdIsNil() predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldIsNull(FieldDailyLimitUsd))
+// DailyLimitCnyIsNil applies the IsNil predicate on the "daily_limit_cny" field.
+func DailyLimitCnyIsNil() predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldIsNull(FieldDailyLimitCny))
 }
 
-// DailyLimitUsdNotNil applies the NotNil predicate on the "daily_limit_usd" field.
-func DailyLimitUsdNotNil() predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNotNull(FieldDailyLimitUsd))
+// DailyLimitCnyNotNil applies the NotNil predicate on the "daily_limit_cny" field.
+func DailyLimitCnyNotNil() predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNotNull(FieldDailyLimitCny))
 }
 
-// WeeklyLimitUsdEQ applies the EQ predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyEQ applies the EQ predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdNEQ applies the NEQ predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdNEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyNEQ applies the NEQ predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyNEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdIn applies the In predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldIn(FieldWeeklyLimitUsd, vs...))
+// WeeklyLimitCnyIn applies the In predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldIn(FieldWeeklyLimitCny, vs...))
 }
 
-// WeeklyLimitUsdNotIn applies the NotIn predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdNotIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldWeeklyLimitUsd, vs...))
+// WeeklyLimitCnyNotIn applies the NotIn predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyNotIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldWeeklyLimitCny, vs...))
 }
 
-// WeeklyLimitUsdGT applies the GT predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdGT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGT(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyGT applies the GT predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyGT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGT(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdGTE applies the GTE predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdGTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGTE(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyGTE applies the GTE predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyGTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGTE(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdLT applies the LT predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdLT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLT(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyLT applies the LT predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyLT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLT(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdLTE applies the LTE predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdLTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLTE(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyLTE applies the LTE predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyLTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLTE(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdIsNil applies the IsNil predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdIsNil() predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldIsNull(FieldWeeklyLimitUsd))
+// WeeklyLimitCnyIsNil applies the IsNil predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyIsNil() predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldIsNull(FieldWeeklyLimitCny))
 }
 
-// WeeklyLimitUsdNotNil applies the NotNil predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdNotNil() predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNotNull(FieldWeeklyLimitUsd))
+// WeeklyLimitCnyNotNil applies the NotNil predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyNotNil() predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNotNull(FieldWeeklyLimitCny))
 }
 
-// MonthlyLimitUsdEQ applies the EQ predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyEQ applies the EQ predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdNEQ applies the NEQ predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdNEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyNEQ applies the NEQ predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyNEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdIn applies the In predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldIn(FieldMonthlyLimitUsd, vs...))
+// MonthlyLimitCnyIn applies the In predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldIn(FieldMonthlyLimitCny, vs...))
 }
 
-// MonthlyLimitUsdNotIn applies the NotIn predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdNotIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldMonthlyLimitUsd, vs...))
+// MonthlyLimitCnyNotIn applies the NotIn predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyNotIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldMonthlyLimitCny, vs...))
 }
 
-// MonthlyLimitUsdGT applies the GT predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdGT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGT(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyGT applies the GT predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyGT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGT(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdGTE applies the GTE predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdGTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGTE(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyGTE applies the GTE predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyGTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGTE(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdLT applies the LT predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdLT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLT(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyLT applies the LT predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyLT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLT(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdLTE applies the LTE predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdLTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLTE(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyLTE applies the LTE predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyLTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLTE(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdIsNil applies the IsNil predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdIsNil() predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldIsNull(FieldMonthlyLimitUsd))
+// MonthlyLimitCnyIsNil applies the IsNil predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyIsNil() predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldIsNull(FieldMonthlyLimitCny))
 }
 
-// MonthlyLimitUsdNotNil applies the NotNil predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdNotNil() predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNotNull(FieldMonthlyLimitUsd))
+// MonthlyLimitCnyNotNil applies the NotNil predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyNotNil() predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNotNull(FieldMonthlyLimitCny))
 }
 
-// DailyUsageUsdEQ applies the EQ predicate on the "daily_usage_usd" field.
-func DailyUsageUsdEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldDailyUsageUsd, v))
+// DailyUsageCnyEQ applies the EQ predicate on the "daily_usage_cny" field.
+func DailyUsageCnyEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldDailyUsageCny, v))
 }
 
-// DailyUsageUsdNEQ applies the NEQ predicate on the "daily_usage_usd" field.
-func DailyUsageUsdNEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldDailyUsageUsd, v))
+// DailyUsageCnyNEQ applies the NEQ predicate on the "daily_usage_cny" field.
+func DailyUsageCnyNEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldDailyUsageCny, v))
 }
 
-// DailyUsageUsdIn applies the In predicate on the "daily_usage_usd" field.
-func DailyUsageUsdIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldIn(FieldDailyUsageUsd, vs...))
+// DailyUsageCnyIn applies the In predicate on the "daily_usage_cny" field.
+func DailyUsageCnyIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldIn(FieldDailyUsageCny, vs...))
 }
 
-// DailyUsageUsdNotIn applies the NotIn predicate on the "daily_usage_usd" field.
-func DailyUsageUsdNotIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldDailyUsageUsd, vs...))
+// DailyUsageCnyNotIn applies the NotIn predicate on the "daily_usage_cny" field.
+func DailyUsageCnyNotIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldDailyUsageCny, vs...))
 }
 
-// DailyUsageUsdGT applies the GT predicate on the "daily_usage_usd" field.
-func DailyUsageUsdGT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGT(FieldDailyUsageUsd, v))
+// DailyUsageCnyGT applies the GT predicate on the "daily_usage_cny" field.
+func DailyUsageCnyGT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGT(FieldDailyUsageCny, v))
 }
 
-// DailyUsageUsdGTE applies the GTE predicate on the "daily_usage_usd" field.
-func DailyUsageUsdGTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGTE(FieldDailyUsageUsd, v))
+// DailyUsageCnyGTE applies the GTE predicate on the "daily_usage_cny" field.
+func DailyUsageCnyGTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGTE(FieldDailyUsageCny, v))
 }
 
-// DailyUsageUsdLT applies the LT predicate on the "daily_usage_usd" field.
-func DailyUsageUsdLT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLT(FieldDailyUsageUsd, v))
+// DailyUsageCnyLT applies the LT predicate on the "daily_usage_cny" field.
+func DailyUsageCnyLT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLT(FieldDailyUsageCny, v))
 }
 
-// DailyUsageUsdLTE applies the LTE predicate on the "daily_usage_usd" field.
-func DailyUsageUsdLTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLTE(FieldDailyUsageUsd, v))
+// DailyUsageCnyLTE applies the LTE predicate on the "daily_usage_cny" field.
+func DailyUsageCnyLTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLTE(FieldDailyUsageCny, v))
 }
 
-// WeeklyUsageUsdEQ applies the EQ predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyEQ applies the EQ predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldWeeklyUsageCny, v))
 }
 
-// WeeklyUsageUsdNEQ applies the NEQ predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdNEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyNEQ applies the NEQ predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyNEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldWeeklyUsageCny, v))
 }
 
-// WeeklyUsageUsdIn applies the In predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldIn(FieldWeeklyUsageUsd, vs...))
+// WeeklyUsageCnyIn applies the In predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldIn(FieldWeeklyUsageCny, vs...))
 }
 
-// WeeklyUsageUsdNotIn applies the NotIn predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdNotIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldWeeklyUsageUsd, vs...))
+// WeeklyUsageCnyNotIn applies the NotIn predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyNotIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldWeeklyUsageCny, vs...))
 }
 
-// WeeklyUsageUsdGT applies the GT predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdGT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGT(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyGT applies the GT predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyGT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGT(FieldWeeklyUsageCny, v))
 }
 
-// WeeklyUsageUsdGTE applies the GTE predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdGTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGTE(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyGTE applies the GTE predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyGTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGTE(FieldWeeklyUsageCny, v))
 }
 
-// WeeklyUsageUsdLT applies the LT predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdLT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLT(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyLT applies the LT predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyLT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLT(FieldWeeklyUsageCny, v))
 }
 
-// WeeklyUsageUsdLTE applies the LTE predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdLTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLTE(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyLTE applies the LTE predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyLTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLTE(FieldWeeklyUsageCny, v))
 }
 
-// MonthlyUsageUsdEQ applies the EQ predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldEQ(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyEQ applies the EQ predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldEQ(FieldMonthlyUsageCny, v))
 }
 
-// MonthlyUsageUsdNEQ applies the NEQ predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdNEQ(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyNEQ applies the NEQ predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyNEQ(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNEQ(FieldMonthlyUsageCny, v))
 }
 
-// MonthlyUsageUsdIn applies the In predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldIn(FieldMonthlyUsageUsd, vs...))
+// MonthlyUsageCnyIn applies the In predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldIn(FieldMonthlyUsageCny, vs...))
 }
 
-// MonthlyUsageUsdNotIn applies the NotIn predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdNotIn(vs ...float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldMonthlyUsageUsd, vs...))
+// MonthlyUsageCnyNotIn applies the NotIn predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyNotIn(vs ...float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldNotIn(FieldMonthlyUsageCny, vs...))
 }
 
-// MonthlyUsageUsdGT applies the GT predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdGT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGT(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyGT applies the GT predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyGT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGT(FieldMonthlyUsageCny, v))
 }
 
-// MonthlyUsageUsdGTE applies the GTE predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdGTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldGTE(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyGTE applies the GTE predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyGTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldGTE(FieldMonthlyUsageCny, v))
 }
 
-// MonthlyUsageUsdLT applies the LT predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdLT(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLT(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyLT applies the LT predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyLT(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLT(FieldMonthlyUsageCny, v))
 }
 
-// MonthlyUsageUsdLTE applies the LTE predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdLTE(v float64) predicate.UserPlatformQuota {
-	return predicate.UserPlatformQuota(sql.FieldLTE(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyLTE applies the LTE predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyLTE(v float64) predicate.UserPlatformQuota {
+	return predicate.UserPlatformQuota(sql.FieldLTE(FieldMonthlyUsageCny, v))
 }
 
 // DailyWindowStartEQ applies the EQ predicate on the "daily_window_start" field.

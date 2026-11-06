@@ -73,6 +73,11 @@ func (s *openAIRecordUsageBestEffortLogRepoStub) CreateBestEffort(ctx context.Co
 	return s.bestEffortErr
 }
 
+func (s *openAIRecordUsageBestEffortLogRepoStub) CreateBestEffortSync(ctx context.Context, log *UsageLog) error {
+	_, err := s.Create(ctx, log)
+	return err
+}
+
 func (s *openAIRecordUsageBestEffortLogRepoStub) Create(ctx context.Context, log *UsageLog) (bool, error) {
 	s.createCalls++
 	s.lastLog = log

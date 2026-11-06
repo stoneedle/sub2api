@@ -40,7 +40,7 @@ func TestLazyZeroQuotaForResponse_MonthlyResetsAt_NotDrifting(t *testing.T) {
 
 	r := service.UserPlatformQuotaRecord{
 		Platform:           "openai",
-		MonthlyUsageUSD:    5.0,
+		MonthlyUsageCNY:    5.0,
 		MonthlyWindowStart: &windowStart,
 	}
 

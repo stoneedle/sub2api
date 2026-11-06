@@ -26,6 +26,12 @@ describe('PROVIDER_CONFIG_FIELDS.wxpay', () => {
   })
 })
 
+describe('payment currency configuration', () => {
+  it('only offers CNY for new provider configurations', () => {
+    expect(PAYMENT_CURRENCY_OPTIONS).toEqual([{ value: 'CNY', label: 'CNY' }])
+  })
+})
+
 describe('PROVIDER_CONFIG_FIELDS.airwallex', () => {
   it('adds currency config with CNY as the default', () => {
     const currency = findField('airwallex', 'currency')

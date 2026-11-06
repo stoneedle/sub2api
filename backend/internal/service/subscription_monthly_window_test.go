@@ -83,12 +83,12 @@ func TestCheckAndResetWindowsDoesNotResetExactThirtyDayLegacyMonthlyWindow(t *te
 		StartsAt:           startsAt,
 		ExpiresAt:          startsAt.Add(30 * 24 * time.Hour),
 		MonthlyWindowStart: &windowStart,
-		MonthlyUsageUSD:    12,
+		MonthlyUsageCNY:    12,
 	}
 
 	require.NoError(t, svc.CheckAndResetWindows(context.Background(), sub))
 	require.False(t, repo.resetCalled)
-	require.Equal(t, 12.0, sub.MonthlyUsageUSD)
+	require.Equal(t, 12.0, sub.MonthlyUsageCNY)
 	require.Equal(t, windowStart, *sub.MonthlyWindowStart)
 }
 
@@ -106,13 +106,13 @@ func TestCheckAndResetWindowsResetsPartialFinalMonthlySubscriptions(t *testing.T
 				StartsAt:           startsAt,
 				ExpiresAt:          startsAt.Add(time.Duration(durationDays) * 24 * time.Hour),
 				MonthlyWindowStart: &legacyWindowStart,
-				MonthlyUsageUSD:    12,
+				MonthlyUsageCNY:    12,
 			}
 
 			require.NoError(t, svc.CheckAndResetWindows(context.Background(), sub))
 			require.True(t, repo.resetCalled)
 			require.Equal(t, startsAt.Add(30*24*time.Hour), repo.resetAt)
-			require.Zero(t, sub.MonthlyUsageUSD)
+			require.Zero(t, sub.MonthlyUsageCNY)
 		})
 	}
 }
@@ -125,12 +125,12 @@ func TestNormalizeExpiredWindowsKeepsLegacyMonthlyUsageBeforeExpiry(t *testing.T
 		StartsAt:           startsAt,
 		ExpiresAt:          startsAt.Add(30 * 24 * time.Hour),
 		MonthlyWindowStart: &windowStart,
-		MonthlyUsageUSD:    12,
+		MonthlyUsageCNY:    12,
 	}}
 
 	normalizeExpiredWindowsAt(subs, now)
 
-	require.Equal(t, 12.0, subs[0].MonthlyUsageUSD)
+	require.Equal(t, 12.0, subs[0].MonthlyUsageCNY)
 	require.Equal(t, windowStart, *subs[0].MonthlyWindowStart)
 }
 
@@ -142,12 +142,12 @@ func TestNormalizeExpiredWindowsResetsMonthlyUsageWithPartialFinalPeriod(t *test
 		StartsAt:           startsAt,
 		ExpiresAt:          startsAt.Add(31 * 24 * time.Hour),
 		MonthlyWindowStart: &windowStart,
-		MonthlyUsageUSD:    12,
+		MonthlyUsageCNY:    12,
 	}}
 
 	normalizeExpiredWindowsAt(subs, now)
 
-	require.Zero(t, subs[0].MonthlyUsageUSD)
+	require.Zero(t, subs[0].MonthlyUsageCNY)
 	require.Nil(t, subs[0].MonthlyWindowStart)
 }
 
@@ -161,16 +161,16 @@ func TestValidateAndCheckLimitsKeepsLegacyMonthlyUsageBeforeExpiry(t *testing.T)
 		StartsAt:           startsAt,
 		ExpiresAt:          startsAt.Add(30 * 24 * time.Hour),
 		MonthlyWindowStart: &windowStart,
-		MonthlyUsageUSD:    12,
+		MonthlyUsageCNY:    12,
 	}
 	svc := NewSubscriptionService(groupRepoNoop{}, userSubRepoNoop{}, nil, nil, nil)
 	svc.now = func() time.Time { return now }
 
-	needsMaintenance, err := svc.ValidateAndCheckLimits(sub, &Group{MonthlyLimitUSD: &limit})
+	needsMaintenance, err := svc.ValidateAndCheckLimits(sub, &Group{MonthlyLimitCNY: &limit})
 
 	require.ErrorIs(t, err, ErrMonthlyLimitExceeded)
 	require.False(t, needsMaintenance)
-	require.Equal(t, 12.0, sub.MonthlyUsageUSD)
+	require.Equal(t, 12.0, sub.MonthlyUsageCNY)
 }
 
 func TestValidateAndCheckLimitsResetsMonthlyUsageWithPartialFinalPeriod(t *testing.T) {
@@ -183,16 +183,16 @@ func TestValidateAndCheckLimitsResetsMonthlyUsageWithPartialFinalPeriod(t *testi
 		StartsAt:           startsAt,
 		ExpiresAt:          startsAt.Add(45 * 24 * time.Hour),
 		MonthlyWindowStart: &windowStart,
-		MonthlyUsageUSD:    12,
+		MonthlyUsageCNY:    12,
 	}
 	svc := NewSubscriptionService(groupRepoNoop{}, userSubRepoNoop{}, nil, nil, nil)
 	svc.now = func() time.Time { return now }
 
-	needsMaintenance, err := svc.ValidateAndCheckLimits(sub, &Group{MonthlyLimitUSD: &limit})
+	needsMaintenance, err := svc.ValidateAndCheckLimits(sub, &Group{MonthlyLimitCNY: &limit})
 
 	require.NoError(t, err)
 	require.True(t, needsMaintenance)
-	require.Zero(t, sub.MonthlyUsageUSD)
+	require.Zero(t, sub.MonthlyUsageCNY)
 }
 
 func TestValidateAndCheckLimitsRejectsExactExpiry(t *testing.T) {

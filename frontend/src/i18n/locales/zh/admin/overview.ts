@@ -50,7 +50,7 @@ export default {
       tokens: 'Token',
       cache: '缓存',
       recentUsage: '最近使用',
-      actualSpending: '实际消费 ($)',
+      actualSpending: '实际消费（CNY）',
       viewModelDistribution: '模型分布',
       viewSpendingRanking: '用户消费榜',
       spendingRankingTitle: '用户消费榜',
@@ -469,7 +469,7 @@ export default {
         changeUser: '更换用户',
         availableQuota: '当前可提取额度',
         frozenHint: '冻结期内的返利不计入可提取额度',
-        amount: '提现金额（USD）',
+        amount: '提现金额（CNY）',
         amountHint: '填写已在站外实际打款给该用户的金额',
         fillAll: '全部',
         warning: '登记后将从该用户的可提取返利额度中扣除，且无法撤销。请确认已完成站外打款。',
@@ -650,7 +650,7 @@ export default {
         concurrencyPlaceholder: '0 表示不限制',
         concurrencyHint: '该用户的最大并发请求数，0 = 不限制',
         rpmLimitPlaceholder: '0 表示不限制',
-        rpmLimitHint: '该用户每分钟最大请求数，0 = 不限制；仅在所用分组未设置 rpm_limit 时作为兜底生效'
+        rpmLimitHint: '跨分组和 API Key 共享的用户级每分钟上限，0 = 不限制；分组限制或专属覆盖不会绕过此上限'
       },
       adjustBalance: '调整余额',
       adjustConcurrency: '调整并发数',
@@ -810,9 +810,9 @@ export default {
         subtitle: '为用户 {email} 配置各上游平台的日 / 周 / 月用量上限',
         columns: {
           platform: '平台',
-          daily: '日 (USD)',
-          weekly: '周 (USD)',
-          monthly: '月 (USD, 30天滚动)',
+          daily: '日 (CNY)',
+          weekly: '周 (CNY)',
+          monthly: '月 (CNY, 30天滚动)',
           usage: '当前用量',
         },
         placeholder: '不限制',
@@ -908,7 +908,7 @@ export default {
         rateMultiplierHint: '1.0 = 标准费率，0.5 = 半价，2.0 = 双倍',
         rpmLimit: '每分钟请求数 (RPM)',
         rpmLimitPlaceholder: '0 表示不限制',
-        rpmLimitHint: '每用户在本分组每分钟最大请求数，0 = 不限制；一旦设置即接管该用户的限流（覆盖用户级 rpm_limit）',
+        rpmLimitHint: '每个用户在本分组每分钟的上限，0 = 不限制；用户专属分组覆盖替代此值，但仍受用户全局上限约束',
         maxReasoningEffort: '推理强度上限',
         maxReasoningEffortUnlimited: '不限制（跟随请求）',
         maxReasoningEffortHint: '仅限制客户端主动请求的 Anthropic/OpenAI 推理强度；Composite 分组按实际目标平台生效。不会为缺省请求主动开启推理。上限优先级高于推理强度映射。',
@@ -1063,9 +1063,9 @@ export default {
         typeNotEditable: '分组创建后无法修改计费类型。',
         standard: '标准（余额）',
         subscription: '订阅（配额）',
-        dailyLimit: '每日限额（USD）',
-        weeklyLimit: '每周限额（USD）',
-        monthlyLimit: '每月限额（USD）',
+        dailyLimit: '每日限额（CNY）',
+        weeklyLimit: '每周限额（CNY）',
+        monthlyLimit: '每月限额（CNY）',
         defaultValidityDays: '默认有效期（天）',
         validityHint: '分配给用户时订阅的有效天数',
         noLimit: '无限制'
@@ -1089,7 +1089,7 @@ export default {
       videoPricing: {
         title: '视频生成计费',
         description:
-          '配置 Grok 视频生成的每秒单价（USD/秒），留空则使用默认每秒价（grok-imagine-video：480p $0.05/s、720p $0.07/s；video-1.5：480p $0.08/s、720p $0.14/s、1080p $0.25/s）',
+          '配置 Sub2API 视频生成的每秒单价（CNY/秒），留空则使用默认数值；Grok 官方价格参考：grok-imagine-video 的 480p 为 $0.05/s、720p 为 $0.07/s；video-1.5 的 480p、720p、1080p 分别为 $0.08/s、$0.14/s、$0.25/s',
         modelOverridesTitle: '按模型覆盖视频价格',
         modelOverridesDescription: '已填写的单元格会覆盖该模型族的平面分辨率价格。video-1.5 的 preview 与 legacy 别名共用同一模型族；留空则回退到平面分辨率价格。',
         independentMultiplier: '视频倍率独立',
@@ -1101,8 +1101,8 @@ export default {
       },
       explicitPricing: {
         title: 'Grok 搜索与 Voice 定价',
-        description: '分组级 web_search（每千次）与 Voice realtime / TTS / STT 单价（USD）。留空表示未配置。',
-        searchPricePer1k: '搜索每千次价格（USD）',
+        description: '分组级 web_search（每千次）与 Voice realtime / TTS / STT 单价（CNY）。留空表示未配置。',
+        searchPricePer1k: '搜索每千次价格（CNY）',
         pricePlaceholder: '可选'
       },
       modelPricing: {
@@ -1114,17 +1114,17 @@ export default {
       },
       voicePricing: {
         title: 'Grok Voice 定价',
-        description: '分组级 Voice realtime / TTS / STT 单价（USD）。留空表示未配置。',
-        audioRealtimePerMin: 'Realtime 每分钟价格（USD）',
-        audioTtsPerMillionChars: 'TTS 每百万字符价格（USD）',
-        audioSttPerHour: 'STT 每小时价格（USD）',
+        description: '分组级 Voice realtime / TTS / STT 单价（CNY）。留空表示未配置。',
+        audioRealtimePerMin: 'Realtime 每分钟价格（CNY）',
+        audioTtsPerMillionChars: 'TTS 每百万字符价格（CNY）',
+        audioSttPerHour: 'STT 每小时价格（CNY）',
         pricePlaceholder: '可选'
       },
       webSearchPricing: {
         title: 'Codex 网页搜索计费',
-        pricePerCall: '搜索单次价格（USD/次）',
+        pricePerCall: '搜索单次价格（CNY/次）',
         pricePerCallHint:
-          '留空使用默认价 $0.01/次（官方定价 $10/1000 次）；填 0 表示免费。实际扣费会叠加分组费率倍数。',
+          '留空使用默认价 ¥0.01/次（官方定价 $10/1000 次）；填 0 表示免费。实际扣费会叠加分组费率倍数。',
         finalPricePreview: '应用当前倍率后的单次价格：{price}'
       },
       peakRate: {

@@ -230,11 +230,11 @@ func currentDayStart() *time.Time {
 func TestCheckUserPlatformQuotaEligibility_AllowsWhenUnderLimit(t *testing.T) {
 	daily := 10.0
 	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
-		UserID: 1, Platform: "anthropic", DailyLimitUSD: &daily,
+		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily,
 	}}
 	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{
-		DailyUsageUSD:    4.5,
-		DailyLimitUSD:    &daily,
+		DailyUsageCNY:    4.5,
+		DailyLimitCNY:    &daily,
 		DailyWindowStart: currentDayStart(),
 		SchemaVersion:    UserPlatformQuotaCacheSchemaV1,
 	}}
@@ -247,11 +247,11 @@ func TestCheckUserPlatformQuotaEligibility_AllowsWhenUnderLimit(t *testing.T) {
 func TestCheckUserPlatformQuotaEligibility_DailyExhausted(t *testing.T) {
 	daily := 5.0
 	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
-		UserID: 1, Platform: "anthropic", DailyLimitUSD: &daily,
+		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily,
 	}}
 	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{
-		DailyUsageUSD:    5.0,
-		DailyLimitUSD:    &daily,
+		DailyUsageCNY:    5.0,
+		DailyLimitCNY:    &daily,
 		DailyWindowStart: currentDayStart(),
 		SchemaVersion:    UserPlatformQuotaCacheSchemaV1,
 	}}
@@ -267,10 +267,10 @@ func TestCheckUserPlatformQuotaEligibility_NilLimitMeansUnlimited(t *testing.T) 
 		UserID: 1, Platform: "anthropic",
 	}}
 	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{
-		DailyUsageUSD:    999,
+		DailyUsageCNY:    999,
 		DailyWindowStart: currentDayStart(),
 		SchemaVersion:    UserPlatformQuotaCacheSchemaV1,
-		// DailyLimitUSD nil → 无限额
+		// DailyLimitCNY nil → 无限额
 	}}
 	s := newServiceForPreflight(t, repo, cache)
 	if err := s.checkUserPlatformQuotaEligibility(context.Background(), 1, "anthropic"); err != nil {
@@ -281,11 +281,11 @@ func TestCheckUserPlatformQuotaEligibility_NilLimitMeansUnlimited(t *testing.T) 
 func TestCheckUserPlatformQuotaEligibility_ZeroLimitImmediateBlock(t *testing.T) {
 	zero := 0.0
 	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
-		UserID: 1, Platform: "anthropic", DailyLimitUSD: &zero,
+		UserID: 1, Platform: "anthropic", DailyLimitCNY: &zero,
 	}}
 	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{
-		DailyUsageUSD:    0,
-		DailyLimitUSD:    &zero,
+		DailyUsageCNY:    0,
+		DailyLimitCNY:    &zero,
 		DailyWindowStart: currentDayStart(),
 		SchemaVersion:    UserPlatformQuotaCacheSchemaV1,
 	}}
@@ -312,11 +312,11 @@ func TestCheckUserPlatformQuotaEligibility_OldSchemaCacheMissTriggersDB(t *testi
 	daily := 5.0
 	dayStart := currentDayStart()
 	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
-		UserID: 1, Platform: "anthropic", DailyLimitUSD: &daily, DailyUsageUSD: 6.0,
+		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily, DailyUsageCNY: 6.0,
 		DailyWindowStart: dayStart,
 	}}
 	// SchemaVersion=0（旧 entry），应走 DB 路径
-	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{DailyUsageUSD: 1.0}}
+	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{DailyUsageCNY: 1.0}}
 	s := newServiceForPreflight(t, repo, cache)
 	err := s.checkUserPlatformQuotaEligibility(context.Background(), 1, "anthropic")
 	if !errors.Is(err, ErrUserPlatformDailyQuotaExhausted) {
@@ -329,11 +329,11 @@ func TestCheckUserPlatformQuotaEligibility_WindowExpiredInCache(t *testing.T) {
 	daily := 5.0
 	past := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC) // 远古窗口起始，肯定已过期
 	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
-		UserID: 1, Platform: "anthropic", DailyLimitUSD: &daily,
+		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily,
 	}}
 	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{
-		DailyUsageUSD:    10.0, // 超限，但窗口已过期
-		DailyLimitUSD:    &daily,
+		DailyUsageCNY:    10.0, // 超限，但窗口已过期
+		DailyLimitCNY:    &daily,
 		DailyWindowStart: &past,
 		SchemaVersion:    UserPlatformQuotaCacheSchemaV1,
 	}}
@@ -354,11 +354,11 @@ func TestCheckUserPlatformQuotaEligibility_WindowExpiredRefreshesCache(t *testin
 	// 远古窗口起始,确保 quotaWindowExpired 返回 true
 	past := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
 	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
-		UserID: 1, Platform: "anthropic", DailyLimitUSD: &daily,
+		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily,
 	}}
 	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{
-		DailyUsageUSD:    10.0, // 超限,但窗口已过期 → 应被本地清零后放行
-		DailyLimitUSD:    &daily,
+		DailyUsageCNY:    10.0, // 超限,但窗口已过期 → 应被本地清零后放行
+		DailyLimitCNY:    &daily,
 		DailyWindowStart: &past,
 		SchemaVersion:    UserPlatformQuotaCacheSchemaV1,
 	}}
@@ -375,11 +375,11 @@ func TestCheckUserPlatformQuotaEligibility_WindowExpiredRefreshesCache(t *testin
 	if refreshed == nil {
 		t.Fatal("窗口过期后 cache entry 不应为 nil(应被 SetCache 覆盖,而非 Delete)")
 	}
-	if refreshed.DailyUsageUSD != 0 {
-		t.Errorf("刷新后 DailyUsageUSD = %v, want 0", refreshed.DailyUsageUSD)
+	if refreshed.DailyUsageCNY != 0 {
+		t.Errorf("刷新后 DailyUsageCNY = %v, want 0", refreshed.DailyUsageCNY)
 	}
-	if refreshed.DailyLimitUSD == nil || *refreshed.DailyLimitUSD != daily {
-		t.Errorf("刷新后 DailyLimitUSD = %v, want %v(保留)", refreshed.DailyLimitUSD, daily)
+	if refreshed.DailyLimitCNY == nil || *refreshed.DailyLimitCNY != daily {
+		t.Errorf("刷新后 DailyLimitCNY = %v, want %v(保留)", refreshed.DailyLimitCNY, daily)
 	}
 	if refreshed.SchemaVersion != UserPlatformQuotaCacheSchemaV1 {
 		t.Errorf("刷新后 SchemaVersion = %d, want V1", refreshed.SchemaVersion)
@@ -506,8 +506,8 @@ func (f *fakeZeroQuotaCache) GetUserPlatformQuotaCache(_ context.Context, _ int6
 	f.called = true
 	daily := 0.0
 	entry := &UserPlatformQuotaCacheEntry{
-		DailyUsageUSD:    0,
-		DailyLimitUSD:    &daily,
+		DailyUsageCNY:    0,
+		DailyLimitCNY:    &daily,
 		DailyWindowStart: func() *time.Time { t := time.Now().UTC(); return &t }(),
 		SchemaVersion:    UserPlatformQuotaCacheSchemaV1,
 	}
@@ -576,7 +576,7 @@ func TestCheckBillingEligibility_SubscriptionMode_BypassesPlatformQuota(t *testi
 		ID:               10,
 		SubscriptionType: "subscription",
 		Status:           "active",
-		// 无 DailyLimitUSD → checkSubscriptionEligibility 不会因超限失败
+		// 无 DailyLimitCNY → checkSubscriptionEligibility 不会因超限失败
 	}
 	sub := &UserSubscription{Status: "active"}
 	user := &User{ID: 42}
@@ -688,7 +688,7 @@ func TestCheckUserPlatformQuotaEligibility_NoRow_WritesSentinel(t *testing.T) {
 	if sentinel == nil {
 		t.Fatal("expected sentinel entry backfilled")
 	}
-	if sentinel.DailyLimitUSD != nil || sentinel.WeeklyLimitUSD != nil || sentinel.MonthlyLimitUSD != nil {
+	if sentinel.DailyLimitCNY != nil || sentinel.WeeklyLimitCNY != nil || sentinel.MonthlyLimitCNY != nil {
 		t.Errorf("sentinel must have all-nil limits")
 	}
 	if sentinel.DailyWindowStart == nil || sentinel.WeeklyWindowStart == nil || sentinel.MonthlyWindowStart == nil {
@@ -776,7 +776,7 @@ func TestHasUserPlatformQuotaLimit(t *testing.T) {
 		{
 			name: "has_limit",
 			setup: func() *BillingCacheService {
-				entry := &UserPlatformQuotaCacheEntry{DailyLimitUSD: &daily}
+				entry := &UserPlatformQuotaCacheEntry{DailyLimitCNY: &daily}
 				svc := newServiceForPreflight(t, &fakeQuotaRepo{}, &fakeFullCache{entry: entry})
 				return svc
 			},
@@ -811,7 +811,7 @@ func TestHasUserPlatformQuotaLimit(t *testing.T) {
 		{
 			name: "simple_mode",
 			setup: func() *BillingCacheService {
-				entry := &UserPlatformQuotaCacheEntry{DailyLimitUSD: &daily}
+				entry := &UserPlatformQuotaCacheEntry{DailyLimitCNY: &daily}
 				svc := newServiceForPreflight(t, &fakeQuotaRepo{}, &fakeFullCache{entry: entry})
 				svc.cfg.RunMode = config.RunModeSimple
 				return svc

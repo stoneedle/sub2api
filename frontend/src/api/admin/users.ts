@@ -340,12 +340,12 @@ export type PlatformQuotaWindow = 'daily' | 'weekly' | 'monthly'
 
 export interface PlatformQuotaItem {
   platform: PlatformQuotaPlatform
-  daily_limit_usd: number | null
-  weekly_limit_usd: number | null
-  monthly_limit_usd: number | null
-  daily_usage_usd: number
-  weekly_usage_usd: number
-  monthly_usage_usd: number
+  daily_limit_cny: number | null
+  weekly_limit_cny: number | null
+  monthly_limit_cny: number | null
+  daily_usage_cny: number
+  weekly_usage_cny: number
+  monthly_usage_cny: number
   daily_window_start?: string | null
   weekly_window_start?: string | null
   monthly_window_start?: string | null
@@ -356,9 +356,9 @@ export interface PlatformQuotaItem {
 
 export interface PlatformQuotaUpdateItem {
   platform: PlatformQuotaPlatform
-  daily_limit_usd: number | null
-  weekly_limit_usd: number | null
-  monthly_limit_usd: number | null
+  daily_limit_cny: number | null
+  weekly_limit_cny: number | null
+  monthly_limit_cny: number | null
 }
 
 export interface PlatformQuotasResponse {

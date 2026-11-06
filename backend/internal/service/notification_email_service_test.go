@@ -13,8 +13,38 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestNotificationEmailMoneyPreviewsUseCNY(t *testing.T) {
+	svc := NewNotificationEmailService(newNotificationEmailMemorySettingRepo(), nil)
+	for _, locale := range []string{"en", "zh"} {
+		for _, tc := range []struct {
+			event   string
+			amounts []string
+		}{
+			{NotificationEmailEventBalanceLow, []string{"¥12.34", "¥10.00"}},
+			{NotificationEmailEventBalanceRechargeSuccess, []string{"¥5.67", "¥12.34"}},
+			{NotificationEmailEventAccountQuotaAlert, []string{"¥2.34", "¥10.00", "¥7.66"}},
+		} {
+			t.Run(locale+"/"+tc.event, func(t *testing.T) {
+				preview, err := svc.PreviewTemplate(context.Background(), NotificationEmailPreviewInput{
+					Event: tc.event, Locale: locale,
+					Variables: map[string]string{
+						"current_balance": "12.34", "threshold": "10.00", "recharge_amount": "5.67",
+						"quota_used": "2.34", "quota_limit": "10.00", "quota_remaining": "7.66",
+					},
+				})
+				require.NoError(t, err)
+				for _, amount := range tc.amounts {
+					assert.Contains(t, preview.HTML, amount)
+				}
+				assert.NotContains(t, preview.HTML, "$")
+			})
+		}
+	}
+}
 
 func TestNotificationEmailPreviewEscapesHTMLAndSanitizesSubject(t *testing.T) {
 	ctx := context.Background()

@@ -22,8 +22,8 @@ func TestUpsertForUser_NewUserInsertsAllRecords(t *testing.T) {
 	weekly := 50.0
 	monthly := 200.0
 	records := []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &daily, WeeklyLimitUSD: &weekly, MonthlyLimitUSD: &monthly},
-		{UserID: userID, Platform: "openai", DailyLimitUSD: &daily},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &daily, WeeklyLimitCNY: &weekly, MonthlyLimitCNY: &monthly},
+		{UserID: userID, Platform: "openai", DailyLimitCNY: &daily},
 	}
 	require.NoError(t, repo.UpsertForUser(ctx, userID, records))
 
@@ -41,20 +41,20 @@ func TestUpsertForUser_PartialUpdateSoftDeletesMissingPlatforms(t *testing.T) {
 	d1 := 10.0
 	d2 := 20.0
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &d1},
-		{UserID: userID, Platform: "openai", DailyLimitUSD: &d1},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &d1},
+		{UserID: userID, Platform: "openai", DailyLimitCNY: &d1},
 	}))
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &d2},
-		{UserID: userID, Platform: "gemini", DailyLimitUSD: &d1},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &d2},
+		{UserID: userID, Platform: "gemini", DailyLimitCNY: &d1},
 	}))
 
 	active, err := repo.ListByUser(ctx, userID)
 	require.NoError(t, err)
 	platforms := map[string]float64{}
 	for _, r := range active {
-		require.NotNil(t, r.DailyLimitUSD)
-		platforms[r.Platform] = *r.DailyLimitUSD
+		require.NotNil(t, r.DailyLimitCNY)
+		platforms[r.Platform] = *r.DailyLimitCNY
 	}
 	require.Len(t, platforms, 2)
 	require.InDelta(t, 20.0, platforms["anthropic"], 1e-9)
@@ -71,7 +71,7 @@ func TestUpsertForUser_PreservesUsageAndWindowStart(t *testing.T) {
 
 	d := 10.0
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &d},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &d},
 	}))
 
 	now := time.Date(2026, 5, 22, 10, 0, 0, 0, time.UTC)
@@ -79,14 +79,14 @@ func TestUpsertForUser_PreservesUsageAndWindowStart(t *testing.T) {
 
 	newD := 50.0
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &newD},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &newD},
 	}))
 
 	rec, err := repo.GetByUserPlatform(ctx, userID, "anthropic")
 	require.NoError(t, err)
 	require.NotNil(t, rec)
-	require.InDelta(t, 50.0, *rec.DailyLimitUSD, 1e-9, "limit should update")
-	require.InDelta(t, 3.5, rec.DailyUsageUSD, 1e-9, "usage must be preserved")
+	require.InDelta(t, 50.0, *rec.DailyLimitCNY, 1e-9, "limit should update")
+	require.InDelta(t, 3.5, rec.DailyUsageCNY, 1e-9, "usage must be preserved")
 	require.NotNil(t, rec.DailyWindowStart, "window_start must be preserved")
 }
 
@@ -98,7 +98,7 @@ func TestUpsertForUser_ReactivatesSoftDeleted(t *testing.T) {
 
 	d := 10.0
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &d},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &d},
 	}))
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{}))
 
@@ -108,13 +108,13 @@ func TestUpsertForUser_ReactivatesSoftDeleted(t *testing.T) {
 
 	d2 := 20.0
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &d2},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &d2},
 	}))
 
 	back, err := repo.GetByUserPlatform(ctx, userID, "anthropic")
 	require.NoError(t, err)
 	require.NotNil(t, back, "anthropic should be active again")
-	require.InDelta(t, 20.0, *back.DailyLimitUSD, 1e-9)
+	require.InDelta(t, 20.0, *back.DailyLimitCNY, 1e-9)
 
 	allRows, err := client.UserPlatformQuota.Query().
 		Where(userplatformquota.UserIDEQ(userID), userplatformquota.PlatformEQ("anthropic")).
@@ -137,8 +137,8 @@ func TestUpsertForUser_EmptyClearsAll(t *testing.T) {
 
 	d := 10.0
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &d},
-		{UserID: userID, Platform: "openai", DailyLimitUSD: &d},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &d},
+		{UserID: userID, Platform: "openai", DailyLimitCNY: &d},
 	}))
 
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{}))
@@ -158,7 +158,7 @@ func TestUpsertForUser_UnlimitedRecordSoftDeletesAndDiscardsUsage(t *testing.T) 
 
 	d := 10.0
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &d},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &d},
 	}))
 	now := time.Date(2026, 5, 22, 10, 0, 0, 0, time.UTC)
 	require.NoError(t, repo.IncrementUsageWithReset(ctx, userID, "anthropic", 7.5, now))
@@ -173,12 +173,12 @@ func TestUpsertForUser_UnlimitedRecordSoftDeletesAndDiscardsUsage(t *testing.T) 
 
 	// 重新配置限额：新行从零起算
 	require.NoError(t, repo.UpsertForUser(ctx, userID, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &d},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &d},
 	}))
 	back, err := repo.GetByUserPlatform(ctx, userID, "anthropic")
 	require.NoError(t, err)
 	require.NotNil(t, back)
-	require.InDelta(t, 0, back.DailyUsageUSD, 1e-9, "usage restarts from zero")
+	require.InDelta(t, 0, back.DailyUsageCNY, 1e-9, "usage restarts from zero")
 	require.Nil(t, back.DailyWindowStart, "window restarts")
 
 	// 软删 mixin 默认隐藏已删行，计数全部行需显式跳过

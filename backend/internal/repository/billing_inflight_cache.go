@@ -12,7 +12,7 @@ import (
 
 // 余额在途预留：
 //   - billing:inflight:{uid}      ZSET  member=requestID score=过期时间(ms)
-//   - billing:inflight_amt:{uid}  HASH  field=requestID value=预留金额(USD)
+//   - billing:inflight_amt:{uid}  HASH  field=requestID value=预留金额(CNY)
 //
 // 两个 key 使用同一 hash tag，保证 Redis Cluster 下 Lua 可同时访问。
 const (
@@ -27,7 +27,7 @@ func billingInflightKeys(userID int64) (string, string) {
 
 // 订阅 / API Key 维度在途预留（确定金额费用）：
 //   - billing:inflight_scope:{scope}      ZSET  member=requestID score=过期时间(ms)
-//   - billing:inflight_scope_amt:{scope}  HASH  field=requestID value=预留金额(USD)
+//   - billing:inflight_scope_amt:{scope}  HASH  field=requestID value=预留金额(CNY)
 //
 // 过期清理与释放语义与余额维度相同，不续期。
 const (

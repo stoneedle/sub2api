@@ -20,9 +20,9 @@ var ErrUserPlatformQuotaFKViolation = errors.New("user platform quota snapshot F
 type UserPlatformQuotaSnapshot struct {
 	UserID             int64
 	Platform           string
-	DailyUsageUSD      float64
-	WeeklyUsageUSD     float64
-	MonthlyUsageUSD    float64
+	DailyUsageCNY      float64
+	WeeklyUsageCNY     float64
+	MonthlyUsageCNY    float64
 	DailyWindowStart   time.Time
 	WeeklyWindowStart  time.Time
 	MonthlyWindowStart time.Time
@@ -32,12 +32,12 @@ type UserPlatformQuotaSnapshot struct {
 type UserPlatformQuotaRecord struct {
 	UserID          int64
 	Platform        string
-	DailyLimitUSD   *float64
-	WeeklyLimitUSD  *float64
-	MonthlyLimitUSD *float64
-	DailyUsageUSD   float64
-	WeeklyUsageUSD  float64
-	MonthlyUsageUSD float64
+	DailyLimitCNY   *float64
+	WeeklyLimitCNY  *float64
+	MonthlyLimitCNY *float64
+	DailyUsageCNY   float64
+	WeeklyUsageCNY  float64
+	MonthlyUsageCNY float64
 	// 窗口起始时间（可选，用于未来 reset 校验）
 	DailyWindowStart   *time.Time
 	WeeklyWindowStart  *time.Time
@@ -47,7 +47,7 @@ type UserPlatformQuotaRecord struct {
 // HasAnyLimit 报告该记录是否至少配置了一档限额（0 也算配置）。
 // 三档全空的记录视为未配置：不写入 user_platform_quotas，等价于不限额。
 func (r UserPlatformQuotaRecord) HasAnyLimit() bool {
-	return r.DailyLimitUSD != nil || r.WeeklyLimitUSD != nil || r.MonthlyLimitUSD != nil
+	return r.DailyLimitCNY != nil || r.WeeklyLimitCNY != nil || r.MonthlyLimitCNY != nil
 }
 
 // UserPlatformQuotaRepository 定义 service 层所需的 user × platform quota 数据访问端口。
@@ -64,7 +64,7 @@ type UserPlatformQuotaRepository interface {
 	// UpsertForUser 全量替换该用户所有平台限额配置（事务内）：
 	//   1. 软删除未在 records 中出现、或在 records 中但三档全空的所有 active 行
 	//   2. 对每条至少配置了一档限额的 record：UPDATE 已存在的 active 行；未命中时 INSERT
-	//      仅改 *_limit_usd + updated_at，保留 *_usage_usd / *_window_start。
+	//      仅改 *_limit_cny + updated_at，保留 *_usage_cny / *_window_start。
 	// 清空某平台的限额即软删该行并放弃其累计用量；之后再次配置限额会新建行、从新窗口起算。
 	// records 为空时仅执行步骤 1。
 	UpsertForUser(ctx context.Context, userID int64, records []UserPlatformQuotaRecord) error

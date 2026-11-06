@@ -122,6 +122,7 @@ type usageLogInsertPrepared struct {
 	createdAt      time.Time
 	requestID      string
 	rateMultiplier float64
+	actualCost     float64
 	requestType    int16
 	args           []any
 }
@@ -212,6 +213,20 @@ func (r *usageLogRepository) CreateBestEffort(ctx context.Context, log *service.
 	case <-ctx.Done():
 		return service.MarkUsageLogCreateDropped(ctx.Err())
 	}
+}
+
+// CreateBestEffortSync is the existing gateway synchronous fallback, with the
+// SAME unsettled-to-paid rule as the batched writer. Generic Create remains
+// insert-only for callers that use its inserted bool as an admission guard.
+func (r *usageLogRepository) CreateBestEffortSync(ctx context.Context, log *service.UsageLog) error {
+	if log == nil {
+		return nil
+	}
+	var executor sqlExecutor = r.sql
+	if tx := dbent.TxFromContext(ctx); tx != nil {
+		executor = tx.Client()
+	}
+	return execUsageLogInsertNoResult(ctx, executor, prepareUsageLogInsert(log))
 }
 
 func (r *usageLogRepository) createSingle(ctx context.Context, sqlq sqlExecutor, log *service.UsageLog) (bool, error) {
@@ -590,9 +605,15 @@ func (r *usageLogRepository) flushBestEffortBatch(db *sql.DB, batch []usageLogBe
 			}
 			groupsByKey[key] = group
 			groupOrder = append(groupOrder, group)
-			preparedList = append(preparedList, prepared)
+		} else if group.prepared.actualCost == 0 && prepared.actualCost > 0 {
+			// One batch may see a failed settlement followed by its successful
+			// replay. Keep completed facts, never downgrade a paid record.
+			group.prepared = prepared
 		}
 		group.reqs = append(group.reqs, req)
+	}
+	for _, group := range groupOrder {
+		preparedList = append(preparedList, group.prepared)
 	}
 
 	if len(preparedList) == 0 {
@@ -612,7 +633,7 @@ func (r *usageLogRepository) flushBestEffortBatch(db *sql.DB, batch []usageLogBe
 			singleErr := execUsageLogInsertNoResult(ctx, db, group.prepared)
 			if singleErr != nil {
 				logger.LegacyPrintf("repository.usage_log", "best-effort single fallback insert failed: %v", singleErr)
-			} else if group.prepared.requestID != "" && r != nil && r.bestEffortRecent != nil {
+			} else if group.prepared.actualCost > 0 && group.prepared.requestID != "" && r != nil && r.bestEffortRecent != nil {
 				r.bestEffortRecent.SetDefault(group.key, struct{}{})
 			}
 			for _, req := range group.reqs {
@@ -622,7 +643,7 @@ func (r *usageLogRepository) flushBestEffortBatch(db *sql.DB, batch []usageLogBe
 		return
 	}
 	for _, group := range groupOrder {
-		if group.prepared.requestID != "" && r != nil && r.bestEffortRecent != nil {
+		if group.prepared.actualCost > 0 && group.prepared.requestID != "" && r != nil && r.bestEffortRecent != nil {
 			r.bestEffortRecent.SetDefault(group.key, struct{}{})
 		}
 		for _, req := range group.reqs {
@@ -1165,11 +1186,38 @@ func buildUsageLogBestEffortInsertQuery(preparedList []usageLogInsertPrepared) (
 			native_compaction_v2,
 			created_at
 		FROM input
-		ON CONFLICT (request_id, api_key_id) DO NOTHING
 	`)
+	_, _ = query.WriteString(usageLogSettledConflictClause)
 
 	return query.String(), args
 }
+
+// Best-effort gateway records already distinguish unsettled (ActualCost=0)
+// from paid usage. Allow only that forward transition after a billing retry;
+// ordinary Create remains insert-only, and a paid record is immutable.
+// Identity and original creation time stay fixed; completed usage facts replace
+// the earlier placeholder. The same clause owns batch and single fallback.
+var usageLogSettledConflictClause = func() string {
+	columns := strings.Fields(`account_id model requested_model upstream_model
+ upstream_response_model upstream_model_mismatch group_id subscription_id
+ input_tokens output_tokens cache_creation_tokens cache_read_tokens
+ cache_creation_5m_tokens cache_creation_1h_tokens image_output_tokens
+ image_output_cost image_input_tokens image_input_cost input_cost output_cost
+ cache_creation_cost cache_read_cost total_cost actual_cost rate_multiplier
+ account_rate_multiplier billing_type request_type stream openai_ws_mode
+ duration_ms first_token_ms user_agent ip_address image_count image_size
+ image_input_size image_output_size image_size_source image_size_breakdown
+ video_count video_resolution video_duration_seconds service_tier reasoning_effort
+ requested_reasoning_effort inbound_endpoint upstream_endpoint cache_ttl_overridden
+ long_context_billing_applied channel_id model_mapping_chain billing_tier
+ billing_mode account_stats_cost upstream_request_id session_id native_compaction_v2`)
+	assignments := make([]string, 0, len(columns))
+	for _, column := range columns {
+		assignments = append(assignments, column+" = EXCLUDED."+column)
+	}
+	return " ON CONFLICT (request_id, api_key_id) DO UPDATE SET " + strings.Join(assignments, ", ") +
+		" WHERE usage_logs.user_id = EXCLUDED.user_id AND usage_logs.actual_cost = 0 AND EXCLUDED.actual_cost > 0"
+}()
 
 func execUsageLogInsertNoResult(ctx context.Context, sqlq sqlExecutor, prepared usageLogInsertPrepared) error {
 	_, err := sqlq.ExecContext(ctx, `
@@ -1244,8 +1292,7 @@ func execUsageLogInsertNoResult(ctx context.Context, sqlq sqlExecutor, prepared 
 			$20, $21, $22, $23, $24, $25,
 			$26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62
 		)
-		ON CONFLICT (request_id, api_key_id) DO NOTHING
-	`, prepared.args...)
+	`+usageLogSettledConflictClause, prepared.args...)
 	return err
 }
 
@@ -1303,6 +1350,7 @@ func prepareUsageLogInsert(log *service.UsageLog) usageLogInsertPrepared {
 		createdAt:      createdAt,
 		requestID:      requestID,
 		rateMultiplier: rateMultiplier,
+		actualCost:     log.ActualCost,
 		requestType:    requestType,
 		args: []any{
 			log.UserID,

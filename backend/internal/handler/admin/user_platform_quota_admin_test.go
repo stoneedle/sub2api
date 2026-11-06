@@ -97,11 +97,11 @@ func TestUpdateUserPlatformQuotas_Success(t *testing.T) {
 	h := buildTestHandler(repo, cache)
 
 	body := `{"quotas":[
-		{"platform":"anthropic","daily_limit_usd":10.0,"weekly_limit_usd":null,"monthly_limit_usd":100.0},
-		{"platform":"openai","daily_limit_usd":80.0,"weekly_limit_usd":300.0,"monthly_limit_usd":null},
-		{"platform":"gemini","daily_limit_usd":null,"weekly_limit_usd":null,"monthly_limit_usd":null},
-		{"platform":"antigravity","daily_limit_usd":null,"weekly_limit_usd":null,"monthly_limit_usd":null},
-		{"platform":"grok","daily_limit_usd":null,"weekly_limit_usd":null,"monthly_limit_usd":null}
+		{"platform":"anthropic","daily_limit_cny":10.0,"weekly_limit_cny":null,"monthly_limit_cny":100.0},
+		{"platform":"openai","daily_limit_cny":80.0,"weekly_limit_cny":300.0,"monthly_limit_cny":null},
+		{"platform":"gemini","daily_limit_cny":null,"weekly_limit_cny":null,"monthly_limit_cny":null},
+		{"platform":"antigravity","daily_limit_cny":null,"weekly_limit_cny":null,"monthly_limit_cny":null},
+		{"platform":"grok","daily_limit_cny":null,"weekly_limit_cny":null,"monthly_limit_cny":null}
 	]}`
 	c, w := putReq(t, body)
 	h.UpdateUserPlatformQuotas(c)
@@ -136,7 +136,7 @@ func TestUpdateUserPlatformQuotas_AllUnlimitedClearsRows(t *testing.T) {
 	h := buildTestHandler(repo, cache)
 
 	body := `{"quotas":[
-		{"platform":"anthropic","daily_limit_usd":null,"weekly_limit_usd":null,"monthly_limit_usd":null},
+		{"platform":"anthropic","daily_limit_cny":null,"weekly_limit_cny":null,"monthly_limit_cny":null},
 		{"platform":"openai"}
 	]}`
 	c, w := putReq(t, body)
@@ -154,7 +154,7 @@ func TestUpdateUserPlatformQuotas_AllUnlimitedClearsRows(t *testing.T) {
 
 	repo = &upsertCapturingQuotaRepo{}
 	h = buildTestHandler(repo, &billingCacheStub{})
-	c, w = putReq(t, `{"quotas":[{"platform":"gemini","daily_limit_usd":0}]}`)
+	c, w = putReq(t, `{"quotas":[{"platform":"gemini","daily_limit_cny":0}]}`)
 	h.UpdateUserPlatformQuotas(c)
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
@@ -162,7 +162,7 @@ func TestUpdateUserPlatformQuotas_AllUnlimitedClearsRows(t *testing.T) {
 	if len(repo.upsertCalls) != 1 || len(repo.upsertCalls[0].records) != 1 {
 		t.Fatalf("zero limit is a configured limit and must be upserted: %+v", repo.upsertCalls)
 	}
-	if r := repo.upsertCalls[0].records[0]; r.Platform != "gemini" || r.DailyLimitUSD == nil || *r.DailyLimitUSD != 0 {
+	if r := repo.upsertCalls[0].records[0]; r.Platform != "gemini" || r.DailyLimitCNY == nil || *r.DailyLimitCNY != 0 {
 		t.Errorf("unexpected record: %+v", r)
 	}
 }
@@ -170,8 +170,8 @@ func TestUpdateUserPlatformQuotas_AllUnlimitedClearsRows(t *testing.T) {
 func TestUpdateUserPlatformQuotas_RejectsDuplicatePlatform(t *testing.T) {
 	h := buildTestHandler(&upsertCapturingQuotaRepo{}, &billingCacheStub{})
 	body := `{"quotas":[
-		{"platform":"anthropic","daily_limit_usd":1},
-		{"platform":"anthropic","daily_limit_usd":2}
+		{"platform":"anthropic","daily_limit_cny":1},
+		{"platform":"anthropic","daily_limit_cny":2}
 	]}`
 	c, w := putReq(t, body)
 	h.UpdateUserPlatformQuotas(c)
@@ -182,7 +182,7 @@ func TestUpdateUserPlatformQuotas_RejectsDuplicatePlatform(t *testing.T) {
 
 func TestUpdateUserPlatformQuotas_RejectsInvalidPlatform(t *testing.T) {
 	h := buildTestHandler(&upsertCapturingQuotaRepo{}, &billingCacheStub{})
-	body := `{"quotas":[{"platform":"unknown","daily_limit_usd":1}]}`
+	body := `{"quotas":[{"platform":"unknown","daily_limit_cny":1}]}`
 	c, w := putReq(t, body)
 	h.UpdateUserPlatformQuotas(c)
 	if w.Code != http.StatusBadRequest {
@@ -192,7 +192,7 @@ func TestUpdateUserPlatformQuotas_RejectsInvalidPlatform(t *testing.T) {
 
 func TestUpdateUserPlatformQuotas_RejectsNegativeLimit(t *testing.T) {
 	h := buildTestHandler(&upsertCapturingQuotaRepo{}, &billingCacheStub{})
-	body := `{"quotas":[{"platform":"anthropic","daily_limit_usd":-1}]}`
+	body := `{"quotas":[{"platform":"anthropic","daily_limit_cny":-1}]}`
 	c, w := putReq(t, body)
 	h.UpdateUserPlatformQuotas(c)
 	if w.Code != http.StatusBadRequest {
@@ -221,7 +221,7 @@ func TestUpdateUserPlatformQuotas_ReturnsLatestState(t *testing.T) {
 	cache := &billingCacheStub{}
 	h := buildTestHandler(repo, cache)
 
-	body := `{"quotas":[{"platform":"anthropic","daily_limit_usd":10}]}`
+	body := `{"quotas":[{"platform":"anthropic","daily_limit_cny":10}]}`
 	c, w := putReq(t, body)
 	h.UpdateUserPlatformQuotas(c)
 	if !strings.Contains(w.Body.String(), `"platform_quotas"`) {
@@ -301,7 +301,7 @@ func TestUpdateUserPlatformQuotas_JSONErrorOnRepoFailure(t *testing.T) {
 	repo := &upsertCapturingQuotaRepo{upsertErr: errors.New("db down")}
 	cache := &billingCacheStub{}
 	h := buildTestHandler(repo, cache)
-	body := `{"quotas":[{"platform":"anthropic","daily_limit_usd":10}]}`
+	body := `{"quotas":[{"platform":"anthropic","daily_limit_cny":10}]}`
 	c, w := putReq(t, body)
 	h.UpdateUserPlatformQuotas(c)
 	if w.Code < 500 {
@@ -324,7 +324,7 @@ func TestUpdateUserPlatformQuotas_UserNotFound(t *testing.T) {
 		billingCache:          cache,
 		adminService:          adminSvc,
 	}
-	body := `{"quotas":[{"platform":"anthropic","daily_limit_usd":10}]}`
+	body := `{"quotas":[{"platform":"anthropic","daily_limit_cny":10}]}`
 	c, w := putReq(t, body)
 	h.UpdateUserPlatformQuotas(c)
 	if w.Code != http.StatusNotFound {

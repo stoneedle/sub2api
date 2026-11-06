@@ -12,15 +12,15 @@ import (
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 )
 
-// normalizePlanCurrency validates and normalizes the display-only currency label.
-// Empty means "no label" and is kept as-is so existing plans stay unchanged.
+// normalizePlanCurrency normalizes the subscription price denomination and
+// enforces the station's single supported collection currency.
 func normalizePlanCurrency(raw string) (string, error) {
-	if strings.TrimSpace(raw) == "" {
-		return "", nil
-	}
 	currency, err := payment.NormalizePaymentCurrency(raw)
 	if err != nil {
 		return "", infraerrors.BadRequest("PLAN_CURRENCY_INVALID", "currency must be a 3-letter ISO currency code")
+	}
+	if currency != payment.DefaultPaymentCurrency {
+		return "", infraerrors.BadRequest("PAYMENT_CURRENCY_UNSUPPORTED", "subscription plans must be priced in CNY")
 	}
 	return currency, nil
 }
@@ -82,9 +82,9 @@ type PlanGroupInfo struct {
 	PeakStart          string   `json:"peak_start"`
 	PeakEnd            string   `json:"peak_end"`
 	PeakRateMultiplier float64  `json:"peak_rate_multiplier"`
-	DailyLimitUSD      *float64 `json:"daily_limit_usd"`
-	WeeklyLimitUSD     *float64 `json:"weekly_limit_usd"`
-	MonthlyLimitUSD    *float64 `json:"monthly_limit_usd"`
+	DailyLimitCNY      *float64 `json:"daily_limit_cny"`
+	WeeklyLimitCNY     *float64 `json:"weekly_limit_cny"`
+	MonthlyLimitCNY    *float64 `json:"monthly_limit_cny"`
 	ModelScopes        []string `json:"supported_model_scopes"`
 
 	// 不对外输出；handler 按请求语言用它换出 Name 的译文。
@@ -118,9 +118,9 @@ func (s *PaymentConfigService) GetGroupInfoMap(ctx context.Context, plans []*dbe
 			PeakStart:          g.PeakStart,
 			PeakEnd:            g.PeakEnd,
 			PeakRateMultiplier: g.PeakRateMultiplier,
-			DailyLimitUSD:      g.DailyLimitUsd,
-			WeeklyLimitUSD:     g.WeeklyLimitUsd,
-			MonthlyLimitUSD:    g.MonthlyLimitUsd,
+			DailyLimitCNY:      g.DailyLimitCny,
+			WeeklyLimitCNY:     g.WeeklyLimitCny,
+			MonthlyLimitCNY:    g.MonthlyLimitCny,
 			ModelScopes:        g.SupportedModelScopes,
 			I18n:               g.I18n,
 		}

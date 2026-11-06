@@ -37,7 +37,7 @@ func TestAdminGetUserPlatformQuotas_IncludesWindowStart(t *testing.T) {
 	start := time.Now().Add(-1 * time.Hour)
 	repo := &fakeQuotaRepoForAdmin{records: []service.UserPlatformQuotaRecord{{
 		UserID: 99, Platform: "anthropic",
-		DailyUsageUSD: 1.0, DailyWindowStart: &start,
+		DailyUsageCNY: 1.0, DailyWindowStart: &start,
 	}}}
 	h := &UserHandler{userPlatformQuotaRepo: repo, adminService: newStubAdminService()}
 	gin.SetMode(gin.TestMode)

@@ -147,44 +147,44 @@ func (_c *UserSubscriptionCreate) SetNillableMonthlyWindowStart(v *time.Time) *U
 	return _c
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (_c *UserSubscriptionCreate) SetDailyUsageUsd(v float64) *UserSubscriptionCreate {
-	_c.mutation.SetDailyUsageUsd(v)
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (_c *UserSubscriptionCreate) SetDailyUsageCny(v float64) *UserSubscriptionCreate {
+	_c.mutation.SetDailyUsageCny(v)
 	return _c
 }
 
-// SetNillableDailyUsageUsd sets the "daily_usage_usd" field if the given value is not nil.
-func (_c *UserSubscriptionCreate) SetNillableDailyUsageUsd(v *float64) *UserSubscriptionCreate {
+// SetNillableDailyUsageCny sets the "daily_usage_cny" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableDailyUsageCny(v *float64) *UserSubscriptionCreate {
 	if v != nil {
-		_c.SetDailyUsageUsd(*v)
+		_c.SetDailyUsageCny(*v)
 	}
 	return _c
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (_c *UserSubscriptionCreate) SetWeeklyUsageUsd(v float64) *UserSubscriptionCreate {
-	_c.mutation.SetWeeklyUsageUsd(v)
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (_c *UserSubscriptionCreate) SetWeeklyUsageCny(v float64) *UserSubscriptionCreate {
+	_c.mutation.SetWeeklyUsageCny(v)
 	return _c
 }
 
-// SetNillableWeeklyUsageUsd sets the "weekly_usage_usd" field if the given value is not nil.
-func (_c *UserSubscriptionCreate) SetNillableWeeklyUsageUsd(v *float64) *UserSubscriptionCreate {
+// SetNillableWeeklyUsageCny sets the "weekly_usage_cny" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableWeeklyUsageCny(v *float64) *UserSubscriptionCreate {
 	if v != nil {
-		_c.SetWeeklyUsageUsd(*v)
+		_c.SetWeeklyUsageCny(*v)
 	}
 	return _c
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (_c *UserSubscriptionCreate) SetMonthlyUsageUsd(v float64) *UserSubscriptionCreate {
-	_c.mutation.SetMonthlyUsageUsd(v)
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (_c *UserSubscriptionCreate) SetMonthlyUsageCny(v float64) *UserSubscriptionCreate {
+	_c.mutation.SetMonthlyUsageCny(v)
 	return _c
 }
 
-// SetNillableMonthlyUsageUsd sets the "monthly_usage_usd" field if the given value is not nil.
-func (_c *UserSubscriptionCreate) SetNillableMonthlyUsageUsd(v *float64) *UserSubscriptionCreate {
+// SetNillableMonthlyUsageCny sets the "monthly_usage_cny" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableMonthlyUsageCny(v *float64) *UserSubscriptionCreate {
 	if v != nil {
-		_c.SetMonthlyUsageUsd(*v)
+		_c.SetMonthlyUsageCny(*v)
 	}
 	return _c
 }
@@ -330,17 +330,17 @@ func (_c *UserSubscriptionCreate) defaults() error {
 		v := usersubscription.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
-	if _, ok := _c.mutation.DailyUsageUsd(); !ok {
-		v := usersubscription.DefaultDailyUsageUsd
-		_c.mutation.SetDailyUsageUsd(v)
+	if _, ok := _c.mutation.DailyUsageCny(); !ok {
+		v := usersubscription.DefaultDailyUsageCny
+		_c.mutation.SetDailyUsageCny(v)
 	}
-	if _, ok := _c.mutation.WeeklyUsageUsd(); !ok {
-		v := usersubscription.DefaultWeeklyUsageUsd
-		_c.mutation.SetWeeklyUsageUsd(v)
+	if _, ok := _c.mutation.WeeklyUsageCny(); !ok {
+		v := usersubscription.DefaultWeeklyUsageCny
+		_c.mutation.SetWeeklyUsageCny(v)
 	}
-	if _, ok := _c.mutation.MonthlyUsageUsd(); !ok {
-		v := usersubscription.DefaultMonthlyUsageUsd
-		_c.mutation.SetMonthlyUsageUsd(v)
+	if _, ok := _c.mutation.MonthlyUsageCny(); !ok {
+		v := usersubscription.DefaultMonthlyUsageCny
+		_c.mutation.SetMonthlyUsageCny(v)
 	}
 	if _, ok := _c.mutation.AssignedAt(); !ok {
 		if usersubscription.DefaultAssignedAt == nil {
@@ -380,14 +380,14 @@ func (_c *UserSubscriptionCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "UserSubscription.status": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.DailyUsageUsd(); !ok {
-		return &ValidationError{Name: "daily_usage_usd", err: errors.New(`ent: missing required field "UserSubscription.daily_usage_usd"`)}
+	if _, ok := _c.mutation.DailyUsageCny(); !ok {
+		return &ValidationError{Name: "daily_usage_cny", err: errors.New(`ent: missing required field "UserSubscription.daily_usage_cny"`)}
 	}
-	if _, ok := _c.mutation.WeeklyUsageUsd(); !ok {
-		return &ValidationError{Name: "weekly_usage_usd", err: errors.New(`ent: missing required field "UserSubscription.weekly_usage_usd"`)}
+	if _, ok := _c.mutation.WeeklyUsageCny(); !ok {
+		return &ValidationError{Name: "weekly_usage_cny", err: errors.New(`ent: missing required field "UserSubscription.weekly_usage_cny"`)}
 	}
-	if _, ok := _c.mutation.MonthlyUsageUsd(); !ok {
-		return &ValidationError{Name: "monthly_usage_usd", err: errors.New(`ent: missing required field "UserSubscription.monthly_usage_usd"`)}
+	if _, ok := _c.mutation.MonthlyUsageCny(); !ok {
+		return &ValidationError{Name: "monthly_usage_cny", err: errors.New(`ent: missing required field "UserSubscription.monthly_usage_cny"`)}
 	}
 	if _, ok := _c.mutation.AssignedAt(); !ok {
 		return &ValidationError{Name: "assigned_at", err: errors.New(`ent: missing required field "UserSubscription.assigned_at"`)}
@@ -461,17 +461,17 @@ func (_c *UserSubscriptionCreate) createSpec() (*UserSubscription, *sqlgraph.Cre
 		_spec.SetField(usersubscription.FieldMonthlyWindowStart, field.TypeTime, value)
 		_node.MonthlyWindowStart = &value
 	}
-	if value, ok := _c.mutation.DailyUsageUsd(); ok {
-		_spec.SetField(usersubscription.FieldDailyUsageUsd, field.TypeFloat64, value)
-		_node.DailyUsageUsd = value
+	if value, ok := _c.mutation.DailyUsageCny(); ok {
+		_spec.SetField(usersubscription.FieldDailyUsageCny, field.TypeFloat64, value)
+		_node.DailyUsageCny = value
 	}
-	if value, ok := _c.mutation.WeeklyUsageUsd(); ok {
-		_spec.SetField(usersubscription.FieldWeeklyUsageUsd, field.TypeFloat64, value)
-		_node.WeeklyUsageUsd = value
+	if value, ok := _c.mutation.WeeklyUsageCny(); ok {
+		_spec.SetField(usersubscription.FieldWeeklyUsageCny, field.TypeFloat64, value)
+		_node.WeeklyUsageCny = value
 	}
-	if value, ok := _c.mutation.MonthlyUsageUsd(); ok {
-		_spec.SetField(usersubscription.FieldMonthlyUsageUsd, field.TypeFloat64, value)
-		_node.MonthlyUsageUsd = value
+	if value, ok := _c.mutation.MonthlyUsageCny(); ok {
+		_spec.SetField(usersubscription.FieldMonthlyUsageCny, field.TypeFloat64, value)
+		_node.MonthlyUsageCny = value
 	}
 	if value, ok := _c.mutation.AssignedAt(); ok {
 		_spec.SetField(usersubscription.FieldAssignedAt, field.TypeTime, value)
@@ -744,57 +744,57 @@ func (u *UserSubscriptionUpsert) ClearMonthlyWindowStart() *UserSubscriptionUpse
 	return u
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (u *UserSubscriptionUpsert) SetDailyUsageUsd(v float64) *UserSubscriptionUpsert {
-	u.Set(usersubscription.FieldDailyUsageUsd, v)
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (u *UserSubscriptionUpsert) SetDailyUsageCny(v float64) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldDailyUsageCny, v)
 	return u
 }
 
-// UpdateDailyUsageUsd sets the "daily_usage_usd" field to the value that was provided on create.
-func (u *UserSubscriptionUpsert) UpdateDailyUsageUsd() *UserSubscriptionUpsert {
-	u.SetExcluded(usersubscription.FieldDailyUsageUsd)
+// UpdateDailyUsageCny sets the "daily_usage_cny" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateDailyUsageCny() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldDailyUsageCny)
 	return u
 }
 
-// AddDailyUsageUsd adds v to the "daily_usage_usd" field.
-func (u *UserSubscriptionUpsert) AddDailyUsageUsd(v float64) *UserSubscriptionUpsert {
-	u.Add(usersubscription.FieldDailyUsageUsd, v)
+// AddDailyUsageCny adds v to the "daily_usage_cny" field.
+func (u *UserSubscriptionUpsert) AddDailyUsageCny(v float64) *UserSubscriptionUpsert {
+	u.Add(usersubscription.FieldDailyUsageCny, v)
 	return u
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (u *UserSubscriptionUpsert) SetWeeklyUsageUsd(v float64) *UserSubscriptionUpsert {
-	u.Set(usersubscription.FieldWeeklyUsageUsd, v)
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (u *UserSubscriptionUpsert) SetWeeklyUsageCny(v float64) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldWeeklyUsageCny, v)
 	return u
 }
 
-// UpdateWeeklyUsageUsd sets the "weekly_usage_usd" field to the value that was provided on create.
-func (u *UserSubscriptionUpsert) UpdateWeeklyUsageUsd() *UserSubscriptionUpsert {
-	u.SetExcluded(usersubscription.FieldWeeklyUsageUsd)
+// UpdateWeeklyUsageCny sets the "weekly_usage_cny" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateWeeklyUsageCny() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldWeeklyUsageCny)
 	return u
 }
 
-// AddWeeklyUsageUsd adds v to the "weekly_usage_usd" field.
-func (u *UserSubscriptionUpsert) AddWeeklyUsageUsd(v float64) *UserSubscriptionUpsert {
-	u.Add(usersubscription.FieldWeeklyUsageUsd, v)
+// AddWeeklyUsageCny adds v to the "weekly_usage_cny" field.
+func (u *UserSubscriptionUpsert) AddWeeklyUsageCny(v float64) *UserSubscriptionUpsert {
+	u.Add(usersubscription.FieldWeeklyUsageCny, v)
 	return u
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (u *UserSubscriptionUpsert) SetMonthlyUsageUsd(v float64) *UserSubscriptionUpsert {
-	u.Set(usersubscription.FieldMonthlyUsageUsd, v)
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (u *UserSubscriptionUpsert) SetMonthlyUsageCny(v float64) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldMonthlyUsageCny, v)
 	return u
 }
 
-// UpdateMonthlyUsageUsd sets the "monthly_usage_usd" field to the value that was provided on create.
-func (u *UserSubscriptionUpsert) UpdateMonthlyUsageUsd() *UserSubscriptionUpsert {
-	u.SetExcluded(usersubscription.FieldMonthlyUsageUsd)
+// UpdateMonthlyUsageCny sets the "monthly_usage_cny" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateMonthlyUsageCny() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldMonthlyUsageCny)
 	return u
 }
 
-// AddMonthlyUsageUsd adds v to the "monthly_usage_usd" field.
-func (u *UserSubscriptionUpsert) AddMonthlyUsageUsd(v float64) *UserSubscriptionUpsert {
-	u.Add(usersubscription.FieldMonthlyUsageUsd, v)
+// AddMonthlyUsageCny adds v to the "monthly_usage_cny" field.
+func (u *UserSubscriptionUpsert) AddMonthlyUsageCny(v float64) *UserSubscriptionUpsert {
+	u.Add(usersubscription.FieldMonthlyUsageCny, v)
 	return u
 }
 
@@ -1059,66 +1059,66 @@ func (u *UserSubscriptionUpsertOne) ClearMonthlyWindowStart() *UserSubscriptionU
 	})
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (u *UserSubscriptionUpsertOne) SetDailyUsageUsd(v float64) *UserSubscriptionUpsertOne {
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (u *UserSubscriptionUpsertOne) SetDailyUsageCny(v float64) *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.SetDailyUsageUsd(v)
+		s.SetDailyUsageCny(v)
 	})
 }
 
-// AddDailyUsageUsd adds v to the "daily_usage_usd" field.
-func (u *UserSubscriptionUpsertOne) AddDailyUsageUsd(v float64) *UserSubscriptionUpsertOne {
+// AddDailyUsageCny adds v to the "daily_usage_cny" field.
+func (u *UserSubscriptionUpsertOne) AddDailyUsageCny(v float64) *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.AddDailyUsageUsd(v)
+		s.AddDailyUsageCny(v)
 	})
 }
 
-// UpdateDailyUsageUsd sets the "daily_usage_usd" field to the value that was provided on create.
-func (u *UserSubscriptionUpsertOne) UpdateDailyUsageUsd() *UserSubscriptionUpsertOne {
+// UpdateDailyUsageCny sets the "daily_usage_cny" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateDailyUsageCny() *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.UpdateDailyUsageUsd()
+		s.UpdateDailyUsageCny()
 	})
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (u *UserSubscriptionUpsertOne) SetWeeklyUsageUsd(v float64) *UserSubscriptionUpsertOne {
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (u *UserSubscriptionUpsertOne) SetWeeklyUsageCny(v float64) *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.SetWeeklyUsageUsd(v)
+		s.SetWeeklyUsageCny(v)
 	})
 }
 
-// AddWeeklyUsageUsd adds v to the "weekly_usage_usd" field.
-func (u *UserSubscriptionUpsertOne) AddWeeklyUsageUsd(v float64) *UserSubscriptionUpsertOne {
+// AddWeeklyUsageCny adds v to the "weekly_usage_cny" field.
+func (u *UserSubscriptionUpsertOne) AddWeeklyUsageCny(v float64) *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.AddWeeklyUsageUsd(v)
+		s.AddWeeklyUsageCny(v)
 	})
 }
 
-// UpdateWeeklyUsageUsd sets the "weekly_usage_usd" field to the value that was provided on create.
-func (u *UserSubscriptionUpsertOne) UpdateWeeklyUsageUsd() *UserSubscriptionUpsertOne {
+// UpdateWeeklyUsageCny sets the "weekly_usage_cny" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateWeeklyUsageCny() *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.UpdateWeeklyUsageUsd()
+		s.UpdateWeeklyUsageCny()
 	})
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (u *UserSubscriptionUpsertOne) SetMonthlyUsageUsd(v float64) *UserSubscriptionUpsertOne {
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (u *UserSubscriptionUpsertOne) SetMonthlyUsageCny(v float64) *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.SetMonthlyUsageUsd(v)
+		s.SetMonthlyUsageCny(v)
 	})
 }
 
-// AddMonthlyUsageUsd adds v to the "monthly_usage_usd" field.
-func (u *UserSubscriptionUpsertOne) AddMonthlyUsageUsd(v float64) *UserSubscriptionUpsertOne {
+// AddMonthlyUsageCny adds v to the "monthly_usage_cny" field.
+func (u *UserSubscriptionUpsertOne) AddMonthlyUsageCny(v float64) *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.AddMonthlyUsageUsd(v)
+		s.AddMonthlyUsageCny(v)
 	})
 }
 
-// UpdateMonthlyUsageUsd sets the "monthly_usage_usd" field to the value that was provided on create.
-func (u *UserSubscriptionUpsertOne) UpdateMonthlyUsageUsd() *UserSubscriptionUpsertOne {
+// UpdateMonthlyUsageCny sets the "monthly_usage_cny" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateMonthlyUsageCny() *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.UpdateMonthlyUsageUsd()
+		s.UpdateMonthlyUsageCny()
 	})
 }
 
@@ -1557,66 +1557,66 @@ func (u *UserSubscriptionUpsertBulk) ClearMonthlyWindowStart() *UserSubscription
 	})
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (u *UserSubscriptionUpsertBulk) SetDailyUsageUsd(v float64) *UserSubscriptionUpsertBulk {
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (u *UserSubscriptionUpsertBulk) SetDailyUsageCny(v float64) *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.SetDailyUsageUsd(v)
+		s.SetDailyUsageCny(v)
 	})
 }
 
-// AddDailyUsageUsd adds v to the "daily_usage_usd" field.
-func (u *UserSubscriptionUpsertBulk) AddDailyUsageUsd(v float64) *UserSubscriptionUpsertBulk {
+// AddDailyUsageCny adds v to the "daily_usage_cny" field.
+func (u *UserSubscriptionUpsertBulk) AddDailyUsageCny(v float64) *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.AddDailyUsageUsd(v)
+		s.AddDailyUsageCny(v)
 	})
 }
 
-// UpdateDailyUsageUsd sets the "daily_usage_usd" field to the value that was provided on create.
-func (u *UserSubscriptionUpsertBulk) UpdateDailyUsageUsd() *UserSubscriptionUpsertBulk {
+// UpdateDailyUsageCny sets the "daily_usage_cny" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateDailyUsageCny() *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.UpdateDailyUsageUsd()
+		s.UpdateDailyUsageCny()
 	})
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (u *UserSubscriptionUpsertBulk) SetWeeklyUsageUsd(v float64) *UserSubscriptionUpsertBulk {
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (u *UserSubscriptionUpsertBulk) SetWeeklyUsageCny(v float64) *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.SetWeeklyUsageUsd(v)
+		s.SetWeeklyUsageCny(v)
 	})
 }
 
-// AddWeeklyUsageUsd adds v to the "weekly_usage_usd" field.
-func (u *UserSubscriptionUpsertBulk) AddWeeklyUsageUsd(v float64) *UserSubscriptionUpsertBulk {
+// AddWeeklyUsageCny adds v to the "weekly_usage_cny" field.
+func (u *UserSubscriptionUpsertBulk) AddWeeklyUsageCny(v float64) *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.AddWeeklyUsageUsd(v)
+		s.AddWeeklyUsageCny(v)
 	})
 }
 
-// UpdateWeeklyUsageUsd sets the "weekly_usage_usd" field to the value that was provided on create.
-func (u *UserSubscriptionUpsertBulk) UpdateWeeklyUsageUsd() *UserSubscriptionUpsertBulk {
+// UpdateWeeklyUsageCny sets the "weekly_usage_cny" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateWeeklyUsageCny() *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.UpdateWeeklyUsageUsd()
+		s.UpdateWeeklyUsageCny()
 	})
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (u *UserSubscriptionUpsertBulk) SetMonthlyUsageUsd(v float64) *UserSubscriptionUpsertBulk {
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (u *UserSubscriptionUpsertBulk) SetMonthlyUsageCny(v float64) *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.SetMonthlyUsageUsd(v)
+		s.SetMonthlyUsageCny(v)
 	})
 }
 
-// AddMonthlyUsageUsd adds v to the "monthly_usage_usd" field.
-func (u *UserSubscriptionUpsertBulk) AddMonthlyUsageUsd(v float64) *UserSubscriptionUpsertBulk {
+// AddMonthlyUsageCny adds v to the "monthly_usage_cny" field.
+func (u *UserSubscriptionUpsertBulk) AddMonthlyUsageCny(v float64) *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.AddMonthlyUsageUsd(v)
+		s.AddMonthlyUsageCny(v)
 	})
 }
 
-// UpdateMonthlyUsageUsd sets the "monthly_usage_usd" field to the value that was provided on create.
-func (u *UserSubscriptionUpsertBulk) UpdateMonthlyUsageUsd() *UserSubscriptionUpsertBulk {
+// UpdateMonthlyUsageCny sets the "monthly_usage_cny" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateMonthlyUsageCny() *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
-		s.UpdateMonthlyUsageUsd()
+		s.UpdateMonthlyUsageCny()
 	})
 }
 

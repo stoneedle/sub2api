@@ -161,14 +161,14 @@ type SettingService struct {
 
 // DefaultPlatformQuotaSetting 单 platform 三档限额（nil = 沿用上层；0 = 显式禁用；>0 = 上限）
 type DefaultPlatformQuotaSetting struct {
-	DailyLimitUSD   *float64 `json:"daily"`
-	WeeklyLimitUSD  *float64 `json:"weekly"`
-	MonthlyLimitUSD *float64 `json:"monthly"`
+	DailyLimitCNY   *float64 `json:"daily"`
+	WeeklyLimitCNY  *float64 `json:"weekly"`
+	MonthlyLimitCNY *float64 `json:"monthly"`
 }
 
 // HasAnyLimit 报告是否至少配置了一档限额（0 也算配置）。nil receiver 视为未配置。
 func (q *DefaultPlatformQuotaSetting) HasAnyLimit() bool {
-	return q != nil && (q.DailyLimitUSD != nil || q.WeeklyLimitUSD != nil || q.MonthlyLimitUSD != nil)
+	return q != nil && (q.DailyLimitCNY != nil || q.WeeklyLimitCNY != nil || q.MonthlyLimitCNY != nil)
 }
 
 type ProviderDefaultGrantSettings struct {

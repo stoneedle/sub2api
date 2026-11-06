@@ -1110,12 +1110,12 @@ pricing:
   # 覆盖补丁文件（可选，优先级最高）：条目按字段浅合并覆盖目录/回退数据，
   # 字段值为 null 表示删除该字段。模型名须与目录键完全一致。
   # 修改后在下一次哈希检查时按内容哈希自动重载，无需重启。
-  # Gemini explicit context caching storage price (USD per token per hour) comes
+  # Gemini explicit context caching storage billing price (CNY per token per hour) comes
   # from the field cache_storage_cost_per_token_per_hour here, e.g.
   # {"gemini-3.8-flash": {"cache_storage_cost_per_token_per_hour": 0.0000005}};
   # without it, built-in official prices apply (released models first, then the
   # Pro / Flash series rate). Models with no price at all reject POST /v1beta/cachedContents.
-  # Gemini 显式缓存存储单价（每 token 每小时，USD）优先取这里的 cache_storage_cost_per_token_per_hour 字段，
+  # Gemini 显式缓存存储计费单价（每 token 每小时，CNY）优先取这里的 cache_storage_cost_per_token_per_hour 字段，
   # 未配置时使用内置官方价（先按已发布型号，再按 Pro / Flash 系列兜底）；两者都没有的模型拒绝创建缓存。
   # 目录中不存在的模型条目还须同时提供 input_cost_per_token / output_cost_per_token。
   # override_file: "./data/model_pricing_overrides.json"
@@ -1177,9 +1177,9 @@ billing:
     # 估算输出 / 输入 token 上限
     max_output_tokens: 128000
     max_input_tokens: 200000
-    # Cap for a single reservation in USD (0 = no cap)
-    # 单请求预留金额上限（USD，0 为不设上限）
-    max_reservation_usd: 0
+    # Cap for a single reservation in CNY (0 = no cap)
+    # 单请求预留金额上限（CNY，0 为不设上限）
+    max_reservation_cny: 0
     # When a request cannot be priced (no base / group / channel pricing for the
     # billing model), reject it instead of admitting it without reservation.
     # 无法为请求定价（计费模型无基础/分组/渠道定价）时拒绝请求；默认 false 为放行不预留（节流告警日志）

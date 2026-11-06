@@ -5,8 +5,8 @@ import UserBalanceHistoryModal from '../UserBalanceHistoryModal.vue'
 
 const mocks = vi.hoisted(() => ({ getUserBalanceHistory: vi.fn() }))
 vi.mock('@/api/admin', () => ({ adminAPI: { users: mocks } }))
-vi.mock('@/utils/format', () => ({ formatDateTime: () => 'date' }))
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('@/utils/format', async () => ({ ...(await vi.importActual('@/utils/format')), formatDateTime: () => 'date' }))
+vi.mock('vue-i18n', async () => ({ ...(await vi.importActual('vue-i18n')), useI18n: () => ({ t: (key: string) => key }) }))
 enableAutoUnmount(afterEach)
 beforeEach(() => { vi.clearAllMocks(); vi.spyOn(console, 'error').mockImplementation(() => {}) })
 afterEach(() => vi.restoreAllMocks())
@@ -29,6 +29,16 @@ async function openDialog() {
 }
 
 describe('UserBalanceHistoryModal request ordering', () => {
+  it('shows exact gift credit as a gift rather than a paid recharge or concurrency', async () => {
+    mocks.getUserBalanceHistory.mockResolvedValue({ items: [{ id: 1, code: 'GIFT-CODE', type: 'balance_gift', value: 0.00000028 }], total: 1, total_recharged: 0 })
+    const wrapper = await openDialog()
+    await flushPromises()
+    expect(wrapper.text()).toContain('redeem.balanceAddedGift')
+    expect(wrapper.text()).toContain('+¥0.00000028')
+    expect(wrapper.text()).not.toContain('common.unknown')
+    expect(wrapper.text()).toContain('admin.users.totalRecharged: ¥0.00')
+  })
+
   it('keeps the new user history when an old response finishes later', async () => {
     const old = deferred()
     mocks.getUserBalanceHistory.mockReturnValueOnce(old.promise).mockResolvedValueOnce(result(20))
@@ -40,7 +50,7 @@ describe('UserBalanceHistoryModal request ordering', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('History 20')
     expect(wrapper.text()).not.toContain('History 10')
-    expect(wrapper.text()).toContain('$20.00')
+    expect(wrapper.text()).toContain('¥20.00')
   })
 
   it('does not end the current filter loading state when an old request finishes', async () => {

@@ -37,7 +37,7 @@ func newMidnightTestSub(dailyWindowStart time.Time, base time.Time) *UserSubscri
 		GroupID:          20,
 		StartsAt:         base.AddDate(0, 0, -3),
 		ExpiresAt:        base.AddDate(0, 0, 30),
-		DailyUsageUSD:    43.34,
+		DailyUsageCNY:    43.34,
 		DailyWindowStart: &start,
 	}
 }
@@ -58,7 +58,7 @@ func TestCheckAndResetWindows_DailyResetsAtMidnightNotRollingAnchor(t *testing.T
 
 	require.True(t, repo.resetCalled, "跨 0 点后日窗口必须重置")
 	require.Equal(t, base.AddDate(0, 0, 1), repo.newWindowStart, "新窗口起点应为当天 0 点")
-	require.Zero(t, sub.DailyUsageUSD)
+	require.Zero(t, sub.DailyUsageCNY)
 	require.Equal(t, base.AddDate(0, 0, 1), *sub.DailyWindowStart)
 }
 
@@ -76,7 +76,7 @@ func TestCheckAndResetWindows_DailyNoResetWithinSameCalendarDay(t *testing.T) {
 	require.NoError(t, svc.CheckAndResetWindows(context.Background(), sub))
 
 	require.False(t, repo.resetCalled, "同一日历日内不应重置日窗口")
-	require.Equal(t, 43.34, sub.DailyUsageUSD)
+	require.Equal(t, 43.34, sub.DailyUsageCNY)
 }
 
 // 0.1.170/171 期间产生的滚动锚点（如多日前的 17:18）自愈：下一次维护即拉回今天 0 点。
@@ -131,7 +131,7 @@ func TestNormalizeExpiredWindows_DailyUsageClearsAfterMidnight(t *testing.T) {
 	subs := []UserSubscription{*newMidnightTestSub(manualResetAt, base)}
 	normalizeExpiredWindowsAt(subs, now)
 
-	require.Zero(t, subs[0].DailyUsageUSD, "跨 0 点后展示的日用量应清零")
+	require.Zero(t, subs[0].DailyUsageCNY, "跨 0 点后展示的日用量应清零")
 	require.Nil(t, subs[0].DailyWindowStart)
 }
 
@@ -151,12 +151,12 @@ func TestCheckAndResetWindows_OneTimeDailyCardStillExemptFromMidnightReset(t *te
 		GroupID:          20,
 		StartsAt:         startsAt,
 		ExpiresAt:        startsAt.AddDate(0, 0, 1),
-		DailyUsageUSD:    10,
+		DailyUsageCNY:    10,
 		DailyWindowStart: &anchor,
 	}
 
 	require.NoError(t, svc.CheckAndResetWindows(context.Background(), sub))
 
 	require.False(t, repo.resetCalled, "日卡为一次性配额，跨 0 点不应重置")
-	require.Equal(t, 10.0, sub.DailyUsageUSD)
+	require.Equal(t, 10.0, sub.DailyUsageCNY)
 }

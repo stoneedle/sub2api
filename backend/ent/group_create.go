@@ -238,44 +238,44 @@ func (_c *GroupCreate) SetNillableSubscriptionType(v *string) *GroupCreate {
 	return _c
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (_c *GroupCreate) SetDailyLimitUsd(v float64) *GroupCreate {
-	_c.mutation.SetDailyLimitUsd(v)
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (_c *GroupCreate) SetDailyLimitCny(v float64) *GroupCreate {
+	_c.mutation.SetDailyLimitCny(v)
 	return _c
 }
 
-// SetNillableDailyLimitUsd sets the "daily_limit_usd" field if the given value is not nil.
-func (_c *GroupCreate) SetNillableDailyLimitUsd(v *float64) *GroupCreate {
+// SetNillableDailyLimitCny sets the "daily_limit_cny" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableDailyLimitCny(v *float64) *GroupCreate {
 	if v != nil {
-		_c.SetDailyLimitUsd(*v)
+		_c.SetDailyLimitCny(*v)
 	}
 	return _c
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (_c *GroupCreate) SetWeeklyLimitUsd(v float64) *GroupCreate {
-	_c.mutation.SetWeeklyLimitUsd(v)
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (_c *GroupCreate) SetWeeklyLimitCny(v float64) *GroupCreate {
+	_c.mutation.SetWeeklyLimitCny(v)
 	return _c
 }
 
-// SetNillableWeeklyLimitUsd sets the "weekly_limit_usd" field if the given value is not nil.
-func (_c *GroupCreate) SetNillableWeeklyLimitUsd(v *float64) *GroupCreate {
+// SetNillableWeeklyLimitCny sets the "weekly_limit_cny" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableWeeklyLimitCny(v *float64) *GroupCreate {
 	if v != nil {
-		_c.SetWeeklyLimitUsd(*v)
+		_c.SetWeeklyLimitCny(*v)
 	}
 	return _c
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (_c *GroupCreate) SetMonthlyLimitUsd(v float64) *GroupCreate {
-	_c.mutation.SetMonthlyLimitUsd(v)
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (_c *GroupCreate) SetMonthlyLimitCny(v float64) *GroupCreate {
+	_c.mutation.SetMonthlyLimitCny(v)
 	return _c
 }
 
-// SetNillableMonthlyLimitUsd sets the "monthly_limit_usd" field if the given value is not nil.
-func (_c *GroupCreate) SetNillableMonthlyLimitUsd(v *float64) *GroupCreate {
+// SetNillableMonthlyLimitCny sets the "monthly_limit_cny" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableMonthlyLimitCny(v *float64) *GroupCreate {
 	if v != nil {
-		_c.SetMonthlyLimitUsd(*v)
+		_c.SetMonthlyLimitCny(*v)
 	}
 	return _c
 }
@@ -1522,17 +1522,17 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 		_spec.SetField(group.FieldSubscriptionType, field.TypeString, value)
 		_node.SubscriptionType = value
 	}
-	if value, ok := _c.mutation.DailyLimitUsd(); ok {
-		_spec.SetField(group.FieldDailyLimitUsd, field.TypeFloat64, value)
-		_node.DailyLimitUsd = &value
+	if value, ok := _c.mutation.DailyLimitCny(); ok {
+		_spec.SetField(group.FieldDailyLimitCny, field.TypeFloat64, value)
+		_node.DailyLimitCny = &value
 	}
-	if value, ok := _c.mutation.WeeklyLimitUsd(); ok {
-		_spec.SetField(group.FieldWeeklyLimitUsd, field.TypeFloat64, value)
-		_node.WeeklyLimitUsd = &value
+	if value, ok := _c.mutation.WeeklyLimitCny(); ok {
+		_spec.SetField(group.FieldWeeklyLimitCny, field.TypeFloat64, value)
+		_node.WeeklyLimitCny = &value
 	}
-	if value, ok := _c.mutation.MonthlyLimitUsd(); ok {
-		_spec.SetField(group.FieldMonthlyLimitUsd, field.TypeFloat64, value)
-		_node.MonthlyLimitUsd = &value
+	if value, ok := _c.mutation.MonthlyLimitCny(); ok {
+		_spec.SetField(group.FieldMonthlyLimitCny, field.TypeFloat64, value)
+		_node.MonthlyLimitCny = &value
 	}
 	if value, ok := _c.mutation.DefaultValidityDays(); ok {
 		_spec.SetField(group.FieldDefaultValidityDays, field.TypeInt, value)
@@ -2074,75 +2074,75 @@ func (u *GroupUpsert) UpdateSubscriptionType() *GroupUpsert {
 	return u
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (u *GroupUpsert) SetDailyLimitUsd(v float64) *GroupUpsert {
-	u.Set(group.FieldDailyLimitUsd, v)
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (u *GroupUpsert) SetDailyLimitCny(v float64) *GroupUpsert {
+	u.Set(group.FieldDailyLimitCny, v)
 	return u
 }
 
-// UpdateDailyLimitUsd sets the "daily_limit_usd" field to the value that was provided on create.
-func (u *GroupUpsert) UpdateDailyLimitUsd() *GroupUpsert {
-	u.SetExcluded(group.FieldDailyLimitUsd)
+// UpdateDailyLimitCny sets the "daily_limit_cny" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateDailyLimitCny() *GroupUpsert {
+	u.SetExcluded(group.FieldDailyLimitCny)
 	return u
 }
 
-// AddDailyLimitUsd adds v to the "daily_limit_usd" field.
-func (u *GroupUpsert) AddDailyLimitUsd(v float64) *GroupUpsert {
-	u.Add(group.FieldDailyLimitUsd, v)
+// AddDailyLimitCny adds v to the "daily_limit_cny" field.
+func (u *GroupUpsert) AddDailyLimitCny(v float64) *GroupUpsert {
+	u.Add(group.FieldDailyLimitCny, v)
 	return u
 }
 
-// ClearDailyLimitUsd clears the value of the "daily_limit_usd" field.
-func (u *GroupUpsert) ClearDailyLimitUsd() *GroupUpsert {
-	u.SetNull(group.FieldDailyLimitUsd)
+// ClearDailyLimitCny clears the value of the "daily_limit_cny" field.
+func (u *GroupUpsert) ClearDailyLimitCny() *GroupUpsert {
+	u.SetNull(group.FieldDailyLimitCny)
 	return u
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (u *GroupUpsert) SetWeeklyLimitUsd(v float64) *GroupUpsert {
-	u.Set(group.FieldWeeklyLimitUsd, v)
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (u *GroupUpsert) SetWeeklyLimitCny(v float64) *GroupUpsert {
+	u.Set(group.FieldWeeklyLimitCny, v)
 	return u
 }
 
-// UpdateWeeklyLimitUsd sets the "weekly_limit_usd" field to the value that was provided on create.
-func (u *GroupUpsert) UpdateWeeklyLimitUsd() *GroupUpsert {
-	u.SetExcluded(group.FieldWeeklyLimitUsd)
+// UpdateWeeklyLimitCny sets the "weekly_limit_cny" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateWeeklyLimitCny() *GroupUpsert {
+	u.SetExcluded(group.FieldWeeklyLimitCny)
 	return u
 }
 
-// AddWeeklyLimitUsd adds v to the "weekly_limit_usd" field.
-func (u *GroupUpsert) AddWeeklyLimitUsd(v float64) *GroupUpsert {
-	u.Add(group.FieldWeeklyLimitUsd, v)
+// AddWeeklyLimitCny adds v to the "weekly_limit_cny" field.
+func (u *GroupUpsert) AddWeeklyLimitCny(v float64) *GroupUpsert {
+	u.Add(group.FieldWeeklyLimitCny, v)
 	return u
 }
 
-// ClearWeeklyLimitUsd clears the value of the "weekly_limit_usd" field.
-func (u *GroupUpsert) ClearWeeklyLimitUsd() *GroupUpsert {
-	u.SetNull(group.FieldWeeklyLimitUsd)
+// ClearWeeklyLimitCny clears the value of the "weekly_limit_cny" field.
+func (u *GroupUpsert) ClearWeeklyLimitCny() *GroupUpsert {
+	u.SetNull(group.FieldWeeklyLimitCny)
 	return u
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (u *GroupUpsert) SetMonthlyLimitUsd(v float64) *GroupUpsert {
-	u.Set(group.FieldMonthlyLimitUsd, v)
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (u *GroupUpsert) SetMonthlyLimitCny(v float64) *GroupUpsert {
+	u.Set(group.FieldMonthlyLimitCny, v)
 	return u
 }
 
-// UpdateMonthlyLimitUsd sets the "monthly_limit_usd" field to the value that was provided on create.
-func (u *GroupUpsert) UpdateMonthlyLimitUsd() *GroupUpsert {
-	u.SetExcluded(group.FieldMonthlyLimitUsd)
+// UpdateMonthlyLimitCny sets the "monthly_limit_cny" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateMonthlyLimitCny() *GroupUpsert {
+	u.SetExcluded(group.FieldMonthlyLimitCny)
 	return u
 }
 
-// AddMonthlyLimitUsd adds v to the "monthly_limit_usd" field.
-func (u *GroupUpsert) AddMonthlyLimitUsd(v float64) *GroupUpsert {
-	u.Add(group.FieldMonthlyLimitUsd, v)
+// AddMonthlyLimitCny adds v to the "monthly_limit_cny" field.
+func (u *GroupUpsert) AddMonthlyLimitCny(v float64) *GroupUpsert {
+	u.Add(group.FieldMonthlyLimitCny, v)
 	return u
 }
 
-// ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
-func (u *GroupUpsert) ClearMonthlyLimitUsd() *GroupUpsert {
-	u.SetNull(group.FieldMonthlyLimitUsd)
+// ClearMonthlyLimitCny clears the value of the "monthly_limit_cny" field.
+func (u *GroupUpsert) ClearMonthlyLimitCny() *GroupUpsert {
+	u.SetNull(group.FieldMonthlyLimitCny)
 	return u
 }
 
@@ -3222,87 +3222,87 @@ func (u *GroupUpsertOne) UpdateSubscriptionType() *GroupUpsertOne {
 	})
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (u *GroupUpsertOne) SetDailyLimitUsd(v float64) *GroupUpsertOne {
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (u *GroupUpsertOne) SetDailyLimitCny(v float64) *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.SetDailyLimitUsd(v)
+		s.SetDailyLimitCny(v)
 	})
 }
 
-// AddDailyLimitUsd adds v to the "daily_limit_usd" field.
-func (u *GroupUpsertOne) AddDailyLimitUsd(v float64) *GroupUpsertOne {
+// AddDailyLimitCny adds v to the "daily_limit_cny" field.
+func (u *GroupUpsertOne) AddDailyLimitCny(v float64) *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.AddDailyLimitUsd(v)
+		s.AddDailyLimitCny(v)
 	})
 }
 
-// UpdateDailyLimitUsd sets the "daily_limit_usd" field to the value that was provided on create.
-func (u *GroupUpsertOne) UpdateDailyLimitUsd() *GroupUpsertOne {
+// UpdateDailyLimitCny sets the "daily_limit_cny" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateDailyLimitCny() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.UpdateDailyLimitUsd()
+		s.UpdateDailyLimitCny()
 	})
 }
 
-// ClearDailyLimitUsd clears the value of the "daily_limit_usd" field.
-func (u *GroupUpsertOne) ClearDailyLimitUsd() *GroupUpsertOne {
+// ClearDailyLimitCny clears the value of the "daily_limit_cny" field.
+func (u *GroupUpsertOne) ClearDailyLimitCny() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.ClearDailyLimitUsd()
+		s.ClearDailyLimitCny()
 	})
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (u *GroupUpsertOne) SetWeeklyLimitUsd(v float64) *GroupUpsertOne {
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (u *GroupUpsertOne) SetWeeklyLimitCny(v float64) *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.SetWeeklyLimitUsd(v)
+		s.SetWeeklyLimitCny(v)
 	})
 }
 
-// AddWeeklyLimitUsd adds v to the "weekly_limit_usd" field.
-func (u *GroupUpsertOne) AddWeeklyLimitUsd(v float64) *GroupUpsertOne {
+// AddWeeklyLimitCny adds v to the "weekly_limit_cny" field.
+func (u *GroupUpsertOne) AddWeeklyLimitCny(v float64) *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.AddWeeklyLimitUsd(v)
+		s.AddWeeklyLimitCny(v)
 	})
 }
 
-// UpdateWeeklyLimitUsd sets the "weekly_limit_usd" field to the value that was provided on create.
-func (u *GroupUpsertOne) UpdateWeeklyLimitUsd() *GroupUpsertOne {
+// UpdateWeeklyLimitCny sets the "weekly_limit_cny" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateWeeklyLimitCny() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.UpdateWeeklyLimitUsd()
+		s.UpdateWeeklyLimitCny()
 	})
 }
 
-// ClearWeeklyLimitUsd clears the value of the "weekly_limit_usd" field.
-func (u *GroupUpsertOne) ClearWeeklyLimitUsd() *GroupUpsertOne {
+// ClearWeeklyLimitCny clears the value of the "weekly_limit_cny" field.
+func (u *GroupUpsertOne) ClearWeeklyLimitCny() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.ClearWeeklyLimitUsd()
+		s.ClearWeeklyLimitCny()
 	})
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (u *GroupUpsertOne) SetMonthlyLimitUsd(v float64) *GroupUpsertOne {
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (u *GroupUpsertOne) SetMonthlyLimitCny(v float64) *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.SetMonthlyLimitUsd(v)
+		s.SetMonthlyLimitCny(v)
 	})
 }
 
-// AddMonthlyLimitUsd adds v to the "monthly_limit_usd" field.
-func (u *GroupUpsertOne) AddMonthlyLimitUsd(v float64) *GroupUpsertOne {
+// AddMonthlyLimitCny adds v to the "monthly_limit_cny" field.
+func (u *GroupUpsertOne) AddMonthlyLimitCny(v float64) *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.AddMonthlyLimitUsd(v)
+		s.AddMonthlyLimitCny(v)
 	})
 }
 
-// UpdateMonthlyLimitUsd sets the "monthly_limit_usd" field to the value that was provided on create.
-func (u *GroupUpsertOne) UpdateMonthlyLimitUsd() *GroupUpsertOne {
+// UpdateMonthlyLimitCny sets the "monthly_limit_cny" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateMonthlyLimitCny() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.UpdateMonthlyLimitUsd()
+		s.UpdateMonthlyLimitCny()
 	})
 }
 
-// ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
-func (u *GroupUpsertOne) ClearMonthlyLimitUsd() *GroupUpsertOne {
+// ClearMonthlyLimitCny clears the value of the "monthly_limit_cny" field.
+func (u *GroupUpsertOne) ClearMonthlyLimitCny() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
-		s.ClearMonthlyLimitUsd()
+		s.ClearMonthlyLimitCny()
 	})
 }
 
@@ -4682,87 +4682,87 @@ func (u *GroupUpsertBulk) UpdateSubscriptionType() *GroupUpsertBulk {
 	})
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (u *GroupUpsertBulk) SetDailyLimitUsd(v float64) *GroupUpsertBulk {
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (u *GroupUpsertBulk) SetDailyLimitCny(v float64) *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.SetDailyLimitUsd(v)
+		s.SetDailyLimitCny(v)
 	})
 }
 
-// AddDailyLimitUsd adds v to the "daily_limit_usd" field.
-func (u *GroupUpsertBulk) AddDailyLimitUsd(v float64) *GroupUpsertBulk {
+// AddDailyLimitCny adds v to the "daily_limit_cny" field.
+func (u *GroupUpsertBulk) AddDailyLimitCny(v float64) *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.AddDailyLimitUsd(v)
+		s.AddDailyLimitCny(v)
 	})
 }
 
-// UpdateDailyLimitUsd sets the "daily_limit_usd" field to the value that was provided on create.
-func (u *GroupUpsertBulk) UpdateDailyLimitUsd() *GroupUpsertBulk {
+// UpdateDailyLimitCny sets the "daily_limit_cny" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateDailyLimitCny() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.UpdateDailyLimitUsd()
+		s.UpdateDailyLimitCny()
 	})
 }
 
-// ClearDailyLimitUsd clears the value of the "daily_limit_usd" field.
-func (u *GroupUpsertBulk) ClearDailyLimitUsd() *GroupUpsertBulk {
+// ClearDailyLimitCny clears the value of the "daily_limit_cny" field.
+func (u *GroupUpsertBulk) ClearDailyLimitCny() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.ClearDailyLimitUsd()
+		s.ClearDailyLimitCny()
 	})
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (u *GroupUpsertBulk) SetWeeklyLimitUsd(v float64) *GroupUpsertBulk {
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (u *GroupUpsertBulk) SetWeeklyLimitCny(v float64) *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.SetWeeklyLimitUsd(v)
+		s.SetWeeklyLimitCny(v)
 	})
 }
 
-// AddWeeklyLimitUsd adds v to the "weekly_limit_usd" field.
-func (u *GroupUpsertBulk) AddWeeklyLimitUsd(v float64) *GroupUpsertBulk {
+// AddWeeklyLimitCny adds v to the "weekly_limit_cny" field.
+func (u *GroupUpsertBulk) AddWeeklyLimitCny(v float64) *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.AddWeeklyLimitUsd(v)
+		s.AddWeeklyLimitCny(v)
 	})
 }
 
-// UpdateWeeklyLimitUsd sets the "weekly_limit_usd" field to the value that was provided on create.
-func (u *GroupUpsertBulk) UpdateWeeklyLimitUsd() *GroupUpsertBulk {
+// UpdateWeeklyLimitCny sets the "weekly_limit_cny" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateWeeklyLimitCny() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.UpdateWeeklyLimitUsd()
+		s.UpdateWeeklyLimitCny()
 	})
 }
 
-// ClearWeeklyLimitUsd clears the value of the "weekly_limit_usd" field.
-func (u *GroupUpsertBulk) ClearWeeklyLimitUsd() *GroupUpsertBulk {
+// ClearWeeklyLimitCny clears the value of the "weekly_limit_cny" field.
+func (u *GroupUpsertBulk) ClearWeeklyLimitCny() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.ClearWeeklyLimitUsd()
+		s.ClearWeeklyLimitCny()
 	})
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (u *GroupUpsertBulk) SetMonthlyLimitUsd(v float64) *GroupUpsertBulk {
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (u *GroupUpsertBulk) SetMonthlyLimitCny(v float64) *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.SetMonthlyLimitUsd(v)
+		s.SetMonthlyLimitCny(v)
 	})
 }
 
-// AddMonthlyLimitUsd adds v to the "monthly_limit_usd" field.
-func (u *GroupUpsertBulk) AddMonthlyLimitUsd(v float64) *GroupUpsertBulk {
+// AddMonthlyLimitCny adds v to the "monthly_limit_cny" field.
+func (u *GroupUpsertBulk) AddMonthlyLimitCny(v float64) *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.AddMonthlyLimitUsd(v)
+		s.AddMonthlyLimitCny(v)
 	})
 }
 
-// UpdateMonthlyLimitUsd sets the "monthly_limit_usd" field to the value that was provided on create.
-func (u *GroupUpsertBulk) UpdateMonthlyLimitUsd() *GroupUpsertBulk {
+// UpdateMonthlyLimitCny sets the "monthly_limit_cny" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateMonthlyLimitCny() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.UpdateMonthlyLimitUsd()
+		s.UpdateMonthlyLimitCny()
 	})
 }
 
-// ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
-func (u *GroupUpsertBulk) ClearMonthlyLimitUsd() *GroupUpsertBulk {
+// ClearMonthlyLimitCny clears the value of the "monthly_limit_cny" field.
+func (u *GroupUpsertBulk) ClearMonthlyLimitCny() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
-		s.ClearMonthlyLimitUsd()
+		s.ClearMonthlyLimitCny()
 	})
 }
 

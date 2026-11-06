@@ -1579,6 +1579,9 @@ func openAICacheReadTokensFromUsage(value gjson.Result) int {
 		value.Get("cache_read_input_tokens"),
 		value.Get("cache_read_tokens"),
 		value.Get("cached_tokens"),
+		// DeepSeek reports cache hits here when canonical nested details are
+		// absent. Never override an explicitly present nested zero above.
+		value.Get("prompt_cache_hit_tokens"),
 	)
 }
 

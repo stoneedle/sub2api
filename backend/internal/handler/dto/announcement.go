@@ -25,6 +25,15 @@ type Announcement struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// PublicAnnouncement is the anonymous projection: no author, targeting,
+// notification policy, per-user read state or administrative metadata.
+type PublicAnnouncement struct {
+	ID        int64     `json:"id"`
+	Title     string    `json:"title"`
+	Content   string    `json:"content"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type UserAnnouncement struct {
 	ID         int64  `json:"id"`
 	Title      string `json:"title"`

@@ -435,9 +435,9 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	}
 
 	// 限额字段：nil/负数 表示"无限制"，0 表示"不允许用量"，正数表示具体限额
-	dailyLimit := normalizeLimit(input.DailyLimitUSD)
-	weeklyLimit := normalizeLimit(input.WeeklyLimitUSD)
-	monthlyLimit := normalizeLimit(input.MonthlyLimitUSD)
+	dailyLimit := normalizeLimit(input.DailyLimitCNY)
+	weeklyLimit := normalizeLimit(input.WeeklyLimitCNY)
+	monthlyLimit := normalizeLimit(input.MonthlyLimitCNY)
 
 	// 图片价格：负数表示清除（使用默认价格），0 保留（表示免费）
 	imagePrice1K := normalizePrice(input.ImagePrice1K)
@@ -582,9 +582,9 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		IsExclusive:                     input.IsExclusive,
 		Status:                          StatusActive,
 		SubscriptionType:                subscriptionType,
-		DailyLimitUSD:                   dailyLimit,
-		WeeklyLimitUSD:                  weeklyLimit,
-		MonthlyLimitUSD:                 monthlyLimit,
+		DailyLimitCNY:                   dailyLimit,
+		WeeklyLimitCNY:                  weeklyLimit,
+		MonthlyLimitCNY:                 monthlyLimit,
 		LongContextPricingEnabled:       input.LongContextPricingEnabled,
 		ModelPricing:                    modelPricing,
 		AllowImageGeneration:            allowImageGeneration,
@@ -826,14 +826,14 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 		group.SubscriptionType = input.SubscriptionType
 	}
 	// 限额字段：nil 表示不修改，负数表示"无限制"，0 表示"不允许用量"，正数表示具体限额。
-	if input.DailyLimitUSD != nil {
-		group.DailyLimitUSD = normalizeLimit(input.DailyLimitUSD)
+	if input.DailyLimitCNY != nil {
+		group.DailyLimitCNY = normalizeLimit(input.DailyLimitCNY)
 	}
-	if input.WeeklyLimitUSD != nil {
-		group.WeeklyLimitUSD = normalizeLimit(input.WeeklyLimitUSD)
+	if input.WeeklyLimitCNY != nil {
+		group.WeeklyLimitCNY = normalizeLimit(input.WeeklyLimitCNY)
 	}
-	if input.MonthlyLimitUSD != nil {
-		group.MonthlyLimitUSD = normalizeLimit(input.MonthlyLimitUSD)
+	if input.MonthlyLimitCNY != nil {
+		group.MonthlyLimitCNY = normalizeLimit(input.MonthlyLimitCNY)
 	}
 	// 图片生成计费配置：负数表示清除（使用默认价格）
 	if input.AllowImageGeneration != nil {

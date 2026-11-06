@@ -31,7 +31,7 @@ func mustSeedQuotaRow(t *testing.T, ctx context.Context, repo UserPlatformQuotaR
 	t.Helper()
 	limit := 1000.0
 	require.NoError(t, repo.BulkInsertInitial(ctx, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: platform, DailyLimitUSD: &limit},
+		{UserID: userID, Platform: platform, DailyLimitCNY: &limit},
 	}))
 }
 
@@ -47,7 +47,7 @@ func TestUserPlatformQuotaRepository_BulkInsertInitial_Idempotent(t *testing.T) 
 
 	daily := 5.0
 	records := []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &daily},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &daily},
 		{UserID: userID, Platform: "openai"}, // 三档全空 = 未配置，不建行
 	}
 
@@ -60,7 +60,7 @@ func TestUserPlatformQuotaRepository_BulkInsertInitial_Idempotent(t *testing.T) 
 	require.NoError(t, err, "list")
 	require.Len(t, list, 1, "only the configured platform gets a row, and only once")
 
-	// 校验 daily_limit_usd 保留
+	// 校验 daily_limit_cny 保留
 	var anthropicRec *UserPlatformQuotaRecord
 	for i := range list {
 		if list[i].Platform == "anthropic" {
@@ -68,8 +68,8 @@ func TestUserPlatformQuotaRepository_BulkInsertInitial_Idempotent(t *testing.T) 
 		}
 	}
 	require.NotNil(t, anthropicRec, "anthropic record should exist")
-	require.NotNil(t, anthropicRec.DailyLimitUSD, "daily limit should be set")
-	require.InDelta(t, 5.0, *anthropicRec.DailyLimitUSD, 1e-9, "daily limit should be 5.0")
+	require.NotNil(t, anthropicRec.DailyLimitCNY, "daily limit should be set")
+	require.InDelta(t, 5.0, *anthropicRec.DailyLimitCNY, 1e-9, "daily limit should be 5.0")
 }
 
 func TestUserPlatformQuotaRepository_BulkInsertInitial_Empty(t *testing.T) {
@@ -98,7 +98,7 @@ func TestUserPlatformQuotaRepository_BulkInsertInitial_GrokAllowed(t *testing.T)
 
 	daily := 9.0
 	records := []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "grok", DailyLimitUSD: &daily},
+		{UserID: userID, Platform: "grok", DailyLimitCNY: &daily},
 	}
 	require.NoError(t, repo.BulkInsertInitial(txCtx, records),
 		"grok 平台应可写入（迁移 157 后 CHECK 约束已含 grok）")
@@ -106,8 +106,8 @@ func TestUserPlatformQuotaRepository_BulkInsertInitial_GrokAllowed(t *testing.T)
 	rec, err := repo.GetByUserPlatform(txCtx, userID, "grok")
 	require.NoError(t, err)
 	require.NotNil(t, rec, "grok 配额行应已写入")
-	require.NotNil(t, rec.DailyLimitUSD)
-	require.InDelta(t, 9.0, *rec.DailyLimitUSD, 1e-9)
+	require.NotNil(t, rec.DailyLimitCNY)
+	require.InDelta(t, 9.0, *rec.DailyLimitCNY, 1e-9)
 }
 
 // TestUserPlatformQuotaRepository_BulkInsertInitial_CNProvidersAllowed 回归迁移 224：
@@ -125,10 +125,10 @@ func TestUserPlatformQuotaRepository_BulkInsertInitial_CNProvidersAllowed(t *tes
 
 	daily := 12.0
 	records := []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "kimi", DailyLimitUSD: &daily},
-		{UserID: userID, Platform: "zhipu", DailyLimitUSD: &daily},
-		{UserID: userID, Platform: "deepseek", DailyLimitUSD: &daily},
-		{UserID: userID, Platform: "minimax", DailyLimitUSD: &daily},
+		{UserID: userID, Platform: "kimi", DailyLimitCNY: &daily},
+		{UserID: userID, Platform: "zhipu", DailyLimitCNY: &daily},
+		{UserID: userID, Platform: "deepseek", DailyLimitCNY: &daily},
+		{UserID: userID, Platform: "minimax", DailyLimitCNY: &daily},
 	}
 	require.NoError(t, repo.BulkInsertInitial(txCtx, records),
 		"kimi/zhipu/deepseek/minimax 平台应可写入（CHECK 约束已含国产供应商）")
@@ -158,7 +158,7 @@ func TestUserPlatformQuotaRepository_GetByUserPlatform(t *testing.T) {
 	// 插入后查询
 	daily := 10.0
 	require.NoError(t, repo.BulkInsertInitial(txCtx, []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &daily},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &daily},
 	}))
 
 	rec, err = repo.GetByUserPlatform(txCtx, userID, "anthropic")
@@ -166,8 +166,8 @@ func TestUserPlatformQuotaRepository_GetByUserPlatform(t *testing.T) {
 	require.NotNil(t, rec)
 	require.Equal(t, userID, rec.UserID)
 	require.Equal(t, "anthropic", rec.Platform)
-	require.NotNil(t, rec.DailyLimitUSD)
-	require.InDelta(t, 10.0, *rec.DailyLimitUSD, 1e-9)
+	require.NotNil(t, rec.DailyLimitCNY)
+	require.InDelta(t, 10.0, *rec.DailyLimitCNY, 1e-9)
 }
 
 func TestUserPlatformQuotaRepository_IncrementUsageWithReset_SameWindow(t *testing.T) {
@@ -188,18 +188,18 @@ func TestUserPlatformQuotaRepository_IncrementUsageWithReset_SameWindow(t *testi
 	rec, err := repo.GetByUserPlatform(ctx, userID, "anthropic")
 	require.NoError(t, err)
 	require.NotNil(t, rec)
-	require.InDelta(t, 1.5, rec.DailyUsageUSD, 1e-9, "initial daily usage")
-	require.InDelta(t, 1.5, rec.WeeklyUsageUSD, 1e-9, "initial weekly usage")
-	require.InDelta(t, 1.5, rec.MonthlyUsageUSD, 1e-9, "initial monthly usage")
+	require.InDelta(t, 1.5, rec.DailyUsageCNY, 1e-9, "initial daily usage")
+	require.InDelta(t, 1.5, rec.WeeklyUsageCNY, 1e-9, "initial weekly usage")
+	require.InDelta(t, 1.5, rec.MonthlyUsageCNY, 1e-9, "initial monthly usage")
 
 	// 同一天再次调用：应累加
 	require.NoError(t, repo.IncrementUsageWithReset(ctx, userID, "anthropic", 0.5, now))
 
 	rec, err = repo.GetByUserPlatform(ctx, userID, "anthropic")
 	require.NoError(t, err)
-	require.InDelta(t, 2.0, rec.DailyUsageUSD, 1e-9, "accumulated daily usage")
-	require.InDelta(t, 2.0, rec.WeeklyUsageUSD, 1e-9, "accumulated weekly usage")
-	require.InDelta(t, 2.0, rec.MonthlyUsageUSD, 1e-9, "accumulated monthly usage")
+	require.InDelta(t, 2.0, rec.DailyUsageCNY, 1e-9, "accumulated daily usage")
+	require.InDelta(t, 2.0, rec.WeeklyUsageCNY, 1e-9, "accumulated weekly usage")
+	require.InDelta(t, 2.0, rec.MonthlyUsageCNY, 1e-9, "accumulated monthly usage")
 }
 
 func TestUserPlatformQuotaRepository_IncrementUsageWithReset_DailyReset(t *testing.T) {
@@ -218,9 +218,9 @@ func TestUserPlatformQuotaRepository_IncrementUsageWithReset_DailyReset(t *testi
 
 	rec, err := repo.GetByUserPlatform(ctx, userID, "anthropic")
 	require.NoError(t, err)
-	require.InDelta(t, 1.0, rec.DailyUsageUSD, 1e-9, "daily should reset to 1.0")
-	require.InDelta(t, 4.0, rec.WeeklyUsageUSD, 1e-9, "weekly should accumulate to 4.0 (same week)")
-	require.InDelta(t, 4.0, rec.MonthlyUsageUSD, 1e-9, "monthly should accumulate to 4.0 (same month)")
+	require.InDelta(t, 1.0, rec.DailyUsageCNY, 1e-9, "daily should reset to 1.0")
+	require.InDelta(t, 4.0, rec.WeeklyUsageCNY, 1e-9, "weekly should accumulate to 4.0 (same week)")
+	require.InDelta(t, 4.0, rec.MonthlyUsageCNY, 1e-9, "monthly should accumulate to 4.0 (same month)")
 }
 
 func TestUserPlatformQuotaRepository_IncrementUsageWithReset_WeeklyReset(t *testing.T) {
@@ -240,9 +240,9 @@ func TestUserPlatformQuotaRepository_IncrementUsageWithReset_WeeklyReset(t *test
 
 	rec, err := repo.GetByUserPlatform(ctx, userID, "openai")
 	require.NoError(t, err)
-	require.InDelta(t, 2.0, rec.DailyUsageUSD, 1e-9, "daily resets to new cost")
-	require.InDelta(t, 2.0, rec.WeeklyUsageUSD, 1e-9, "weekly resets (new week)")
-	require.InDelta(t, 7.0, rec.MonthlyUsageUSD, 1e-9, "monthly accumulates (same month)")
+	require.InDelta(t, 2.0, rec.DailyUsageCNY, 1e-9, "daily resets to new cost")
+	require.InDelta(t, 2.0, rec.WeeklyUsageCNY, 1e-9, "weekly resets (new week)")
+	require.InDelta(t, 7.0, rec.MonthlyUsageCNY, 1e-9, "monthly accumulates (same month)")
 }
 
 // TestUserPlatformQuotaRepository_IncrementUsageWithReset_NoRowIsNoop 锁定不变式：
@@ -279,9 +279,9 @@ func TestUserPlatformQuotaRepository_ResetExpiredWindow(t *testing.T) {
 	_, err := client.UserPlatformQuota.Create().
 		SetUserID(userID).
 		SetPlatform("gemini").
-		SetDailyUsageUsd(10.0).
-		SetWeeklyUsageUsd(20.0).
-		SetMonthlyUsageUsd(50.0).
+		SetDailyUsageCny(10.0).
+		SetWeeklyUsageCny(20.0).
+		SetMonthlyUsageCny(50.0).
 		SetDailyWindowStart(time.Date(2026, 5, 21, 0, 0, 0, 0, time.UTC)).
 		SetWeeklyWindowStart(time.Date(2026, 5, 18, 0, 0, 0, 0, time.UTC)).
 		SetMonthlyWindowStart(time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)).
@@ -293,12 +293,12 @@ func TestUserPlatformQuotaRepository_ResetExpiredWindow(t *testing.T) {
 
 	rec, err := repo.GetByUserPlatform(txCtx, userID, "gemini")
 	require.NoError(t, err)
-	require.InDelta(t, 0.0, rec.DailyUsageUSD, 1e-9, "daily usage reset to 0")
+	require.InDelta(t, 0.0, rec.DailyUsageCNY, 1e-9, "daily usage reset to 0")
 	require.NotNil(t, rec.DailyWindowStart)
 	require.True(t, rec.DailyWindowStart.Equal(newStart), "daily window start updated")
 	// 其他窗口不变
-	require.InDelta(t, 20.0, rec.WeeklyUsageUSD, 1e-9, "weekly usage unchanged")
-	require.InDelta(t, 50.0, rec.MonthlyUsageUSD, 1e-9, "monthly usage unchanged")
+	require.InDelta(t, 20.0, rec.WeeklyUsageCNY, 1e-9, "weekly usage unchanged")
+	require.InDelta(t, 50.0, rec.MonthlyUsageCNY, 1e-9, "monthly usage unchanged")
 }
 
 func TestUserPlatformQuotaRepository_ResetExpiredWindow_UnknownWindow(t *testing.T) {
@@ -321,9 +321,9 @@ func TestUserPlatformQuotaRepository_BulkInsertInitial_MultiRow(t *testing.T) {
 
 	d1, d2, d3 := 5.0, 10.0, 15.0
 	records := []UserPlatformQuotaRecord{
-		{UserID: userID, Platform: "anthropic", DailyLimitUSD: &d1},
-		{UserID: userID, Platform: "openai", DailyLimitUSD: &d2},
-		{UserID: userID, Platform: "gemini", DailyLimitUSD: &d3},
+		{UserID: userID, Platform: "anthropic", DailyLimitCNY: &d1},
+		{UserID: userID, Platform: "openai", DailyLimitCNY: &d2},
+		{UserID: userID, Platform: "gemini", DailyLimitCNY: &d3},
 	}
 	require.NoError(t, repo.BulkInsertInitial(txCtx, records), "multi-row insert failed")
 
@@ -337,16 +337,16 @@ func TestUserPlatformQuotaRepository_BulkInsertInitial_MultiRow(t *testing.T) {
 		byPlatform[list[i].Platform] = &list[i]
 	}
 	require.NotNil(t, byPlatform["anthropic"], "anthropic record should exist")
-	require.NotNil(t, byPlatform["anthropic"].DailyLimitUSD, "anthropic daily limit should be set")
-	require.InDelta(t, 5.0, *byPlatform["anthropic"].DailyLimitUSD, 1e-9, "anthropic daily_limit = want 5.0")
+	require.NotNil(t, byPlatform["anthropic"].DailyLimitCNY, "anthropic daily limit should be set")
+	require.InDelta(t, 5.0, *byPlatform["anthropic"].DailyLimitCNY, 1e-9, "anthropic daily_limit = want 5.0")
 
 	require.NotNil(t, byPlatform["openai"], "openai record should exist")
-	require.NotNil(t, byPlatform["openai"].DailyLimitUSD, "openai daily limit should be set")
-	require.InDelta(t, 10.0, *byPlatform["openai"].DailyLimitUSD, 1e-9, "openai daily_limit = want 10.0")
+	require.NotNil(t, byPlatform["openai"].DailyLimitCNY, "openai daily limit should be set")
+	require.InDelta(t, 10.0, *byPlatform["openai"].DailyLimitCNY, 1e-9, "openai daily_limit = want 10.0")
 
 	require.NotNil(t, byPlatform["gemini"], "gemini record should exist")
-	require.NotNil(t, byPlatform["gemini"].DailyLimitUSD, "gemini daily limit should be set")
-	require.InDelta(t, 15.0, *byPlatform["gemini"].DailyLimitUSD, 1e-9, "gemini daily_limit = want 15.0")
+	require.NotNil(t, byPlatform["gemini"].DailyLimitCNY, "gemini daily limit should be set")
+	require.InDelta(t, 15.0, *byPlatform["gemini"].DailyLimitCNY, 1e-9, "gemini daily_limit = want 15.0")
 }
 
 func TestUserPlatformQuotaRepository_ResetExpiredWindow_NotFoundReturnsSentinel(t *testing.T) {
@@ -384,9 +384,9 @@ func TestBatchSnapshotUsage_OverwriteMultiKey(t *testing.T) {
 		{
 			UserID:             userID1,
 			Platform:           "anthropic",
-			DailyUsageUSD:      1.0,
-			WeeklyUsageUSD:     3.0,
-			MonthlyUsageUSD:    5.0,
+			DailyUsageCNY:      1.0,
+			WeeklyUsageCNY:     3.0,
+			MonthlyUsageCNY:    5.0,
 			DailyWindowStart:   dailyStart,
 			WeeklyWindowStart:  weeklyStart,
 			MonthlyWindowStart: monthlyStart,
@@ -394,9 +394,9 @@ func TestBatchSnapshotUsage_OverwriteMultiKey(t *testing.T) {
 		{
 			UserID:             userID2,
 			Platform:           "openai",
-			DailyUsageUSD:      2.0,
-			WeeklyUsageUSD:     4.0,
-			MonthlyUsageUSD:    6.0,
+			DailyUsageCNY:      2.0,
+			WeeklyUsageCNY:     4.0,
+			MonthlyUsageCNY:    6.0,
 			DailyWindowStart:   dailyStart,
 			WeeklyWindowStart:  weeklyStart,
 			MonthlyWindowStart: monthlyStart,
@@ -408,14 +408,14 @@ func TestBatchSnapshotUsage_OverwriteMultiKey(t *testing.T) {
 	rec1, err := repo.GetByUserPlatform(ctx, userID1, "anthropic")
 	require.NoError(t, err)
 	require.NotNil(t, rec1, "user1/anthropic should exist after first batch")
-	require.InDelta(t, 1.0, rec1.DailyUsageUSD, 1e-9, "user1 daily after first batch")
-	require.InDelta(t, 3.0, rec1.WeeklyUsageUSD, 1e-9, "user1 weekly after first batch")
-	require.InDelta(t, 5.0, rec1.MonthlyUsageUSD, 1e-9, "user1 monthly after first batch")
+	require.InDelta(t, 1.0, rec1.DailyUsageCNY, 1e-9, "user1 daily after first batch")
+	require.InDelta(t, 3.0, rec1.WeeklyUsageCNY, 1e-9, "user1 weekly after first batch")
+	require.InDelta(t, 5.0, rec1.MonthlyUsageCNY, 1e-9, "user1 monthly after first batch")
 
 	rec2, err := repo.GetByUserPlatform(ctx, userID2, "openai")
 	require.NoError(t, err)
 	require.NotNil(t, rec2, "user2/openai should exist after first batch")
-	require.InDelta(t, 2.0, rec2.DailyUsageUSD, 1e-9, "user2 daily after first batch")
+	require.InDelta(t, 2.0, rec2.DailyUsageCNY, 1e-9, "user2 daily after first batch")
 
 	// ── 第二批：对同一 key 传不同值，验证绝对覆盖（非累加）──────────────────
 	now2 := now.Add(5 * time.Minute)
@@ -423,9 +423,9 @@ func TestBatchSnapshotUsage_OverwriteMultiKey(t *testing.T) {
 		{
 			UserID:             userID1,
 			Platform:           "anthropic",
-			DailyUsageUSD:      9.9,  // 新值，不是 1.0+9.9=10.9
-			WeeklyUsageUSD:     19.9, // 新值，不是 3.0+19.9=22.9
-			MonthlyUsageUSD:    29.9, // 新值
+			DailyUsageCNY:      9.9,  // 新值，不是 1.0+9.9=10.9
+			WeeklyUsageCNY:     19.9, // 新值，不是 3.0+19.9=22.9
+			MonthlyUsageCNY:    29.9, // 新值
 			DailyWindowStart:   dailyStart,
 			WeeklyWindowStart:  weeklyStart,
 			MonthlyWindowStart: monthlyStart,
@@ -433,9 +433,9 @@ func TestBatchSnapshotUsage_OverwriteMultiKey(t *testing.T) {
 		{
 			UserID:             userID2,
 			Platform:           "openai",
-			DailyUsageUSD:      8.8,
-			WeeklyUsageUSD:     18.8,
-			MonthlyUsageUSD:    28.8,
+			DailyUsageCNY:      8.8,
+			WeeklyUsageCNY:     18.8,
+			MonthlyUsageCNY:    28.8,
 			DailyWindowStart:   dailyStart,
 			WeeklyWindowStart:  weeklyStart,
 			MonthlyWindowStart: monthlyStart,
@@ -447,16 +447,16 @@ func TestBatchSnapshotUsage_OverwriteMultiKey(t *testing.T) {
 	rec1After, err := repo.GetByUserPlatform(ctx, userID1, "anthropic")
 	require.NoError(t, err)
 	require.NotNil(t, rec1After)
-	require.InDelta(t, 9.9, rec1After.DailyUsageUSD, 1e-9, "user1 daily must be overwritten to 9.9 (not accumulated)")
-	require.InDelta(t, 19.9, rec1After.WeeklyUsageUSD, 1e-9, "user1 weekly must be overwritten to 19.9")
-	require.InDelta(t, 29.9, rec1After.MonthlyUsageUSD, 1e-9, "user1 monthly must be overwritten to 29.9")
+	require.InDelta(t, 9.9, rec1After.DailyUsageCNY, 1e-9, "user1 daily must be overwritten to 9.9 (not accumulated)")
+	require.InDelta(t, 19.9, rec1After.WeeklyUsageCNY, 1e-9, "user1 weekly must be overwritten to 19.9")
+	require.InDelta(t, 29.9, rec1After.MonthlyUsageCNY, 1e-9, "user1 monthly must be overwritten to 29.9")
 
 	rec2After, err := repo.GetByUserPlatform(ctx, userID2, "openai")
 	require.NoError(t, err)
 	require.NotNil(t, rec2After)
-	require.InDelta(t, 8.8, rec2After.DailyUsageUSD, 1e-9, "user2 daily must be overwritten to 8.8 (not accumulated)")
-	require.InDelta(t, 18.8, rec2After.WeeklyUsageUSD, 1e-9, "user2 weekly must be overwritten to 18.8")
-	require.InDelta(t, 28.8, rec2After.MonthlyUsageUSD, 1e-9, "user2 monthly must be overwritten to 28.8")
+	require.InDelta(t, 8.8, rec2After.DailyUsageCNY, 1e-9, "user2 daily must be overwritten to 8.8 (not accumulated)")
+	require.InDelta(t, 18.8, rec2After.WeeklyUsageCNY, 1e-9, "user2 weekly must be overwritten to 18.8")
+	require.InDelta(t, 28.8, rec2After.MonthlyUsageCNY, 1e-9, "user2 monthly must be overwritten to 28.8")
 }
 
 // TestBatchSnapshotUsage_NoRowIsNoop 锁定不变式：快照只落到既有活跃行；
@@ -472,9 +472,9 @@ func TestBatchSnapshotUsage_NoRowIsNoop(t *testing.T) {
 		return UserPlatformQuotaSnapshot{
 			UserID:             userID,
 			Platform:           platform,
-			DailyUsageUSD:      1.0,
-			WeeklyUsageUSD:     2.0,
-			MonthlyUsageUSD:    3.0,
+			DailyUsageCNY:      1.0,
+			WeeklyUsageCNY:     2.0,
+			MonthlyUsageCNY:    3.0,
 			DailyWindowStart:   time.Date(2026, 5, 29, 0, 0, 0, 0, time.UTC),
 			WeeklyWindowStart:  time.Date(2026, 5, 25, 0, 0, 0, 0, time.UTC),
 			MonthlyWindowStart: time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC),

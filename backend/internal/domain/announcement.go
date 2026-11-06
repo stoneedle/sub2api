@@ -38,6 +38,9 @@ var (
 )
 
 type AnnouncementTargeting struct {
+	// Public explicitly permits anonymous reading. Existing announcements remain
+	// authenticated-only; public announcements cannot have user-specific rules.
+	Public bool `json:"public,omitempty"`
 	// AnyOf 表示 OR：任意一个条件组满足即可展示。
 	AnyOf []AnnouncementConditionGroup `json:"any_of,omitempty"`
 }
@@ -130,7 +133,10 @@ func (c AnnouncementCondition) Matches(balance float64, activeSubscriptionGroupI
 }
 
 func (t AnnouncementTargeting) NormalizeAndValidate() (AnnouncementTargeting, error) {
-	normalized := AnnouncementTargeting{AnyOf: make([]AnnouncementConditionGroup, 0, len(t.AnyOf))}
+	if t.Public && len(t.AnyOf) > 0 {
+		return AnnouncementTargeting{}, ErrAnnouncementInvalidTarget
+	}
+	normalized := AnnouncementTargeting{Public: t.Public, AnyOf: make([]AnnouncementConditionGroup, 0, len(t.AnyOf))}
 
 	// 允许空 targeting（展示给所有用户）
 	if len(t.AnyOf) == 0 {
@@ -212,6 +218,10 @@ type Announcement struct {
 	UpdatedBy  *int64
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+}
+
+func (a *Announcement) IsPublicAt(now time.Time) bool {
+	return a.IsActiveAt(now) && a.Targeting.Public && len(a.Targeting.AnyOf) == 0
 }
 
 func (a *Announcement) IsActiveAt(now time.Time) bool {

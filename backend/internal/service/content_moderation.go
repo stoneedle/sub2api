@@ -1522,14 +1522,16 @@ func (s *ContentModerationService) loadConfig(ctx context.Context) (*ContentMode
 	raw, err := s.settingRepo.GetValue(ctx, SettingKeyContentModerationConfig)
 	if err != nil {
 		if errors.Is(err, ErrSettingNotFound) {
-			return parseContentModerationConfig("")
+			return ParseContentModerationConfig("")
 		}
 		return nil, fmt.Errorf("get content moderation config: %w", err)
 	}
-	return parseContentModerationConfig(raw)
+	return ParseContentModerationConfig(raw)
 }
 
-func parseContentModerationConfig(raw string) (*ContentModerationConfig, error) {
+// ParseContentModerationConfig applies the native defaults and normalization.
+// Offline migration review uses the same reader, including keyword limits.
+func ParseContentModerationConfig(raw string) (*ContentModerationConfig, error) {
 	cfg := defaultContentModerationConfig()
 	if strings.TrimSpace(raw) == "" {
 		cfg.normalize()
@@ -1627,7 +1629,7 @@ func (s *ContentModerationService) refreshRuntimeSnapshot(ctx context.Context) (
 		s.runtimeRefreshRetryAt.Store(0)
 		return snapshot, nil
 	}
-	cfg, err := parseContentModerationConfig(rawConfig)
+	cfg, err := ParseContentModerationConfig(rawConfig)
 	if err != nil {
 		return nil, err
 	}

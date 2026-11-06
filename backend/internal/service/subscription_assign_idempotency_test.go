@@ -356,9 +356,9 @@ func TestAssignSubscriptionDoesNotReactivatePastExpirySuspendedSubscription(t *t
 		DailyWindowStart:   &windowStart,
 		WeeklyWindowStart:  &windowStart,
 		MonthlyWindowStart: &windowStart,
-		DailyUsageUSD:      1,
-		WeeklyUsageUSD:     2,
-		MonthlyUsageUSD:    3,
+		DailyUsageCNY:      1,
+		WeeklyUsageCNY:     2,
+		MonthlyUsageCNY:    3,
 		Notes:              "suspended assignment",
 	})
 
@@ -379,9 +379,9 @@ func TestAssignSubscriptionDoesNotReactivatePastExpirySuspendedSubscription(t *t
 	require.Equal(t, &windowStart, sub.DailyWindowStart)
 	require.Equal(t, &windowStart, sub.WeeklyWindowStart)
 	require.Equal(t, &windowStart, sub.MonthlyWindowStart)
-	require.Equal(t, float64(1), sub.DailyUsageUSD)
-	require.Equal(t, float64(2), sub.WeeklyUsageUSD)
-	require.Equal(t, float64(3), sub.MonthlyUsageUSD)
+	require.Equal(t, float64(1), sub.DailyUsageCNY)
+	require.Equal(t, float64(2), sub.WeeklyUsageCNY)
+	require.Equal(t, float64(3), sub.MonthlyUsageCNY)
 	require.Equal(t, 0, subRepo.createCalls)
 }
 
@@ -402,9 +402,9 @@ func TestAssignSubscriptionRenewsExpiredSemanticMatch(t *testing.T) {
 		DailyWindowStart:   &oldWindowStart,
 		WeeklyWindowStart:  &oldWindowStart,
 		MonthlyWindowStart: &oldWindowStart,
-		DailyUsageUSD:      1,
-		WeeklyUsageUSD:     2,
-		MonthlyUsageUSD:    3,
+		DailyUsageCNY:      1,
+		WeeklyUsageCNY:     2,
+		MonthlyUsageCNY:    3,
 		Notes:              " assignment ",
 	})
 
@@ -428,9 +428,9 @@ func TestAssignSubscriptionRenewsExpiredSemanticMatch(t *testing.T) {
 	require.Equal(t, timezone.StartOfDay(sub.StartsAt), *sub.DailyWindowStart, "续期后日窗口应锚定当天 0 点")
 	require.Equal(t, sub.StartsAt, *sub.WeeklyWindowStart)
 	require.Equal(t, sub.StartsAt, *sub.MonthlyWindowStart)
-	require.Zero(t, sub.DailyUsageUSD)
-	require.Zero(t, sub.WeeklyUsageUSD)
-	require.Zero(t, sub.MonthlyUsageUSD)
+	require.Zero(t, sub.DailyUsageCNY)
+	require.Zero(t, sub.WeeklyUsageCNY)
+	require.Zero(t, sub.MonthlyUsageCNY)
 	require.Equal(t, " assignment ", sub.Notes)
 }
 
@@ -549,9 +549,9 @@ func TestBulkAssignSubscriptionRenewsExpiredSemanticMatch(t *testing.T) {
 		StartsAt:        oldStart,
 		ExpiresAt:       oldStart.AddDate(0, 0, 7),
 		Status:          SubscriptionStatusExpired,
-		DailyUsageUSD:   1,
-		WeeklyUsageUSD:  2,
-		MonthlyUsageUSD: 3,
+		DailyUsageCNY:   1,
+		WeeklyUsageCNY:  2,
+		MonthlyUsageCNY: 3,
 		Notes:           "bulk",
 	})
 
@@ -576,9 +576,9 @@ func TestBulkAssignSubscriptionRenewsExpiredSemanticMatch(t *testing.T) {
 	require.False(t, renewed.StartsAt.Before(before))
 	require.False(t, renewed.StartsAt.After(after))
 	require.Equal(t, renewed.StartsAt.AddDate(0, 0, 7), renewed.ExpiresAt)
-	require.Zero(t, renewed.DailyUsageUSD)
-	require.Zero(t, renewed.WeeklyUsageUSD)
-	require.Zero(t, renewed.MonthlyUsageUSD)
+	require.Zero(t, renewed.DailyUsageCNY)
+	require.Zero(t, renewed.WeeklyUsageCNY)
+	require.Zero(t, renewed.MonthlyUsageCNY)
 	require.Equal(t, "bulk", renewed.Notes)
 }
 

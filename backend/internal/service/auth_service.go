@@ -1951,9 +1951,9 @@ func (s *AuthService) snapshotPlatformQuotaDefaults(ctx context.Context, userID 
 		records = append(records, UserPlatformQuotaRecord{
 			UserID:          userID,
 			Platform:        platform,
-			DailyLimitUSD:   q.DailyLimitUSD,
-			WeeklyLimitUSD:  q.WeeklyLimitUSD,
-			MonthlyLimitUSD: q.MonthlyLimitUSD,
+			DailyLimitCNY:   q.DailyLimitCNY,
+			WeeklyLimitCNY:  q.WeeklyLimitCNY,
+			MonthlyLimitCNY: q.MonthlyLimitCNY,
 		})
 	}
 	if len(records) == 0 {

@@ -3,6 +3,10 @@ package service
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"math"
+
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
+	"github.com/shopspring/decimal"
 	"time"
 )
 
@@ -45,6 +49,22 @@ func (r *RedeemCode) IsExpiredAt(now time.Time) bool {
 
 func (r *RedeemCode) CanUse() bool {
 	return r.Status == StatusUnused && !r.IsExpired()
+}
+
+// Gifts are positive native ledger credits, not arbitrary signed adjustments.
+// Validate every issuance/redemption entry, including repository-created codes.
+func validateGiftBalanceValue(codeType string, value float64) error {
+	if codeType != RedeemTypeBalanceGift {
+		return nil
+	}
+	if value <= 0 || math.IsNaN(value) || math.IsInf(value, 0) || value >= 1e12 {
+		return infraerrors.BadRequest("REDEEM_GIFT_VALUE_INVALID", "gift balance must be positive and exactly representable in numeric(20,8)")
+	}
+	amount := decimal.NewFromFloat(value)
+	if !amount.Equal(amount.Round(8)) {
+		return infraerrors.BadRequest("REDEEM_GIFT_VALUE_INVALID", "gift balance must be positive and exactly representable in numeric(20,8)")
+	}
+	return nil
 }
 
 func GenerateRedeemCode() (string, error) {

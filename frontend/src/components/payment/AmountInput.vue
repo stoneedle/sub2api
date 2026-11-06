@@ -35,7 +35,7 @@
             </span>
           </span>
           <span class="block">{{ amt }}</span>
-          <!-- 配置了优惠阶梯时，所有按钮都显示第二行，保持高度一致：赠金显示到账 USD，折扣显示折后实付 -->
+          <!-- 配置了优惠阶梯时，所有按钮都显示第二行，保持高度一致：展示 CNY 到账金额或折后实付 -->
           <span
             v-if="showSecondLine"
             :class="[
@@ -55,7 +55,7 @@
       </label>
       <div class="relative">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-dark-500">
-          $
+          ¥
         </span>
         <input
           type="text"
@@ -86,10 +86,8 @@ const props = withDefaults(defineProps<{
   bonusTiers?: RechargeBonusTier[]
   /** 阶梯模式：bonus 赠金 / discount 折扣 */
   bonusMode?: RechargeBonusMode
-  /** 充值倍率（1 支付币种 = multiplier USD），用于计算到账金额 */
+  /** 充值到账倍率，按 CNY 支付金额计算到账金额 */
   multiplier?: number
-  /** 支付币种（折扣模式第二行实付金额的币种与精度） */
-  currency?: string
 }>(), {
   amounts: () => [10, 20, 50, 100, 200, 500, 1000, 2000, 5000],
   min: 0,
@@ -97,7 +95,6 @@ const props = withDefaults(defineProps<{
   bonusTiers: () => [],
   bonusMode: 'bonus',
   multiplier: 1,
-  currency: undefined,
 })
 
 const emit = defineEmits<{
@@ -115,20 +112,11 @@ const filteredAmounts = computed(() =>
 
 const showSecondLine = computed(() => props.bonusTiers.length > 0)
 
-function currencyDigits(): number {
-  if (!props.currency) return 2
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: props.currency }).resolvedOptions().maximumFractionDigits ?? 2
-  } catch {
-    return 2
-  }
-}
-
 function quoteFor(amt: number) {
   return quoteRechargeBonus(props.bonusTiers, amt, {
     multiplier: props.multiplier,
     mode: props.bonusMode,
-    currencyDigits: currencyDigits(),
+    currencyDigits: 2,
   })
 }
 
@@ -141,9 +129,9 @@ function badgeText(amt: number): string {
 function secondLine(amt: number): string {
   const quote = quoteFor(amt)
   if (props.bonusMode === 'discount') {
-    return t('payment.rechargeBonus.payShort', { amount: formatPaymentAmount(quote.payBase, props.currency) })
+    return t('payment.rechargeBonus.payShort', { amount: formatPaymentAmount(quote.payBase, 'CNY') })
   }
-  return t('payment.rechargeBonus.creditedShort', { amount: '$' + quote.credited.toFixed(2) })
+  return t('payment.rechargeBonus.creditedShort', { amount: formatPaymentAmount(quote.credited, 'CNY') })
 }
 
 const placeholderText = computed(() => {

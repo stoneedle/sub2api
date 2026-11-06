@@ -59,12 +59,12 @@ function usage(platform: string, cost: number): PlatformDashboardStats {
 
 function quota(over: Partial<PlatformQuotaItem> & { platform: string }): PlatformQuotaItem {
   return {
-    daily_limit_usd: null,
-    weekly_limit_usd: null,
-    monthly_limit_usd: null,
-    daily_usage_usd: 0,
-    weekly_usage_usd: 0,
-    monthly_usage_usd: 0,
+    daily_limit_cny: null,
+    weekly_limit_cny: null,
+    monthly_limit_cny: null,
+    daily_usage_cny: 0,
+    weekly_usage_cny: 0,
+    monthly_usage_cny: 0,
     ...over,
   } as PlatformQuotaItem
 }
@@ -100,7 +100,7 @@ describe('UserDashboardStats 按平台拆分', () => {
   it('配置了限额但没有用量的平台也产生卡片，并渲染配额区', () => {
     const w = mountStats(
       makeStats({ total_actual_cost: 0.03, today_actual_cost: 0.03, by_platform: [usage('grok', 0.03)] }),
-      [quota({ platform: 'openai', daily_limit_usd: 10, daily_usage_usd: 2.5 }), quota({ platform: 'anthropic' })]
+      [quota({ platform: 'openai', daily_limit_cny: 10, daily_usage_cny: 2.5 }), quota({ platform: 'anthropic' })]
     )
     // 固定顺序：openai 排在 grok 前
     expect(cardPlatforms(w)).toEqual(['openai', 'grok'])
@@ -111,14 +111,14 @@ describe('UserDashboardStats 按平台拆分', () => {
   it('同一平台既有用量又有限额只产生一张卡片', () => {
     const w = mountStats(
       makeStats({ total_actual_cost: 1, today_actual_cost: 1, by_platform: [usage('openai', 1)] }),
-      [quota({ platform: 'openai', daily_limit_usd: 10, daily_usage_usd: 1 })]
+      [quota({ platform: 'openai', daily_limit_cny: 10, daily_usage_cny: 1 })]
     )
     expect(cardPlatforms(w)).toEqual(['openai'])
     expect(w.text()).toContain('dashboard.platformQuota.title')
   })
 
   it('限额为 0 的平台视为已配置，渲染禁用态', () => {
-    const w = mountStats(makeStats(), [quota({ platform: 'gemini', weekly_limit_usd: 0 })])
+    const w = mountStats(makeStats(), [quota({ platform: 'gemini', weekly_limit_cny: 0 })])
     expect(cardPlatforms(w)).toEqual(['gemini'])
     expect(w.text()).toContain('dashboard.platformQuota.disabled')
     expect(w.text()).toContain('dashboard.platformCount:{"count":1}')

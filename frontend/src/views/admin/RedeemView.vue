@@ -117,7 +117,7 @@
             <span
               :class="[
                 'badge',
-                value === 'balance'
+                (value === 'balance' || value === 'balance_gift')
                   ? 'badge-success'
                   : value === 'subscription'
                     ? 'badge-warning'
@@ -130,7 +130,8 @@
 
           <template #cell-value="{ value, row }">
             <span class="text-sm font-medium text-gray-900 dark:text-white">
-              <template v-if="row.type === 'balance'">${{ value.toFixed(2) }}</template>
+              <template v-if="row.type === 'balance_gift'">{{ formatCurrency(value, 'CNY', 8) }}</template>
+              <template v-else-if="row.type === 'balance'">¥{{ value.toFixed(2) }}</template>
               <template v-else-if="row.type === 'subscription'">
                 {{ row.validity_days || 30 }} {{ t('admin.redeem.days') }}
                 <span v-if="row.group" class="ml-1 text-xs text-gray-500 dark:text-gray-400"
@@ -291,7 +292,7 @@
             <div v-if="generateForm.type !== 'subscription' && generateForm.type !== 'invitation'">
               <label class="input-label">
                 {{
-                  generateForm.type === 'balance'
+                  (generateForm.type === 'balance' || generateForm.type === 'balance_gift')
                     ? t('admin.redeem.amount')
                     : t('admin.redeem.columns.value')
                 }}
@@ -299,12 +300,15 @@
               <input
                 v-model.number="generateForm.value"
                 type="number"
-                :step="generateForm.type === 'balance' ? '0.01' : '1'"
-                :min="generateForm.type === 'balance' ? '0.01' : '1'"
+                :step="generateForm.type === 'balance_gift' ? '0.00000001' : generateForm.type === 'balance' ? '0.01' : '1'"
+                :min="generateForm.type === 'balance_gift' ? '0.00000001' : generateForm.type === 'balance' ? '0.01' : '1'"
                 required
                 class="input"
               />
             </div>
+            <p v-if="generateForm.type === 'balance_gift'" class="text-sm text-gray-500">
+              {{ t('admin.redeem.balanceGiftHint') }}
+            </p>
             <!-- 邀请码类型：显示提示信息 -->
             <div v-if="generateForm.type === 'invitation'" class="rounded-lg bg-blue-50 p-3 dark:bg-blue-900/20">
               <p class="text-sm text-blue-700 dark:text-blue-300">
@@ -613,6 +617,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatCurrency } from '@/utils/format'
 import { useAppStore } from '@/stores/app'
 import { useClipboard } from '@/composables/useClipboard'
 import { useTableSelection } from '@/composables/useTableSelection'
@@ -741,6 +746,7 @@ const columns = computed<Column[]>(() => [
 
 const typeOptions = computed(() => [
   { value: 'balance', label: t('admin.redeem.balance') },
+  { value: 'balance_gift', label: t('admin.redeem.balanceGift') },
   { value: 'concurrency', label: t('admin.redeem.concurrency') },
   { value: 'subscription', label: t('admin.redeem.subscription') },
   { value: 'invitation', label: t('admin.redeem.invitation') }
@@ -749,6 +755,7 @@ const typeOptions = computed(() => [
 const filterTypeOptions = computed(() => [
   { value: '', label: t('admin.redeem.allTypes') },
   { value: 'balance', label: t('admin.redeem.balance') },
+  { value: 'balance_gift', label: t('admin.redeem.balanceGift') },
   { value: 'concurrency', label: t('admin.redeem.concurrency') },
   { value: 'subscription', label: t('admin.redeem.subscription') },
   { value: 'invitation', label: t('admin.redeem.invitation') }

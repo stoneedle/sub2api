@@ -92,7 +92,7 @@ describe('UserPlatformQuotaModal', () => {
     await w.findAll('button').find(b => b.text() === 'admin.users.platformQuota.save')!.trigger('click')
     await flushPromises()
     expect(apiMocks.updatePlatformQuotas).toHaveBeenCalledTimes(1)
-    expect(apiMocks.updatePlatformQuotas.mock.calls[0][1][0].daily_limit_usd).toBe(expected)
+    expect(apiMocks.updatePlatformQuotas.mock.calls[0][1][0].daily_limit_cny).toBe(expected)
     w.unmount()
   })
 
@@ -119,9 +119,9 @@ describe('UserPlatformQuotaModal', () => {
   it.each(['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'typesafe', 'command_code', 'cline'] as const)(
     'saves edits to %s without erasing existing platform limits', async (platform) => {
       const existing: PlatformQuotaUpdateItem[] = [
-        { platform: 'openai', daily_limit_usd: 10, weekly_limit_usd: 20, monthly_limit_usd: 100 },
+        { platform: 'openai', daily_limit_cny: 10, weekly_limit_cny: 20, monthly_limit_cny: 100 },
         ...(['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'typesafe', 'command_code', 'cline'] as const).map(p => ({
-          platform: p, daily_limit_usd: 0, weekly_limit_usd: null, monthly_limit_usd: 50,
+          platform: p, daily_limit_cny: 0, weekly_limit_cny: null, monthly_limit_cny: 50,
         })),
       ]
       apiMocks.getPlatformQuotas.mockResolvedValueOnce({ platform_quotas: existing })
@@ -133,7 +133,7 @@ describe('UserPlatformQuotaModal', () => {
       await w.findAll('button').find(b => b.text() === 'admin.users.platformQuota.save')!.trigger('click')
       await flushPromises()
       const expected = existing.map(item => item.platform === platform
-        ? { ...item, weekly_limit_usd: 12.5 }
+        ? { ...item, weekly_limit_cny: 12.5 }
         : item)
       expect(apiMocks.updatePlatformQuotas).toHaveBeenCalledTimes(1)
       expect(apiMocks.updatePlatformQuotas).toHaveBeenCalledWith(99, expect.arrayContaining(expected))
@@ -146,8 +146,8 @@ describe('UserPlatformQuotaModal', () => {
   it('已有数据正确填充 limit input', async () => {
     apiMocks.getPlatformQuotas.mockResolvedValueOnce({
       platform_quotas: [
-        { platform: 'anthropic', daily_limit_usd: 10, weekly_limit_usd: null, monthly_limit_usd: null,
-          daily_usage_usd: 3.2, weekly_usage_usd: 0, monthly_usage_usd: 0 },
+        { platform: 'anthropic', daily_limit_cny: 10, weekly_limit_cny: null, monthly_limit_cny: null,
+          daily_usage_cny: 3.2, weekly_usage_cny: 0, monthly_usage_cny: 0 },
       ],
     })
     const w = await mountAndOpen()
@@ -161,8 +161,8 @@ describe('UserPlatformQuotaModal', () => {
   it('保存提交完整 13 platform payload', async () => {
     apiMocks.getPlatformQuotas.mockResolvedValueOnce({
       platform_quotas: [
-        { platform: 'openai', daily_limit_usd: null, weekly_limit_usd: 20, monthly_limit_usd: null,
-          daily_usage_usd: 0, weekly_usage_usd: 0, monthly_usage_usd: 0 },
+        { platform: 'openai', daily_limit_cny: null, weekly_limit_cny: 20, monthly_limit_cny: null,
+          daily_usage_cny: 0, weekly_usage_cny: 0, monthly_usage_cny: 0 },
       ],
     })
     const w = await mountAndOpen()
@@ -177,15 +177,15 @@ describe('UserPlatformQuotaModal', () => {
     expect(uid).toBe(99)
     expect(payload).toHaveLength(13) // 13 platforms always submitted
     const openai = payload.find((p: any) => p.platform === 'openai')
-    expect(openai.weekly_limit_usd).toBe(20)
+    expect(openai.weekly_limit_cny).toBe(20)
   })
 
   it('全部清空把所有 limit 置 null（确认通过）', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
     apiMocks.getPlatformQuotas.mockResolvedValueOnce({
       platform_quotas: [
-        { platform: 'anthropic', daily_limit_usd: 10, weekly_limit_usd: 50, monthly_limit_usd: 100,
-          daily_usage_usd: 0, weekly_usage_usd: 0, monthly_usage_usd: 0 },
+        { platform: 'anthropic', daily_limit_cny: 10, weekly_limit_cny: 50, monthly_limit_cny: 100,
+          daily_usage_cny: 0, weekly_usage_cny: 0, monthly_usage_cny: 0 },
       ],
     })
     const w = await mountAndOpen()
@@ -206,8 +206,8 @@ describe('UserPlatformQuotaModal', () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     apiMocks.getPlatformQuotas.mockResolvedValueOnce({
       platform_quotas: [
-        { platform: 'anthropic', daily_limit_usd: 10, weekly_limit_usd: 50, monthly_limit_usd: 100,
-          daily_usage_usd: 0, weekly_usage_usd: 0, monthly_usage_usd: 0 },
+        { platform: 'anthropic', daily_limit_cny: 10, weekly_limit_cny: 50, monthly_limit_cny: 100,
+          daily_usage_cny: 0, weekly_usage_cny: 0, monthly_usage_cny: 0 },
       ],
     })
     const w = await mountAndOpen()
@@ -227,12 +227,12 @@ describe('UserPlatformQuotaModal', () => {
     platform_quotas: [
       {
         platform: 'anthropic',
-        daily_limit_usd: 10,
-        weekly_limit_usd: null,
-        monthly_limit_usd: null,
-        daily_usage_usd: 0,
-        weekly_usage_usd: 0,
-        monthly_usage_usd: 0,
+        daily_limit_cny: 10,
+        weekly_limit_cny: null,
+        monthly_limit_cny: null,
+        daily_usage_cny: 0,
+        weekly_usage_cny: 0,
+        monthly_usage_cny: 0,
       },
     ],
   }
@@ -289,7 +289,7 @@ describe('UserPlatformQuotaModal', () => {
               {
                 id: 1, user_id: 99, group_id: 1, status: 'active',
                 starts_at: '2026-01-01T00:00:00Z', expires_at: null,
-                daily_usage_usd: 0, weekly_usage_usd: 0, monthly_usage_usd: 0,
+                daily_usage_cny: 0, weekly_usage_cny: 0, monthly_usage_cny: 0,
                 daily_window_start: null, weekly_window_start: null, monthly_window_start: null,
                 created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
               } as UserSubscription,
@@ -310,7 +310,7 @@ describe('UserPlatformQuotaModal', () => {
               {
                 id: 2, user_id: 99, group_id: 1, status: 'expired',
                 starts_at: '2025-01-01T00:00:00Z', expires_at: '2025-12-31T00:00:00Z',
-                daily_usage_usd: 0, weekly_usage_usd: 0, monthly_usage_usd: 0,
+                daily_usage_cny: 0, weekly_usage_cny: 0, monthly_usage_cny: 0,
                 daily_window_start: null, weekly_window_start: null, monthly_window_start: null,
                 created_at: '2025-01-01T00:00:00Z', updated_at: '2025-12-31T00:00:00Z',
               } as UserSubscription,
