@@ -11,8 +11,9 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
-// Local password/email lifecycle only. OAuth identities, captcha, financial
-// grants and existing-user identity mapping retain their existing owners.
+// Local password/email lifecycle with inactive external-provider guards.
+// Active OAuth/captcha, financial grants and existing-user identity mapping
+// retain their existing owners; these settings do not migrate their rights.
 const nativeEmailLifecyclePolicy = "native-email-manual-key-no-signup-promotions"
 
 type AuthMapping struct {
@@ -24,15 +25,18 @@ type AuthMapping struct {
 }
 
 type AuthPlan struct {
-	BundleSHA256      string    `json:"bundle_sha256"`
-	Registration      bool      `json:"password_registration_enabled"`
-	EmailVerification bool      `json:"email_verification_enabled"`
-	PasswordReset     bool      `json:"effective_password_reset_enabled"`
-	EmailDomains      []string  `json:"native_exact_email_suffix_whitelist"`
-	NativeConcurrency int       `json:"native_signup_concurrency"`
-	Differences       []string  `json:"native_differences"`
-	Findings          []Finding `json:"requires_resolution"`
-	Ready             bool      `json:"ready_for_native_local_auth_import"`
+	BundleSHA256               string    `json:"bundle_sha256"`
+	SourceOAuthProviders       []string  `json:"source_enabled_oauth_providers"`
+	SourceCustomOAuthProviders int64     `json:"source_custom_oauth_provider_records"`
+	SourceCaptchaEnabled       bool      `json:"source_captcha_enabled"`
+	Registration               bool      `json:"password_registration_enabled"`
+	EmailVerification          bool      `json:"email_verification_enabled"`
+	PasswordReset              bool      `json:"effective_password_reset_enabled"`
+	EmailDomains               []string  `json:"native_exact_email_suffix_whitelist"`
+	NativeConcurrency          int       `json:"native_signup_concurrency"`
+	Differences                []string  `json:"native_differences"`
+	Findings                   []Finding `json:"requires_resolution"`
+	Ready                      bool      `json:"ready_for_native_local_auth_import"`
 }
 
 func PlanAuth(b Bundle, m AuthMapping) (*AuthPlan, error) {
@@ -53,6 +57,7 @@ func PlanAuth(b Bundle, m AuthMapping) (*AuthPlan, error) {
 		"native password reset requires email verification; source reset is a separate email endpoint even when signup verification is disabled",
 		"native domain policy normalizes email case and trailing domain dots; exact suffixes do not claim legacy wire-level validation equivalence",
 		"SMTP configuration checks are not provider authentication, verification-mail or password-reset delivery evidence",
+		"source-disabled external login and captcha remain disabled through native effective readers; no provider credentials are copied, no discovery/captcha/provider request is made and existing identity rights remain owned by the user importer",
 	}}
 	validHash := func(value string) bool {
 		raw, err := hex.DecodeString(value)
@@ -69,6 +74,9 @@ func PlanAuth(b Bundle, m AuthMapping) (*AuthPlan, error) {
 	}
 	rows, err := decodeRows[struct{ Key, Value string }](b, "options")
 	if err != nil {
+		return nil, err
+	}
+	if err := planSourceExternalAuth(b, p, rows); err != nil {
 		return nil, err
 	}
 	defaults := map[string]string{
@@ -101,7 +109,8 @@ func PlanAuth(b Bundle, m AuthMapping) (*AuthPlan, error) {
 	if defaults["EmailAliasRestrictionEnabled"] == "true" {
 		p.Findings = append(p.Findings, Finding{Code: "SOURCE_EMAIL_ALIAS_BAN_UNSUPPORTED", Detail: "source bans every local-part plus/dot at verification; native alias uniqueness is not that ban"})
 	}
-	if defaults["TurnstileCheckEnabled"] == "true" {
+	p.SourceCaptchaEnabled = defaults["TurnstileCheckEnabled"] == "true"
+	if p.SourceCaptchaEnabled {
 		p.Findings = append(p.Findings, Finding{Code: "SOURCE_CAPTCHA_MAPPING_REQUIRED", Detail: "configure and verify the native captcha owner before migrating captcha-protected local auth"})
 	}
 	for _, key := range []string{"QuotaForNewUser", "QuotaForInvitee"} {

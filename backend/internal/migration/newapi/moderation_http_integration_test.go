@@ -4,11 +4,9 @@ package newapi
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -37,13 +35,6 @@ func (r *migrationModerationRepository) CreateLog(ctx context.Context, log *serv
 	return err
 }
 
-type migrationModerationHTTPGuard struct{ calls atomic.Int32 }
-
-func (g *migrationModerationHTTPGuard) RoundTrip(*http.Request) (*http.Response, error) {
-	g.calls.Add(1)
-	return nil, errors.New("migration moderation HTTP transport is sealed")
-}
-
 func verifyNativeModerationHTTP(t *testing.T, b Bundle, m ModerationMapping) {
 	t.Helper()
 	ctx, db := nativeMigrationTarget(t)
@@ -51,7 +42,7 @@ func verifyNativeModerationHTTP(t *testing.T, b Bundle, m ModerationMapping) {
 	require.NoError(t, err)
 	// The fixture client is constructed first, then the same handlers are wired
 	// with the native moderator; no listener or additional application process.
-	guard := &migrationModerationHTTPGuard{}
+	guard := &migrationNoNetworkTransport{}
 	previousTransport := http.DefaultTransport
 	http.DefaultTransport = guard
 	t.Cleanup(func() { http.DefaultTransport = previousTransport })

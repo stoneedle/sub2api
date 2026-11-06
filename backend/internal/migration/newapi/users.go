@@ -43,6 +43,7 @@ type sourceUser struct {
 type UserMapping struct {
 	BundleSHA256 string         `json:"bundle_sha256"`
 	USDPerCNY    string         `json:"usd_per_cny"`
+	IdentityOnly bool           `json:"identity_only"` // explicitly defer wallets and legacy rights; target balances stay zero
 	LegacyRights string         `json:"legacy_rights"`
 	Users        []UserIdentity `json:"users"`
 }
@@ -134,7 +135,10 @@ func PlanUsers(b Bundle, mapping UserMapping) (*UserPlan, error) {
 	}
 	factor, err := decimal.NewFromString(mapping.USDPerCNY)
 	validFX := err == nil && factor.IsPositive() && factor.Exponent() >= -8 && factor.Exponent() <= 8
-	if !validFX {
+	if mapping.IdentityOnly && mapping.USDPerCNY != "" {
+		return nil, errors.New("identity-only import must not specify a currency conversion")
+	}
+	if !validFX && !mapping.IdentityOnly {
 		plan.Findings = append(plan.Findings, Finding{Code: "EXPLICIT_FX_REQUIRED", Detail: "provide a positive finite usd_per_cny with at most 8 decimal places; no identity conversion is inferred"})
 	}
 	perCNY, _ := strconv.ParseInt(wallet.QuotaPerCredit, 10, 64)
@@ -145,7 +149,7 @@ func PlanUsers(b Bundle, mapping UserMapping) (*UserPlan, error) {
 			return nil, err
 		}
 	}
-	if mapping.LegacyRights != "archive-for-separate-settlement" {
+	if !mapping.IdentityOnly && mapping.LegacyRights != "archive-for-separate-settlement" {
 		plan.Findings = append(plan.Findings, Finding{Code: "LEGACY_RIGHTS_DISPOSITION_REQUIRED", Detail: "legacy principal, consumed-principal referral and historical orders remain in the private bundle; explicitly acknowledge archive-for-separate-settlement, not conversion to native recharge commission"})
 	}
 	identities := map[int64]UserIdentity{}
@@ -187,7 +191,7 @@ func PlanUsers(b Bundle, mapping UserMapping) (*UserPlan, error) {
 		}
 		principal, _ := QuotaToDecimal(u.PrincipalQuota, perCNY)
 		p := PlannedUser{SourceID: u.ID, SourceUsername: u.Username, SourceRole: u.Role, Action: m.Action, Email: strings.ToLower(strings.TrimSpace(m.Email)), Role: m.Role, SourceGroup: u.Group, Balance: amount.StringFixed(8), LegacyPrincipalCNY: principal, CreatedAt: time.Unix(u.CreatedAt, 0).UTC()}
-		if !validFX {
+		if !validFX && !mapping.IdentityOnly {
 			p.Balance = ""
 		}
 		problem := func(code, detail string) {
@@ -235,10 +239,10 @@ func PlanUsers(b Bundle, mapping UserMapping) (*UserPlan, error) {
 		imported = imported.Add(amount)
 		plan.Users = append(plan.Users, p)
 	}
-	if b.rowCount("two_fas") > 0 || b.rowCount("user_oauth_bindings") > 0 {
-		plan.Findings = append(plan.Findings, Finding{Code: "AUTHENTICATION_MIGRATION_REQUIRED", Detail: "2FA/OAuth bindings cannot be silently disabled or discarded by the password-only user importer"})
+	if b.rowCount("two_fas") > 0 || b.rowCount("user_oauth_bindings") > 0 || b.rowCount("passkey_credentials") > 0 || b.rowCount("external_identity_claims") > 0 || b.rowCount("two_fa_backup_codes") > 0 {
+		plan.Findings = append(plan.Findings, Finding{Code: "AUTHENTICATION_MIGRATION_REQUIRED", Detail: "2FA, backup codes, passkeys and external identity ownership cannot be silently disabled or discarded by the password-only user importer"})
 	}
-	if validFX {
+	if validFX || mapping.IdentityOnly {
 		plan.ImportedBalance, plan.ArchivedBalance = imported.StringFixed(8), archived.StringFixed(8)
 		plan.TotalBalance = imported.Add(archived).StringFixed(8)
 	}

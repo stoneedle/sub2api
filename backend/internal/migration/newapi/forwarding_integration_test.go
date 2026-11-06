@@ -5,11 +5,13 @@ package newapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
@@ -27,6 +29,15 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 )
+
+// Shared egress guard for native collaborators outside the sealed upstream port.
+// Install before constructing those clients; it never opens a listener.
+type migrationNoNetworkTransport struct{ calls atomic.Int32 }
+
+func (g *migrationNoNetworkTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	g.calls.Add(1)
+	return nil, errors.New("migration test HTTP transport is sealed")
+}
 
 // Both upstream methods terminate here: no HTTP client, listener, DNS lookup or
 // real provider credential. Everything before/after this port is native code.

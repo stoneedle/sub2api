@@ -65,6 +65,26 @@ func TestUserPlanPreservesDebtPrincipalAndDeletedOwnerReconciliation(t *testing.
 	assert.NotContains(t, string(raw), plan.Users[0].Native.PasswordHash, "plan is not a secret export")
 }
 
+func TestPasswordOnlyUserImportDoesNotDiscardStandaloneAuthenticationRights(t *testing.T) {
+	for _, table := range []string{"passkey_credentials", "external_identity_claims", "two_fa_backup_codes"} {
+		t.Run(table, func(t *testing.T) {
+			b, m := userBundleFixture(t)
+			obligationRows(t, &b, table, map[string]any{"id": 1, "user_id": 1, "provider": "telegram", "subject": "fixture-subject", "credential_id": "fixture-credential", "code_hash": "fixture-hash"})
+			var err error
+			m.BundleSHA256, err = b.Fingerprint()
+			require.NoError(t, err)
+			plan, err := PlanUsers(b, m)
+			require.NoError(t, err)
+			assert.False(t, plan.Ready, "password-only import must not strand non-password credentials even with empty legacy user columns")
+			codes := []string{}
+			for _, finding := range plan.Findings {
+				codes = append(codes, finding.Code)
+			}
+			assert.Contains(t, codes, "AUTHENTICATION_MIGRATION_REQUIRED")
+		})
+	}
+}
+
 func TestUserPlanRefusesToGuessIdentityPermissionsOrCurrency(t *testing.T) {
 	for _, tc := range []struct {
 		name      string

@@ -11,16 +11,18 @@ import (
 )
 
 type AuthReceipt struct {
-	BundleSHA256      string `json:"bundle_sha256"`
-	AuthSHA256        string `json:"native_auth_sha256"`
-	Registration      bool   `json:"password_registration_enabled"`
-	EmailVerification bool   `json:"email_verification_enabled"`
-	PasswordReset     bool   `json:"effective_password_reset_enabled"`
-	NativeConcurrency int    `json:"native_signup_concurrency"`
-	Verified          bool   `json:"native_configuration_verified"`
-	MailChecked       bool   `json:"smtp_configuration_checked"`
-	DeliveryTested    bool   `json:"mail_delivery_tested"`
-	Committed         bool   `json:"committed_by_this_operation"`
+	BundleSHA256               string `json:"bundle_sha256"`
+	AuthSHA256                 string `json:"native_auth_sha256"`
+	Registration               bool   `json:"password_registration_enabled"`
+	EmailVerification          bool   `json:"email_verification_enabled"`
+	PasswordReset              bool   `json:"effective_password_reset_enabled"`
+	NativeConcurrency          int    `json:"native_signup_concurrency"`
+	Verified                   bool   `json:"native_configuration_verified"`
+	MailChecked                bool   `json:"smtp_configuration_checked"`
+	DeliveryTested             bool   `json:"mail_delivery_tested"`
+	NativeExternalAuthDisabled bool   `json:"native_external_auth_disabled_verified"`
+	NativeCaptchaDisabled      bool   `json:"native_captcha_disabled_verified"`
+	Committed                  bool   `json:"committed_by_this_operation"`
 }
 
 func PrepareAuthMapping(ctx context.Context, db *sql.DB, b Bundle, cfg *config.Config) (*AuthMapping, error) {
@@ -161,6 +163,9 @@ func verifyAuth(ctx context.Context, repo service.SettingRepository, p *AuthPlan
 	if captcha.TurnstileEnabled || captcha.Tencent.Enabled || captcha.Aliyun.Enabled || svc.IsBackendModeEnabled(ctx) {
 		return nil, errors.New("native captcha/backend-only auth policy needs its own reviewed mapping before local auth import")
 	}
+	if err := verifyNativeExternalAuthDisabled(ctx, svc); err != nil {
+		return nil, err
+	}
 	if p.EmailVerification {
 		smtp, err := repo.GetMultiple(ctx, smtpSettingKeys())
 		if err != nil {
@@ -171,5 +176,5 @@ func verifyAuth(ctx context.Context, repo service.SettingRepository, p *AuthPlan
 			return nil, errors.New("native auth requires the reviewed configured SMTP service; credentials suppressed; delivery remains untested")
 		}
 	}
-	return &AuthReceipt{BundleSHA256: p.BundleSHA256, AuthSHA256: settingsValuesSHA256(values), Registration: p.Registration, EmailVerification: p.EmailVerification, PasswordReset: p.PasswordReset, NativeConcurrency: resolved.Concurrency, Verified: true, MailChecked: p.EmailVerification}, nil
+	return &AuthReceipt{BundleSHA256: p.BundleSHA256, AuthSHA256: settingsValuesSHA256(values), Registration: p.Registration, EmailVerification: p.EmailVerification, PasswordReset: p.PasswordReset, NativeConcurrency: resolved.Concurrency, Verified: true, MailChecked: p.EmailVerification, NativeExternalAuthDisabled: true, NativeCaptchaDisabled: true}, nil
 }
