@@ -24,7 +24,7 @@ type scopedUserResponseService struct {
 
 func (*scopedUserResponseService) user() *service.User {
 	return &service.User{ID: 7, Email: "user@example.com", Notes: "内部备注", Balance: 123,
-		APIKeys: []service.APIKey{{Key: "内部密钥"}}, Subscriptions: []service.UserSubscription{{ID: 8, DailyUsageUSD: 10}}}
+		APIKeys: []service.APIKey{{Key: "内部密钥"}}, Subscriptions: []service.UserSubscription{{ID: 8, DailyUsageCNY: 10}}}
 }
 func (s *scopedUserResponseService) ListUsers(_ context.Context, _, _ int, filters service.UserListFilters, _, _ string) ([]service.User, int64, error) {
 	s.filters = filters
@@ -49,7 +49,7 @@ func TestScopedAdminUserResponsePreservesFullAdminResponses(t *testing.T) {
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		require.Equal(t, 200, w.Code)
-		for _, field := range []string{`"notes":"内部备注"`, `"balance":123`, `"subscriptions":`, `"daily_usage_usd":10`, `"api_keys":`} {
+		for _, field := range []string{`"notes":"内部备注"`, `"balance":123`, `"subscriptions":`, `"daily_usage_cny":10`, `"api_keys":`} {
 			require.Contains(t, w.Body.String(), field)
 		}
 		if path == "/users" {

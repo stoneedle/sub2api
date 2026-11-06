@@ -23,7 +23,7 @@ type scopedSubscriptionRepo struct {
 }
 
 func (*scopedSubscriptionRepo) GetByID(context.Context, int64) (*service.UserSubscription, error) {
-	return &service.UserSubscription{ID: 1, UserID: 2, GroupID: 3, DailyUsageUSD: 4, ExpiresAt: time.Now().Add(time.Hour),
+	return &service.UserSubscription{ID: 1, UserID: 2, GroupID: 3, DailyUsageCNY: 4, ExpiresAt: time.Now().Add(time.Hour),
 		User:           &service.User{ID: 2, Email: "private-user@example.com", Balance: 987},
 		AssignedByUser: &service.User{ID: 8, Email: "private-admin@example.com", Balance: 654},
 		Group:          &service.Group{ID: 3, Name: "group", RateMultiplier: 42}}, nil
@@ -43,7 +43,7 @@ func TestScopedAdminSubscriptionDoesNotExposeAssociatedUserAndPricing(t *testing
 		}
 		h.GetByID(c)
 		require.Equal(t, 200, w.Code)
-		require.Contains(t, w.Body.String(), `"daily_usage_usd":4`)
+		require.Contains(t, w.Body.String(), `"daily_usage_cny":4`)
 		for _, field := range []string{"private-user@example.com", "private-admin@example.com", `"balance"`, `"rate_multiplier"`} {
 			if scoped {
 				require.NotContains(t, w.Body.String(), field)
@@ -56,7 +56,7 @@ func TestScopedAdminSubscriptionDoesNotExposeAssociatedUserAndPricing(t *testing
 func TestScopedAdminQuotaWriteDoesNotGrantQuotaRead(t *testing.T) {
 	repo := &upsertCapturingQuotaRepo{listRecords: []service.UserPlatformQuotaRecord{{UserID: 42, Platform: "anthropic"}}}
 	h := buildTestHandler(repo, &billingCacheStub{})
-	c, w := putReq(t, `{"quotas":[{"platform":"anthropic","daily_limit_usd":10}]}`)
+	c, w := putReq(t, `{"quotas":[{"platform":"anthropic","daily_limit_cny":10}]}`)
 	c.Request = c.Request.WithContext(adminaccess.WithPrincipal(c.Request.Context(), &adminaccess.Principal{Policy: adminaccess.Policy{GlobalPermissions: []string{"users.quotas.write"}}}))
 	h.UpdateUserPlatformQuotas(c)
 	require.Equal(t, 200, w.Code)
@@ -117,7 +117,7 @@ func TestScopedAdminSubscriptionExtendReplayRespectsReadPermission(t *testing.T)
 			if mode == "write" {
 				require.Len(t, result.Data, 1)
 			} else {
-				require.Contains(t, result.Data, "daily_usage_usd")
+				require.Contains(t, result.Data, "daily_usage_cny")
 			}
 		}
 	}
@@ -135,7 +135,7 @@ func TestScopedAdminSubscriptionBulkProjectionPreservesIDs(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(raw), `"id":9007199254740993`)
 	require.Contains(t, string(raw), `"success_count":1`)
-	for _, field := range []string{"daily_usage_usd", "user_id", "balance", "group", "private-user"} {
+	for _, field := range []string{"daily_usage_cny", "user_id", "balance", "group", "private-user"} {
 		require.NotContains(t, string(raw), field)
 	}
 }
