@@ -110,19 +110,19 @@ func MonthlyWindowStart(v time.Time) predicate.UserSubscription {
 	return predicate.UserSubscription(sql.FieldEQ(FieldMonthlyWindowStart, v))
 }
 
-// DailyUsageUsd applies equality check predicate on the "daily_usage_usd" field. It's identical to DailyUsageUsdEQ.
-func DailyUsageUsd(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldEQ(FieldDailyUsageUsd, v))
+// DailyUsageCny applies equality check predicate on the "daily_usage_cny" field. It's identical to DailyUsageCnyEQ.
+func DailyUsageCny(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldDailyUsageCny, v))
 }
 
-// WeeklyUsageUsd applies equality check predicate on the "weekly_usage_usd" field. It's identical to WeeklyUsageUsdEQ.
-func WeeklyUsageUsd(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldEQ(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCny applies equality check predicate on the "weekly_usage_cny" field. It's identical to WeeklyUsageCnyEQ.
+func WeeklyUsageCny(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldWeeklyUsageCny, v))
 }
 
-// MonthlyUsageUsd applies equality check predicate on the "monthly_usage_usd" field. It's identical to MonthlyUsageUsdEQ.
-func MonthlyUsageUsd(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldEQ(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCny applies equality check predicate on the "monthly_usage_cny" field. It's identical to MonthlyUsageCnyEQ.
+func MonthlyUsageCny(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldMonthlyUsageCny, v))
 }
 
 // AssignedBy applies equality check predicate on the "assigned_by" field. It's identical to AssignedByEQ.
@@ -605,124 +605,124 @@ func MonthlyWindowStartNotNil() predicate.UserSubscription {
 	return predicate.UserSubscription(sql.FieldNotNull(FieldMonthlyWindowStart))
 }
 
-// DailyUsageUsdEQ applies the EQ predicate on the "daily_usage_usd" field.
-func DailyUsageUsdEQ(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldEQ(FieldDailyUsageUsd, v))
+// DailyUsageCnyEQ applies the EQ predicate on the "daily_usage_cny" field.
+func DailyUsageCnyEQ(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldDailyUsageCny, v))
 }
 
-// DailyUsageUsdNEQ applies the NEQ predicate on the "daily_usage_usd" field.
-func DailyUsageUsdNEQ(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldNEQ(FieldDailyUsageUsd, v))
+// DailyUsageCnyNEQ applies the NEQ predicate on the "daily_usage_cny" field.
+func DailyUsageCnyNEQ(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldDailyUsageCny, v))
 }
 
-// DailyUsageUsdIn applies the In predicate on the "daily_usage_usd" field.
-func DailyUsageUsdIn(vs ...float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldIn(FieldDailyUsageUsd, vs...))
+// DailyUsageCnyIn applies the In predicate on the "daily_usage_cny" field.
+func DailyUsageCnyIn(vs ...float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldDailyUsageCny, vs...))
 }
 
-// DailyUsageUsdNotIn applies the NotIn predicate on the "daily_usage_usd" field.
-func DailyUsageUsdNotIn(vs ...float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldNotIn(FieldDailyUsageUsd, vs...))
+// DailyUsageCnyNotIn applies the NotIn predicate on the "daily_usage_cny" field.
+func DailyUsageCnyNotIn(vs ...float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldDailyUsageCny, vs...))
 }
 
-// DailyUsageUsdGT applies the GT predicate on the "daily_usage_usd" field.
-func DailyUsageUsdGT(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldGT(FieldDailyUsageUsd, v))
+// DailyUsageCnyGT applies the GT predicate on the "daily_usage_cny" field.
+func DailyUsageCnyGT(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldDailyUsageCny, v))
 }
 
-// DailyUsageUsdGTE applies the GTE predicate on the "daily_usage_usd" field.
-func DailyUsageUsdGTE(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldGTE(FieldDailyUsageUsd, v))
+// DailyUsageCnyGTE applies the GTE predicate on the "daily_usage_cny" field.
+func DailyUsageCnyGTE(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldDailyUsageCny, v))
 }
 
-// DailyUsageUsdLT applies the LT predicate on the "daily_usage_usd" field.
-func DailyUsageUsdLT(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldLT(FieldDailyUsageUsd, v))
+// DailyUsageCnyLT applies the LT predicate on the "daily_usage_cny" field.
+func DailyUsageCnyLT(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldDailyUsageCny, v))
 }
 
-// DailyUsageUsdLTE applies the LTE predicate on the "daily_usage_usd" field.
-func DailyUsageUsdLTE(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldLTE(FieldDailyUsageUsd, v))
+// DailyUsageCnyLTE applies the LTE predicate on the "daily_usage_cny" field.
+func DailyUsageCnyLTE(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldDailyUsageCny, v))
 }
 
-// WeeklyUsageUsdEQ applies the EQ predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdEQ(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldEQ(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyEQ applies the EQ predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyEQ(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldWeeklyUsageCny, v))
 }
 
-// WeeklyUsageUsdNEQ applies the NEQ predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdNEQ(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldNEQ(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyNEQ applies the NEQ predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyNEQ(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldWeeklyUsageCny, v))
 }
 
-// WeeklyUsageUsdIn applies the In predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdIn(vs ...float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldIn(FieldWeeklyUsageUsd, vs...))
+// WeeklyUsageCnyIn applies the In predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyIn(vs ...float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldWeeklyUsageCny, vs...))
 }
 
-// WeeklyUsageUsdNotIn applies the NotIn predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdNotIn(vs ...float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldNotIn(FieldWeeklyUsageUsd, vs...))
+// WeeklyUsageCnyNotIn applies the NotIn predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyNotIn(vs ...float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldWeeklyUsageCny, vs...))
 }
 
-// WeeklyUsageUsdGT applies the GT predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdGT(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldGT(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyGT applies the GT predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyGT(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldWeeklyUsageCny, v))
 }
 
-// WeeklyUsageUsdGTE applies the GTE predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdGTE(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldGTE(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyGTE applies the GTE predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyGTE(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldWeeklyUsageCny, v))
 }
 
-// WeeklyUsageUsdLT applies the LT predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdLT(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldLT(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyLT applies the LT predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyLT(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldWeeklyUsageCny, v))
 }
 
-// WeeklyUsageUsdLTE applies the LTE predicate on the "weekly_usage_usd" field.
-func WeeklyUsageUsdLTE(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldLTE(FieldWeeklyUsageUsd, v))
+// WeeklyUsageCnyLTE applies the LTE predicate on the "weekly_usage_cny" field.
+func WeeklyUsageCnyLTE(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldWeeklyUsageCny, v))
 }
 
-// MonthlyUsageUsdEQ applies the EQ predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdEQ(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldEQ(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyEQ applies the EQ predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyEQ(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldMonthlyUsageCny, v))
 }
 
-// MonthlyUsageUsdNEQ applies the NEQ predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdNEQ(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldNEQ(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyNEQ applies the NEQ predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyNEQ(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldMonthlyUsageCny, v))
 }
 
-// MonthlyUsageUsdIn applies the In predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdIn(vs ...float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldIn(FieldMonthlyUsageUsd, vs...))
+// MonthlyUsageCnyIn applies the In predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyIn(vs ...float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldMonthlyUsageCny, vs...))
 }
 
-// MonthlyUsageUsdNotIn applies the NotIn predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdNotIn(vs ...float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldNotIn(FieldMonthlyUsageUsd, vs...))
+// MonthlyUsageCnyNotIn applies the NotIn predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyNotIn(vs ...float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldMonthlyUsageCny, vs...))
 }
 
-// MonthlyUsageUsdGT applies the GT predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdGT(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldGT(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyGT applies the GT predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyGT(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldMonthlyUsageCny, v))
 }
 
-// MonthlyUsageUsdGTE applies the GTE predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdGTE(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldGTE(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyGTE applies the GTE predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyGTE(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldMonthlyUsageCny, v))
 }
 
-// MonthlyUsageUsdLT applies the LT predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdLT(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldLT(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyLT applies the LT predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyLT(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldMonthlyUsageCny, v))
 }
 
-// MonthlyUsageUsdLTE applies the LTE predicate on the "monthly_usage_usd" field.
-func MonthlyUsageUsdLTE(v float64) predicate.UserSubscription {
-	return predicate.UserSubscription(sql.FieldLTE(FieldMonthlyUsageUsd, v))
+// MonthlyUsageCnyLTE applies the LTE predicate on the "monthly_usage_cny" field.
+func MonthlyUsageCnyLTE(v float64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldMonthlyUsageCny, v))
 }
 
 // AssignedByEQ applies the EQ predicate on the "assigned_by" field.

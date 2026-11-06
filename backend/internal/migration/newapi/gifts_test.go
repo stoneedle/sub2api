@@ -36,7 +36,6 @@ func giftBundleFixture(t *testing.T) (Bundle, GiftMapping, UserMapping) {
 	b.Inventory.RowCounts["redemptions"] = int64(len(rows))
 	m, err := GiftMappingTemplate(b)
 	require.NoError(t, err)
-	m.USDPerCNY = "0.14"
 	userMap.BundleSHA256 = m.BundleSHA256
 	return b, m, userMap
 }
@@ -48,13 +47,13 @@ func TestGiftPlanPreservesBearerValueDisabledStateAndSourceExpirySecond(t *testi
 	require.True(t, p.Ready, "%+v", p.Findings)
 	require.Len(t, p.Gifts, 4)
 	assert.Len(t, p.Archived, 3)
-	assert.Equal(t, "0.28000028", p.AvailableAmount)
+	assert.Equal(t, "2.00000200", p.AvailableAmount)
 	assert.Equal(t, service.RedeemTypeBalanceGift, p.Gifts[0].Native.Type)
 	assert.Equal(t, int64(3), p.Gifts[0].CreatorID, "source issuer may be deleted; bearer gift is not issuer wallet credit")
 	assert.Nil(t, p.Gifts[0].Native.UsedBy)
 	assert.Equal(t, fmt.Sprintf("%032d", 1), p.Gifts[0].Native.Code)
 	assert.Equal(t, time.Unix(1700000000, 0).UTC(), p.Gifts[0].CreatedAt)
-	assert.Equal(t, "0.00000028", p.Gifts[1].Amount)
+	assert.Equal(t, "0.00000200", p.Gifts[1].Amount)
 	assert.Equal(t, service.StatusDisabled, p.Gifts[2].Status)
 	observed, err := time.Parse(time.RFC3339Nano, b.Inventory.ObservedAt)
 	require.NoError(t, err)
@@ -70,16 +69,14 @@ func TestGiftPlanPreservesBearerValueDisabledStateAndSourceExpirySecond(t *testi
 	}
 }
 
-func TestGiftPlanRequiresReviewedExactFXAndRejectsInvalidRights(t *testing.T) {
+func TestGiftPlanRejectsInvalidRightsAndPreservesSourceAmounts(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		change    func(*Bundle, *GiftMapping)
 		wantError bool
 		want      string
 	}{
-		{"missing FX", func(_ *Bundle, m *GiftMapping) { m.USDPerCNY = "" }, false, "EXPLICIT_FX_REQUIRED"},
 		{"wrong source", func(_ *Bundle, m *GiftMapping) { m.BundleSHA256 = "other" }, true, "fingerprint"},
-		{"source quantum lost", func(_ *Bundle, m *GiftMapping) { m.USDPerCNY = "0.00000001" }, true, "exactly representable"},
 		{"zero gift", func(b *Bundle, _ *GiftMapping) {
 			var r sourceRedemption
 			require.NoError(t, json.Unmarshal(b.Tables["redemptions"].rows[0], &r))

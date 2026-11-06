@@ -2,6 +2,10 @@
 
 Sub2API has a built-in payment system that enables user self-service top-up without deploying a separate payment service.
 
+This site uses CNY for balances, model prices, usage, quotas, credited recharges, subscriptions, and affiliate credits. The upgrade preserves existing numeric amounts without foreign-exchange conversion. Subscription prices are paid directly in CNY; the recharge multiplier affects credited balances, not the exchange rate.
+
+New or enabled collection configurations must use CNY. Historical orders retain their actual payment currency, amounts, and merchant snapshots. Disable any historical foreign-currency provider without changing its original currency or credentials so its orders can still be refunded; create a separate CNY collection provider instead. External merchant settlement currency is distinct from the site ledger.
+
 ---
 
 ## Table of Contents
@@ -24,7 +28,7 @@ Sub2API has a built-in payment system that enables user self-service top-up with
 | **EasyPay** | Alipay, WeChat Pay | Third-party aggregation via EasyPay protocol |
 | **Alipay (Direct)** | Desktop QR code, mobile Alipay redirect | Direct integration with Alipay Open Platform, returning desktop QR codes and mobile WAP/app launch links |
 | **WeChat Pay (Direct)** | Native QR, H5, MP/JSAPI Pay | Direct integration with WeChat Pay APIv3 with environment-aware routing |
-| **Stripe** | Card, Alipay, WeChat Pay, Link, etc. | International payments, multi-currency support |
+| **Stripe** | Card, Alipay, WeChat Pay, Link, etc. | International payments; this site collects in CNY |
 
 > Alipay/WeChat Pay direct and EasyPay can both exist as backend provider instances, but the frontend always exposes only two visible buttons: `Alipay` and `WeChat Pay`. Admins choose exactly one source for each visible method: direct or EasyPay. Direct channels connect to payment APIs directly with lower fees; EasyPay aggregates through third-party platforms with easier setup.
 

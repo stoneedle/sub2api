@@ -6,20 +6,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"strings"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
-	"github.com/shopspring/decimal"
 )
 
-// PricingBook is a reviewed offline price mapping. A single FX applies to the
-// entire book. Target IDs and the previous digest come from native receipts.
-// An explicit exclusion is visible preparation debt, never fallback pricing.
+// PricingBook is a reviewed offline price mapping. Source prices are interpreted
+// directly in native CNY. Target IDs and the previous digest come from native
+// receipts. An explicit exclusion is visible preparation debt, never fallback pricing.
 type PricingBook struct {
 	Name                  string            `json:"name"`
-	USDPerCNY             string            `json:"usd_per_cny"`
 	ExpectedModels        int               `json:"expected_source_models"`
 	Models                []PricingContract `json:"models"`
 	ExcludedModels        map[string]string `json:"excluded_models"`
@@ -38,7 +35,6 @@ type PricingContract struct {
 }
 
 type PriceBookPlan struct {
-	USDPerCNY      string                        `json:"usd_per_cny"`
 	Pricing        []service.ChannelModelPricing `json:"pricing"`
 	ExcludedModels map[string]string             `json:"excluded_models"`
 	Findings       []Finding                     `json:"requires_resolution"`
@@ -49,19 +45,12 @@ func CompilePriceBook(b PricingBook) (*PriceBookPlan, error) {
 	if strings.TrimSpace(b.Name) == "" || len(b.Name) > 100 {
 		return nil, errors.New("explicit native price book name is required (at most 100 bytes)")
 	}
-	fx, err := decimal.NewFromString(b.USDPerCNY)
-	if err != nil || !fx.IsPositive() {
-		return nil, errors.New("explicit positive usd_per_cny is required for the entire price book")
-	}
-	scale, _ := fx.Float64()
-	if math.IsInf(scale, 0) || math.IsNaN(scale) || !decimal.NewFromFloat(scale).Equal(fx) {
-		return nil, errors.New("FX does not survive native application float representation")
-	}
 	if b.ExpectedModels <= 0 || len(b.Models)+len(b.ExcludedModels) != b.ExpectedModels {
 		return nil, errors.New("every expected source model requires one contract or an explicit exclusion")
 	}
-	p := &PriceBookPlan{USDPerCNY: fx.String(), Pricing: []service.ChannelModelPricing{}, ExcludedModels: b.ExcludedModels}
+	p := &PriceBookPlan{Pricing: []service.ChannelModelPricing{}, ExcludedModels: b.ExcludedModels}
 	seen := map[string]bool{}
+	var err error
 	for _, m := range b.Models {
 		key := strings.ToLower(strings.TrimSpace(m.Model))
 		if key == "" || seen[key] {
@@ -94,11 +83,11 @@ func CompilePriceBook(b PricingBook) (*PriceBookPlan, error) {
 			var price service.ChannelModelPricing
 			switch {
 			case m.Ratio != nil:
-				price, err = ConvertRatioTextTokenPricing(m.Model, platform, scale, *m.Ratio)
+				price, err = ConvertRatioTextTokenPricing(m.Model, platform, *m.Ratio)
 			case m.ImagePriceCNY != nil:
-				price, err = ConvertFixedImagePricing(m.Model, platform, *m.ImagePriceCNY, scale)
+				price, err = ConvertFixedImagePricing(m.Model, platform, *m.ImagePriceCNY)
 			default:
-				price, err = ConvertTextTokenPricing(m.Model, m.Expression, platform, scale)
+				price, err = ConvertTextTokenPricing(m.Model, m.Expression, platform)
 			}
 			if err != nil {
 				p.Findings = append(p.Findings, Finding{Code: "MODEL_PRICE_MAPPING_REQUIRED", Detail: fmt.Sprintf("model %q platform %q: %s", m.Model, platform, err)})

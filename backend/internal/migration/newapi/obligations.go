@@ -239,7 +239,7 @@ func PlanObligations(b Bundle) (*ObligationPlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	per, err := strconv.ParseInt(wallet.QuotaPerCredit, 10, 64)
+	per, err := strconv.ParseInt(wallet.QuotaPerCNY, 10, 64)
 	if err != nil {
 		return nil, err
 	}

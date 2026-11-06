@@ -11,15 +11,19 @@ import type { UserSubscription, SubscriptionProgress } from '@/types'
  */
 export interface SubscriptionSummary {
   active_count: number
+  total_used_cny: number
   subscriptions: Array<{
     id: number
+    group_id: number
     group_name: string
     status: string
-    daily_progress: number | null
-    weekly_progress: number | null
-    monthly_progress: number | null
+    daily_used_cny?: number
+    daily_limit_cny?: number
+    weekly_used_cny?: number
+    weekly_limit_cny?: number
+    monthly_used_cny?: number
+    monthly_limit_cny?: number
     expires_at: string | null
-    days_remaining: number | null
   }>
 }
 

@@ -77,7 +77,7 @@ func TestAssignOrExtendSubscriptionUsesLockedCurrentRow(t *testing.T) {
 		stale: UserSubscription{ID: 7, UserID: 11, GroupID: 13, ExpiresAt: now.Add(-time.Hour), Status: SubscriptionStatusExpired, Notes: "stale"},
 		current: UserSubscription{
 			ID: 7, UserID: 11, GroupID: 13, StartsAt: now.AddDate(0, 0, -10), ExpiresAt: lockedExpiry,
-			Status: SubscriptionStatusSuspended, Notes: "current", DailyWindowStart: &windowStart, DailyUsageUSD: 4,
+			Status: SubscriptionStatusSuspended, Notes: "current", DailyWindowStart: &windowStart, DailyUsageCNY: 4,
 		},
 	}
 	svc := NewSubscriptionService(&subscriptionGroupRepoStub{group: &Group{ID: 13, SubscriptionType: SubscriptionTypeSubscription}}, repo, nil, nil, nil)
@@ -94,7 +94,7 @@ func TestAssignOrExtendSubscriptionUsesLockedCurrentRow(t *testing.T) {
 	require.Equal(t, SubscriptionStatusActive, sub.Status)
 	require.Equal(t, "current\nrenewed", sub.Notes)
 	require.Equal(t, windowStart, *sub.DailyWindowStart)
-	require.Equal(t, float64(4), sub.DailyUsageUSD)
+	require.Equal(t, float64(4), sub.DailyUsageCNY)
 }
 
 func TestAssignOrExtendSubscriptionSerializedRenewalsAccumulateDays(t *testing.T) {
@@ -136,7 +136,7 @@ func TestAssignSubscriptionDoesNotReactivateRowSuspendedAfterStaleRead(t *testin
 	windowStart := now.Add(-24 * time.Hour)
 	current := UserSubscription{
 		ID: 27, UserID: 31, GroupID: 33, StartsAt: now.AddDate(0, 0, -10), ExpiresAt: now.Add(-time.Hour),
-		Status: SubscriptionStatusSuspended, Notes: "suspended", DailyWindowStart: &windowStart, DailyUsageUSD: 4,
+		Status: SubscriptionStatusSuspended, Notes: "suspended", DailyWindowStart: &windowStart, DailyUsageCNY: 4,
 	}
 	repo := &lockingRenewalRepo{
 		stale:   UserSubscription{ID: 27, UserID: 31, GroupID: 33, ExpiresAt: now.Add(-time.Hour), Status: SubscriptionStatusExpired},

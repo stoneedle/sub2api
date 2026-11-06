@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// Gemini 显式上下文缓存存储的内置官方单价（USD / token / 小时，Standard 档）。
+// Gemini 显式上下文缓存存储的本站计费单价为 CNY / token / 小时（Standard 档）；源价格页使用 USD，数值按契约原样计为 CNY。
 // 存储价与上下文长度无关（≤200K 与 >200K 同价）；Priority 档的更高存储价不在此列。
 // 来源：https://ai.google.dev/gemini-api/docs/pricing
 // 与 https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing

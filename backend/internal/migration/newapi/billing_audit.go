@@ -26,7 +26,6 @@ type BillingCategoryAudit struct {
 }
 
 type BillingAudit struct {
-	USDPerCNY           string                 `json:"usd_per_cny"`
 	NativeMonetaryScale int                    `json:"native_monetary_scale"`
 	Quanta              []SettlementQuantum    `json:"settlement_quanta"`
 	Categories          []BillingCategoryAudit `json:"models"`
@@ -35,8 +34,8 @@ type BillingAudit struct {
 }
 
 // AuditPriceBookBilling inspects the REAL native pricing resolver's catalog /
-// fallback choices, not just matching JSON model names. It does not approve FX,
-// silently change a tariff or claim that offline conversion proves settlement.
+// fallback choices, not just matching JSON model names. It does not silently
+// change a tariff or claim that offline compilation proves settlement.
 func AuditPriceBookBilling(book PricingBook, billing *service.BillingService) (*BillingAudit, error) {
 	if billing == nil {
 		return nil, fmt.Errorf("initialized native billing service is required")
@@ -45,13 +44,9 @@ func AuditPriceBookBilling(book PricingBook, billing *service.BillingService) (*
 	if err != nil {
 		return nil, err
 	}
-	fx, err := decimal.NewFromString(plan.USDPerCNY)
-	if err != nil {
-		return nil, err
-	}
-	audit := &BillingAudit{USDPerCNY: plan.USDPerCNY, NativeMonetaryScale: service.UsageBillingMonetaryScale, Quanta: []SettlementQuantum{}, Categories: []BillingCategoryAudit{}, Findings: append([]Finding{}, plan.Findings...), Notes: []string{
+	audit := &BillingAudit{NativeMonetaryScale: service.UsageBillingMonetaryScale, Quanta: []SettlementQuantum{}, Categories: []BillingCategoryAudit{}, Findings: append([]Finding{}, plan.Findings...), Notes: []string{
 		"This is an offline billing-semantic audit, not a forwarding, admission, entitlement or cutover approval.",
-		"Expression v1 / fixed-image source contracts use 500000 quota per CNY; ordinary contracts use their explicit quota_per_cny.",
+		"Expression v1 / fixed-image source contracts use 500000 quota per CNY; ordinary contracts use their explicit quota_per_cny directly, with no currency factor.",
 		"Native image/audio endpoints and optional search/storage charges are separate paths; token-category inspection does not prove those APIs equivalent.",
 		"Catalog/fallback choices are runtime inputs: repeat this audit against the final frozen catalog before cutover.",
 	}}
@@ -91,11 +86,11 @@ func AuditPriceBookBilling(book PricingBook, billing *service.BillingService) (*
 		if err != nil {
 			return nil, err
 		}
-		quantum, remainder := fx.QuoRem(q, 40)
-		same := remainder.IsZero() && quantum.Equal(nativeQuantum)
+		quantum := decimal.New(1, 0).Div(q)
+		same := quantum.Equal(nativeQuantum)
 		audit.Quanta = append(audit.Quanta, SettlementQuantum{QuotaPerCNY: raw, TargetPerSourceQuota: quantum.String(), NativeQuantum: nativeQuantum.String(), Equal: same})
 		if !same {
-			audit.Findings = append(audit.Findings, Finding{Code: "SETTLEMENT_ROUNDING_DECISION_REQUIRED", Detail: fmt.Sprintf("source one-quota quantum at this FX is %s (division remainder %s), native ledger quantum is %s; equal per-token rates do not imply equal per-request debits", quantum, remainder, nativeQuantum)})
+			audit.Findings = append(audit.Findings, Finding{Code: "SETTLEMENT_ROUNDING_DECISION_REQUIRED", Detail: fmt.Sprintf("source one-quota quantum is %s CNY, native ledger quantum is %s CNY; equal per-token prices do not imply equal per-request debits", quantum, nativeQuantum)})
 		}
 	}
 	sort.Slice(audit.Categories, func(i, j int) bool { return audit.Categories[i].Model < audit.Categories[j].Model })

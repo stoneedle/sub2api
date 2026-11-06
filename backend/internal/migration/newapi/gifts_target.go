@@ -16,10 +16,9 @@ import (
 
 type GiftReceipt struct {
 	BundleSHA256    string           `json:"bundle_sha256"`
-	USDPerCNY       string           `json:"usd_per_cny"`
 	GiftIDs         map[int64]int64  `json:"source_to_target_gift_ids"`
 	Archived        map[int64]string `json:"archived_source_redemptions"`
-	AvailableAmount string           `json:"native_available_gift_total"`
+	AvailableAmount string           `json:"native_available_gift_total_cny"`
 	Committed       bool             `json:"committed_by_this_operation"`
 	Verified        bool             `json:"verified"`
 }
@@ -92,7 +91,7 @@ func VerifyGifts(ctx context.Context, db *sql.DB, b Bundle, m GiftMapping) (*Gif
 	return verifyGifts(ent.NewTxContext(ctx, tx), tx.Client(), p)
 }
 func verifyGifts(ctx context.Context, c *ent.Client, p *GiftPlan) (*GiftReceipt, error) {
-	receipt := &GiftReceipt{BundleSHA256: p.BundleSHA256, USDPerCNY: p.USDPerCNY, GiftIDs: map[int64]int64{}, Archived: p.Archived, AvailableAmount: p.AvailableAmount}
+	receipt := &GiftReceipt{BundleSHA256: p.BundleSHA256, GiftIDs: map[int64]int64{}, Archived: p.Archived, AvailableAmount: p.AvailableAmount}
 	count, err := c.RedeemCode.Query().Count(ctx)
 	if err != nil {
 		return nil, err

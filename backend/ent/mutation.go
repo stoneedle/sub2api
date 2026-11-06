@@ -22099,12 +22099,12 @@ type GroupMutation struct {
 	duplicate_operation_id                  *string
 	platform                                *string
 	subscription_type                       *string
-	daily_limit_usd                         *float64
-	adddaily_limit_usd                      *float64
-	weekly_limit_usd                        *float64
-	addweekly_limit_usd                     *float64
-	monthly_limit_usd                       *float64
-	addmonthly_limit_usd                    *float64
+	daily_limit_cny                         *float64
+	adddaily_limit_cny                      *float64
+	weekly_limit_cny                        *float64
+	addweekly_limit_cny                     *float64
+	monthly_limit_cny                       *float64
+	addmonthly_limit_cny                    *float64
 	default_validity_days                   *int
 	adddefault_validity_days                *int
 	allow_image_generation                  *bool
@@ -22955,214 +22955,214 @@ func (m *GroupMutation) ResetSubscriptionType() {
 	m.subscription_type = nil
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (m *GroupMutation) SetDailyLimitUsd(f float64) {
-	m.daily_limit_usd = &f
-	m.adddaily_limit_usd = nil
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (m *GroupMutation) SetDailyLimitCny(f float64) {
+	m.daily_limit_cny = &f
+	m.adddaily_limit_cny = nil
 }
 
-// DailyLimitUsd returns the value of the "daily_limit_usd" field in the mutation.
-func (m *GroupMutation) DailyLimitUsd() (r float64, exists bool) {
-	v := m.daily_limit_usd
+// DailyLimitCny returns the value of the "daily_limit_cny" field in the mutation.
+func (m *GroupMutation) DailyLimitCny() (r float64, exists bool) {
+	v := m.daily_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDailyLimitUsd returns the old "daily_limit_usd" field's value of the Group entity.
+// OldDailyLimitCny returns the old "daily_limit_cny" field's value of the Group entity.
 // If the Group object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *GroupMutation) OldDailyLimitUsd(ctx context.Context) (v *float64, err error) {
+func (m *GroupMutation) OldDailyLimitCny(ctx context.Context) (v *float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDailyLimitUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldDailyLimitCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDailyLimitUsd requires an ID field in the mutation")
+		return v, errors.New("OldDailyLimitCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDailyLimitUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldDailyLimitCny: %w", err)
 	}
-	return oldValue.DailyLimitUsd, nil
+	return oldValue.DailyLimitCny, nil
 }
 
-// AddDailyLimitUsd adds f to the "daily_limit_usd" field.
-func (m *GroupMutation) AddDailyLimitUsd(f float64) {
-	if m.adddaily_limit_usd != nil {
-		*m.adddaily_limit_usd += f
+// AddDailyLimitCny adds f to the "daily_limit_cny" field.
+func (m *GroupMutation) AddDailyLimitCny(f float64) {
+	if m.adddaily_limit_cny != nil {
+		*m.adddaily_limit_cny += f
 	} else {
-		m.adddaily_limit_usd = &f
+		m.adddaily_limit_cny = &f
 	}
 }
 
-// AddedDailyLimitUsd returns the value that was added to the "daily_limit_usd" field in this mutation.
-func (m *GroupMutation) AddedDailyLimitUsd() (r float64, exists bool) {
-	v := m.adddaily_limit_usd
+// AddedDailyLimitCny returns the value that was added to the "daily_limit_cny" field in this mutation.
+func (m *GroupMutation) AddedDailyLimitCny() (r float64, exists bool) {
+	v := m.adddaily_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ClearDailyLimitUsd clears the value of the "daily_limit_usd" field.
-func (m *GroupMutation) ClearDailyLimitUsd() {
-	m.daily_limit_usd = nil
-	m.adddaily_limit_usd = nil
-	m.clearedFields[group.FieldDailyLimitUsd] = struct{}{}
+// ClearDailyLimitCny clears the value of the "daily_limit_cny" field.
+func (m *GroupMutation) ClearDailyLimitCny() {
+	m.daily_limit_cny = nil
+	m.adddaily_limit_cny = nil
+	m.clearedFields[group.FieldDailyLimitCny] = struct{}{}
 }
 
-// DailyLimitUsdCleared returns if the "daily_limit_usd" field was cleared in this mutation.
-func (m *GroupMutation) DailyLimitUsdCleared() bool {
-	_, ok := m.clearedFields[group.FieldDailyLimitUsd]
+// DailyLimitCnyCleared returns if the "daily_limit_cny" field was cleared in this mutation.
+func (m *GroupMutation) DailyLimitCnyCleared() bool {
+	_, ok := m.clearedFields[group.FieldDailyLimitCny]
 	return ok
 }
 
-// ResetDailyLimitUsd resets all changes to the "daily_limit_usd" field.
-func (m *GroupMutation) ResetDailyLimitUsd() {
-	m.daily_limit_usd = nil
-	m.adddaily_limit_usd = nil
-	delete(m.clearedFields, group.FieldDailyLimitUsd)
+// ResetDailyLimitCny resets all changes to the "daily_limit_cny" field.
+func (m *GroupMutation) ResetDailyLimitCny() {
+	m.daily_limit_cny = nil
+	m.adddaily_limit_cny = nil
+	delete(m.clearedFields, group.FieldDailyLimitCny)
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (m *GroupMutation) SetWeeklyLimitUsd(f float64) {
-	m.weekly_limit_usd = &f
-	m.addweekly_limit_usd = nil
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (m *GroupMutation) SetWeeklyLimitCny(f float64) {
+	m.weekly_limit_cny = &f
+	m.addweekly_limit_cny = nil
 }
 
-// WeeklyLimitUsd returns the value of the "weekly_limit_usd" field in the mutation.
-func (m *GroupMutation) WeeklyLimitUsd() (r float64, exists bool) {
-	v := m.weekly_limit_usd
+// WeeklyLimitCny returns the value of the "weekly_limit_cny" field in the mutation.
+func (m *GroupMutation) WeeklyLimitCny() (r float64, exists bool) {
+	v := m.weekly_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldWeeklyLimitUsd returns the old "weekly_limit_usd" field's value of the Group entity.
+// OldWeeklyLimitCny returns the old "weekly_limit_cny" field's value of the Group entity.
 // If the Group object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *GroupMutation) OldWeeklyLimitUsd(ctx context.Context) (v *float64, err error) {
+func (m *GroupMutation) OldWeeklyLimitCny(ctx context.Context) (v *float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldWeeklyLimitUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldWeeklyLimitCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldWeeklyLimitUsd requires an ID field in the mutation")
+		return v, errors.New("OldWeeklyLimitCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldWeeklyLimitUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldWeeklyLimitCny: %w", err)
 	}
-	return oldValue.WeeklyLimitUsd, nil
+	return oldValue.WeeklyLimitCny, nil
 }
 
-// AddWeeklyLimitUsd adds f to the "weekly_limit_usd" field.
-func (m *GroupMutation) AddWeeklyLimitUsd(f float64) {
-	if m.addweekly_limit_usd != nil {
-		*m.addweekly_limit_usd += f
+// AddWeeklyLimitCny adds f to the "weekly_limit_cny" field.
+func (m *GroupMutation) AddWeeklyLimitCny(f float64) {
+	if m.addweekly_limit_cny != nil {
+		*m.addweekly_limit_cny += f
 	} else {
-		m.addweekly_limit_usd = &f
+		m.addweekly_limit_cny = &f
 	}
 }
 
-// AddedWeeklyLimitUsd returns the value that was added to the "weekly_limit_usd" field in this mutation.
-func (m *GroupMutation) AddedWeeklyLimitUsd() (r float64, exists bool) {
-	v := m.addweekly_limit_usd
+// AddedWeeklyLimitCny returns the value that was added to the "weekly_limit_cny" field in this mutation.
+func (m *GroupMutation) AddedWeeklyLimitCny() (r float64, exists bool) {
+	v := m.addweekly_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ClearWeeklyLimitUsd clears the value of the "weekly_limit_usd" field.
-func (m *GroupMutation) ClearWeeklyLimitUsd() {
-	m.weekly_limit_usd = nil
-	m.addweekly_limit_usd = nil
-	m.clearedFields[group.FieldWeeklyLimitUsd] = struct{}{}
+// ClearWeeklyLimitCny clears the value of the "weekly_limit_cny" field.
+func (m *GroupMutation) ClearWeeklyLimitCny() {
+	m.weekly_limit_cny = nil
+	m.addweekly_limit_cny = nil
+	m.clearedFields[group.FieldWeeklyLimitCny] = struct{}{}
 }
 
-// WeeklyLimitUsdCleared returns if the "weekly_limit_usd" field was cleared in this mutation.
-func (m *GroupMutation) WeeklyLimitUsdCleared() bool {
-	_, ok := m.clearedFields[group.FieldWeeklyLimitUsd]
+// WeeklyLimitCnyCleared returns if the "weekly_limit_cny" field was cleared in this mutation.
+func (m *GroupMutation) WeeklyLimitCnyCleared() bool {
+	_, ok := m.clearedFields[group.FieldWeeklyLimitCny]
 	return ok
 }
 
-// ResetWeeklyLimitUsd resets all changes to the "weekly_limit_usd" field.
-func (m *GroupMutation) ResetWeeklyLimitUsd() {
-	m.weekly_limit_usd = nil
-	m.addweekly_limit_usd = nil
-	delete(m.clearedFields, group.FieldWeeklyLimitUsd)
+// ResetWeeklyLimitCny resets all changes to the "weekly_limit_cny" field.
+func (m *GroupMutation) ResetWeeklyLimitCny() {
+	m.weekly_limit_cny = nil
+	m.addweekly_limit_cny = nil
+	delete(m.clearedFields, group.FieldWeeklyLimitCny)
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (m *GroupMutation) SetMonthlyLimitUsd(f float64) {
-	m.monthly_limit_usd = &f
-	m.addmonthly_limit_usd = nil
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (m *GroupMutation) SetMonthlyLimitCny(f float64) {
+	m.monthly_limit_cny = &f
+	m.addmonthly_limit_cny = nil
 }
 
-// MonthlyLimitUsd returns the value of the "monthly_limit_usd" field in the mutation.
-func (m *GroupMutation) MonthlyLimitUsd() (r float64, exists bool) {
-	v := m.monthly_limit_usd
+// MonthlyLimitCny returns the value of the "monthly_limit_cny" field in the mutation.
+func (m *GroupMutation) MonthlyLimitCny() (r float64, exists bool) {
+	v := m.monthly_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldMonthlyLimitUsd returns the old "monthly_limit_usd" field's value of the Group entity.
+// OldMonthlyLimitCny returns the old "monthly_limit_cny" field's value of the Group entity.
 // If the Group object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *GroupMutation) OldMonthlyLimitUsd(ctx context.Context) (v *float64, err error) {
+func (m *GroupMutation) OldMonthlyLimitCny(ctx context.Context) (v *float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldMonthlyLimitUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldMonthlyLimitCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldMonthlyLimitUsd requires an ID field in the mutation")
+		return v, errors.New("OldMonthlyLimitCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldMonthlyLimitUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldMonthlyLimitCny: %w", err)
 	}
-	return oldValue.MonthlyLimitUsd, nil
+	return oldValue.MonthlyLimitCny, nil
 }
 
-// AddMonthlyLimitUsd adds f to the "monthly_limit_usd" field.
-func (m *GroupMutation) AddMonthlyLimitUsd(f float64) {
-	if m.addmonthly_limit_usd != nil {
-		*m.addmonthly_limit_usd += f
+// AddMonthlyLimitCny adds f to the "monthly_limit_cny" field.
+func (m *GroupMutation) AddMonthlyLimitCny(f float64) {
+	if m.addmonthly_limit_cny != nil {
+		*m.addmonthly_limit_cny += f
 	} else {
-		m.addmonthly_limit_usd = &f
+		m.addmonthly_limit_cny = &f
 	}
 }
 
-// AddedMonthlyLimitUsd returns the value that was added to the "monthly_limit_usd" field in this mutation.
-func (m *GroupMutation) AddedMonthlyLimitUsd() (r float64, exists bool) {
-	v := m.addmonthly_limit_usd
+// AddedMonthlyLimitCny returns the value that was added to the "monthly_limit_cny" field in this mutation.
+func (m *GroupMutation) AddedMonthlyLimitCny() (r float64, exists bool) {
+	v := m.addmonthly_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
-func (m *GroupMutation) ClearMonthlyLimitUsd() {
-	m.monthly_limit_usd = nil
-	m.addmonthly_limit_usd = nil
-	m.clearedFields[group.FieldMonthlyLimitUsd] = struct{}{}
+// ClearMonthlyLimitCny clears the value of the "monthly_limit_cny" field.
+func (m *GroupMutation) ClearMonthlyLimitCny() {
+	m.monthly_limit_cny = nil
+	m.addmonthly_limit_cny = nil
+	m.clearedFields[group.FieldMonthlyLimitCny] = struct{}{}
 }
 
-// MonthlyLimitUsdCleared returns if the "monthly_limit_usd" field was cleared in this mutation.
-func (m *GroupMutation) MonthlyLimitUsdCleared() bool {
-	_, ok := m.clearedFields[group.FieldMonthlyLimitUsd]
+// MonthlyLimitCnyCleared returns if the "monthly_limit_cny" field was cleared in this mutation.
+func (m *GroupMutation) MonthlyLimitCnyCleared() bool {
+	_, ok := m.clearedFields[group.FieldMonthlyLimitCny]
 	return ok
 }
 
-// ResetMonthlyLimitUsd resets all changes to the "monthly_limit_usd" field.
-func (m *GroupMutation) ResetMonthlyLimitUsd() {
-	m.monthly_limit_usd = nil
-	m.addmonthly_limit_usd = nil
-	delete(m.clearedFields, group.FieldMonthlyLimitUsd)
+// ResetMonthlyLimitCny resets all changes to the "monthly_limit_cny" field.
+func (m *GroupMutation) ResetMonthlyLimitCny() {
+	m.monthly_limit_cny = nil
+	m.addmonthly_limit_cny = nil
+	delete(m.clearedFields, group.FieldMonthlyLimitCny)
 }
 
 // SetDefaultValidityDays sets the "default_validity_days" field.
@@ -26007,14 +26007,14 @@ func (m *GroupMutation) Fields() []string {
 	if m.subscription_type != nil {
 		fields = append(fields, group.FieldSubscriptionType)
 	}
-	if m.daily_limit_usd != nil {
-		fields = append(fields, group.FieldDailyLimitUsd)
+	if m.daily_limit_cny != nil {
+		fields = append(fields, group.FieldDailyLimitCny)
 	}
-	if m.weekly_limit_usd != nil {
-		fields = append(fields, group.FieldWeeklyLimitUsd)
+	if m.weekly_limit_cny != nil {
+		fields = append(fields, group.FieldWeeklyLimitCny)
 	}
-	if m.monthly_limit_usd != nil {
-		fields = append(fields, group.FieldMonthlyLimitUsd)
+	if m.monthly_limit_cny != nil {
+		fields = append(fields, group.FieldMonthlyLimitCny)
 	}
 	if m.default_validity_days != nil {
 		fields = append(fields, group.FieldDefaultValidityDays)
@@ -26200,12 +26200,12 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.Platform()
 	case group.FieldSubscriptionType:
 		return m.SubscriptionType()
-	case group.FieldDailyLimitUsd:
-		return m.DailyLimitUsd()
-	case group.FieldWeeklyLimitUsd:
-		return m.WeeklyLimitUsd()
-	case group.FieldMonthlyLimitUsd:
-		return m.MonthlyLimitUsd()
+	case group.FieldDailyLimitCny:
+		return m.DailyLimitCny()
+	case group.FieldWeeklyLimitCny:
+		return m.WeeklyLimitCny()
+	case group.FieldMonthlyLimitCny:
+		return m.MonthlyLimitCny()
 	case group.FieldDefaultValidityDays:
 		return m.DefaultValidityDays()
 	case group.FieldAllowImageGeneration:
@@ -26343,12 +26343,12 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldPlatform(ctx)
 	case group.FieldSubscriptionType:
 		return m.OldSubscriptionType(ctx)
-	case group.FieldDailyLimitUsd:
-		return m.OldDailyLimitUsd(ctx)
-	case group.FieldWeeklyLimitUsd:
-		return m.OldWeeklyLimitUsd(ctx)
-	case group.FieldMonthlyLimitUsd:
-		return m.OldMonthlyLimitUsd(ctx)
+	case group.FieldDailyLimitCny:
+		return m.OldDailyLimitCny(ctx)
+	case group.FieldWeeklyLimitCny:
+		return m.OldWeeklyLimitCny(ctx)
+	case group.FieldMonthlyLimitCny:
+		return m.OldMonthlyLimitCny(ctx)
 	case group.FieldDefaultValidityDays:
 		return m.OldDefaultValidityDays(ctx)
 	case group.FieldAllowImageGeneration:
@@ -26566,26 +26566,26 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSubscriptionType(v)
 		return nil
-	case group.FieldDailyLimitUsd:
+	case group.FieldDailyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDailyLimitUsd(v)
+		m.SetDailyLimitCny(v)
 		return nil
-	case group.FieldWeeklyLimitUsd:
+	case group.FieldWeeklyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetWeeklyLimitUsd(v)
+		m.SetWeeklyLimitCny(v)
 		return nil
-	case group.FieldMonthlyLimitUsd:
+	case group.FieldMonthlyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetMonthlyLimitUsd(v)
+		m.SetMonthlyLimitCny(v)
 		return nil
 	case group.FieldDefaultValidityDays:
 		v, ok := value.(int)
@@ -26937,14 +26937,14 @@ func (m *GroupMutation) AddedFields() []string {
 	if m.addpeak_rate_multiplier != nil {
 		fields = append(fields, group.FieldPeakRateMultiplier)
 	}
-	if m.adddaily_limit_usd != nil {
-		fields = append(fields, group.FieldDailyLimitUsd)
+	if m.adddaily_limit_cny != nil {
+		fields = append(fields, group.FieldDailyLimitCny)
 	}
-	if m.addweekly_limit_usd != nil {
-		fields = append(fields, group.FieldWeeklyLimitUsd)
+	if m.addweekly_limit_cny != nil {
+		fields = append(fields, group.FieldWeeklyLimitCny)
 	}
-	if m.addmonthly_limit_usd != nil {
-		fields = append(fields, group.FieldMonthlyLimitUsd)
+	if m.addmonthly_limit_cny != nil {
+		fields = append(fields, group.FieldMonthlyLimitCny)
 	}
 	if m.adddefault_validity_days != nil {
 		fields = append(fields, group.FieldDefaultValidityDays)
@@ -27024,12 +27024,12 @@ func (m *GroupMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedRateMultiplier()
 	case group.FieldPeakRateMultiplier:
 		return m.AddedPeakRateMultiplier()
-	case group.FieldDailyLimitUsd:
-		return m.AddedDailyLimitUsd()
-	case group.FieldWeeklyLimitUsd:
-		return m.AddedWeeklyLimitUsd()
-	case group.FieldMonthlyLimitUsd:
-		return m.AddedMonthlyLimitUsd()
+	case group.FieldDailyLimitCny:
+		return m.AddedDailyLimitCny()
+	case group.FieldWeeklyLimitCny:
+		return m.AddedWeeklyLimitCny()
+	case group.FieldMonthlyLimitCny:
+		return m.AddedMonthlyLimitCny()
 	case group.FieldDefaultValidityDays:
 		return m.AddedDefaultValidityDays()
 	case group.FieldImageRateMultiplier:
@@ -27097,26 +27097,26 @@ func (m *GroupMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddPeakRateMultiplier(v)
 		return nil
-	case group.FieldDailyLimitUsd:
+	case group.FieldDailyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddDailyLimitUsd(v)
+		m.AddDailyLimitCny(v)
 		return nil
-	case group.FieldWeeklyLimitUsd:
+	case group.FieldWeeklyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddWeeklyLimitUsd(v)
+		m.AddWeeklyLimitCny(v)
 		return nil
-	case group.FieldMonthlyLimitUsd:
+	case group.FieldMonthlyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddMonthlyLimitUsd(v)
+		m.AddMonthlyLimitCny(v)
 		return nil
 	case group.FieldDefaultValidityDays:
 		v, ok := value.(int)
@@ -27289,14 +27289,14 @@ func (m *GroupMutation) ClearedFields() []string {
 	if m.FieldCleared(group.FieldDuplicateOperationID) {
 		fields = append(fields, group.FieldDuplicateOperationID)
 	}
-	if m.FieldCleared(group.FieldDailyLimitUsd) {
-		fields = append(fields, group.FieldDailyLimitUsd)
+	if m.FieldCleared(group.FieldDailyLimitCny) {
+		fields = append(fields, group.FieldDailyLimitCny)
 	}
-	if m.FieldCleared(group.FieldWeeklyLimitUsd) {
-		fields = append(fields, group.FieldWeeklyLimitUsd)
+	if m.FieldCleared(group.FieldWeeklyLimitCny) {
+		fields = append(fields, group.FieldWeeklyLimitCny)
 	}
-	if m.FieldCleared(group.FieldMonthlyLimitUsd) {
-		fields = append(fields, group.FieldMonthlyLimitUsd)
+	if m.FieldCleared(group.FieldMonthlyLimitCny) {
+		fields = append(fields, group.FieldMonthlyLimitCny)
 	}
 	if m.FieldCleared(group.FieldImagePrice1k) {
 		fields = append(fields, group.FieldImagePrice1k)
@@ -27369,14 +27369,14 @@ func (m *GroupMutation) ClearField(name string) error {
 	case group.FieldDuplicateOperationID:
 		m.ClearDuplicateOperationID()
 		return nil
-	case group.FieldDailyLimitUsd:
-		m.ClearDailyLimitUsd()
+	case group.FieldDailyLimitCny:
+		m.ClearDailyLimitCny()
 		return nil
-	case group.FieldWeeklyLimitUsd:
-		m.ClearWeeklyLimitUsd()
+	case group.FieldWeeklyLimitCny:
+		m.ClearWeeklyLimitCny()
 		return nil
-	case group.FieldMonthlyLimitUsd:
-		m.ClearMonthlyLimitUsd()
+	case group.FieldMonthlyLimitCny:
+		m.ClearMonthlyLimitCny()
 		return nil
 	case group.FieldImagePrice1k:
 		m.ClearImagePrice1k()
@@ -27482,14 +27482,14 @@ func (m *GroupMutation) ResetField(name string) error {
 	case group.FieldSubscriptionType:
 		m.ResetSubscriptionType()
 		return nil
-	case group.FieldDailyLimitUsd:
-		m.ResetDailyLimitUsd()
+	case group.FieldDailyLimitCny:
+		m.ResetDailyLimitCny()
 		return nil
-	case group.FieldWeeklyLimitUsd:
-		m.ResetWeeklyLimitUsd()
+	case group.FieldWeeklyLimitCny:
+		m.ResetWeeklyLimitCny()
 		return nil
-	case group.FieldMonthlyLimitUsd:
-		m.ResetMonthlyLimitUsd()
+	case group.FieldMonthlyLimitCny:
+		m.ResetMonthlyLimitCny()
 		return nil
 	case group.FieldDefaultValidityDays:
 		m.ResetDefaultValidityDays()
@@ -54091,18 +54091,18 @@ type UserPlatformQuotaMutation struct {
 	updated_at           *time.Time
 	deleted_at           *time.Time
 	platform             *string
-	daily_limit_usd      *float64
-	adddaily_limit_usd   *float64
-	weekly_limit_usd     *float64
-	addweekly_limit_usd  *float64
-	monthly_limit_usd    *float64
-	addmonthly_limit_usd *float64
-	daily_usage_usd      *float64
-	adddaily_usage_usd   *float64
-	weekly_usage_usd     *float64
-	addweekly_usage_usd  *float64
-	monthly_usage_usd    *float64
-	addmonthly_usage_usd *float64
+	daily_limit_cny      *float64
+	adddaily_limit_cny   *float64
+	weekly_limit_cny     *float64
+	addweekly_limit_cny  *float64
+	monthly_limit_cny    *float64
+	addmonthly_limit_cny *float64
+	daily_usage_cny      *float64
+	adddaily_usage_cny   *float64
+	weekly_usage_cny     *float64
+	addweekly_usage_cny  *float64
+	monthly_usage_cny    *float64
+	addmonthly_usage_cny *float64
 	daily_window_start   *time.Time
 	weekly_window_start  *time.Time
 	monthly_window_start *time.Time
@@ -54405,382 +54405,382 @@ func (m *UserPlatformQuotaMutation) ResetPlatform() {
 	m.platform = nil
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (m *UserPlatformQuotaMutation) SetDailyLimitUsd(f float64) {
-	m.daily_limit_usd = &f
-	m.adddaily_limit_usd = nil
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (m *UserPlatformQuotaMutation) SetDailyLimitCny(f float64) {
+	m.daily_limit_cny = &f
+	m.adddaily_limit_cny = nil
 }
 
-// DailyLimitUsd returns the value of the "daily_limit_usd" field in the mutation.
-func (m *UserPlatformQuotaMutation) DailyLimitUsd() (r float64, exists bool) {
-	v := m.daily_limit_usd
+// DailyLimitCny returns the value of the "daily_limit_cny" field in the mutation.
+func (m *UserPlatformQuotaMutation) DailyLimitCny() (r float64, exists bool) {
+	v := m.daily_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDailyLimitUsd returns the old "daily_limit_usd" field's value of the UserPlatformQuota entity.
+// OldDailyLimitCny returns the old "daily_limit_cny" field's value of the UserPlatformQuota entity.
 // If the UserPlatformQuota object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPlatformQuotaMutation) OldDailyLimitUsd(ctx context.Context) (v *float64, err error) {
+func (m *UserPlatformQuotaMutation) OldDailyLimitCny(ctx context.Context) (v *float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDailyLimitUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldDailyLimitCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDailyLimitUsd requires an ID field in the mutation")
+		return v, errors.New("OldDailyLimitCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDailyLimitUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldDailyLimitCny: %w", err)
 	}
-	return oldValue.DailyLimitUsd, nil
+	return oldValue.DailyLimitCny, nil
 }
 
-// AddDailyLimitUsd adds f to the "daily_limit_usd" field.
-func (m *UserPlatformQuotaMutation) AddDailyLimitUsd(f float64) {
-	if m.adddaily_limit_usd != nil {
-		*m.adddaily_limit_usd += f
+// AddDailyLimitCny adds f to the "daily_limit_cny" field.
+func (m *UserPlatformQuotaMutation) AddDailyLimitCny(f float64) {
+	if m.adddaily_limit_cny != nil {
+		*m.adddaily_limit_cny += f
 	} else {
-		m.adddaily_limit_usd = &f
+		m.adddaily_limit_cny = &f
 	}
 }
 
-// AddedDailyLimitUsd returns the value that was added to the "daily_limit_usd" field in this mutation.
-func (m *UserPlatformQuotaMutation) AddedDailyLimitUsd() (r float64, exists bool) {
-	v := m.adddaily_limit_usd
+// AddedDailyLimitCny returns the value that was added to the "daily_limit_cny" field in this mutation.
+func (m *UserPlatformQuotaMutation) AddedDailyLimitCny() (r float64, exists bool) {
+	v := m.adddaily_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ClearDailyLimitUsd clears the value of the "daily_limit_usd" field.
-func (m *UserPlatformQuotaMutation) ClearDailyLimitUsd() {
-	m.daily_limit_usd = nil
-	m.adddaily_limit_usd = nil
-	m.clearedFields[userplatformquota.FieldDailyLimitUsd] = struct{}{}
+// ClearDailyLimitCny clears the value of the "daily_limit_cny" field.
+func (m *UserPlatformQuotaMutation) ClearDailyLimitCny() {
+	m.daily_limit_cny = nil
+	m.adddaily_limit_cny = nil
+	m.clearedFields[userplatformquota.FieldDailyLimitCny] = struct{}{}
 }
 
-// DailyLimitUsdCleared returns if the "daily_limit_usd" field was cleared in this mutation.
-func (m *UserPlatformQuotaMutation) DailyLimitUsdCleared() bool {
-	_, ok := m.clearedFields[userplatformquota.FieldDailyLimitUsd]
+// DailyLimitCnyCleared returns if the "daily_limit_cny" field was cleared in this mutation.
+func (m *UserPlatformQuotaMutation) DailyLimitCnyCleared() bool {
+	_, ok := m.clearedFields[userplatformquota.FieldDailyLimitCny]
 	return ok
 }
 
-// ResetDailyLimitUsd resets all changes to the "daily_limit_usd" field.
-func (m *UserPlatformQuotaMutation) ResetDailyLimitUsd() {
-	m.daily_limit_usd = nil
-	m.adddaily_limit_usd = nil
-	delete(m.clearedFields, userplatformquota.FieldDailyLimitUsd)
+// ResetDailyLimitCny resets all changes to the "daily_limit_cny" field.
+func (m *UserPlatformQuotaMutation) ResetDailyLimitCny() {
+	m.daily_limit_cny = nil
+	m.adddaily_limit_cny = nil
+	delete(m.clearedFields, userplatformquota.FieldDailyLimitCny)
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (m *UserPlatformQuotaMutation) SetWeeklyLimitUsd(f float64) {
-	m.weekly_limit_usd = &f
-	m.addweekly_limit_usd = nil
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (m *UserPlatformQuotaMutation) SetWeeklyLimitCny(f float64) {
+	m.weekly_limit_cny = &f
+	m.addweekly_limit_cny = nil
 }
 
-// WeeklyLimitUsd returns the value of the "weekly_limit_usd" field in the mutation.
-func (m *UserPlatformQuotaMutation) WeeklyLimitUsd() (r float64, exists bool) {
-	v := m.weekly_limit_usd
+// WeeklyLimitCny returns the value of the "weekly_limit_cny" field in the mutation.
+func (m *UserPlatformQuotaMutation) WeeklyLimitCny() (r float64, exists bool) {
+	v := m.weekly_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldWeeklyLimitUsd returns the old "weekly_limit_usd" field's value of the UserPlatformQuota entity.
+// OldWeeklyLimitCny returns the old "weekly_limit_cny" field's value of the UserPlatformQuota entity.
 // If the UserPlatformQuota object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPlatformQuotaMutation) OldWeeklyLimitUsd(ctx context.Context) (v *float64, err error) {
+func (m *UserPlatformQuotaMutation) OldWeeklyLimitCny(ctx context.Context) (v *float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldWeeklyLimitUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldWeeklyLimitCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldWeeklyLimitUsd requires an ID field in the mutation")
+		return v, errors.New("OldWeeklyLimitCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldWeeklyLimitUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldWeeklyLimitCny: %w", err)
 	}
-	return oldValue.WeeklyLimitUsd, nil
+	return oldValue.WeeklyLimitCny, nil
 }
 
-// AddWeeklyLimitUsd adds f to the "weekly_limit_usd" field.
-func (m *UserPlatformQuotaMutation) AddWeeklyLimitUsd(f float64) {
-	if m.addweekly_limit_usd != nil {
-		*m.addweekly_limit_usd += f
+// AddWeeklyLimitCny adds f to the "weekly_limit_cny" field.
+func (m *UserPlatformQuotaMutation) AddWeeklyLimitCny(f float64) {
+	if m.addweekly_limit_cny != nil {
+		*m.addweekly_limit_cny += f
 	} else {
-		m.addweekly_limit_usd = &f
+		m.addweekly_limit_cny = &f
 	}
 }
 
-// AddedWeeklyLimitUsd returns the value that was added to the "weekly_limit_usd" field in this mutation.
-func (m *UserPlatformQuotaMutation) AddedWeeklyLimitUsd() (r float64, exists bool) {
-	v := m.addweekly_limit_usd
+// AddedWeeklyLimitCny returns the value that was added to the "weekly_limit_cny" field in this mutation.
+func (m *UserPlatformQuotaMutation) AddedWeeklyLimitCny() (r float64, exists bool) {
+	v := m.addweekly_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ClearWeeklyLimitUsd clears the value of the "weekly_limit_usd" field.
-func (m *UserPlatformQuotaMutation) ClearWeeklyLimitUsd() {
-	m.weekly_limit_usd = nil
-	m.addweekly_limit_usd = nil
-	m.clearedFields[userplatformquota.FieldWeeklyLimitUsd] = struct{}{}
+// ClearWeeklyLimitCny clears the value of the "weekly_limit_cny" field.
+func (m *UserPlatformQuotaMutation) ClearWeeklyLimitCny() {
+	m.weekly_limit_cny = nil
+	m.addweekly_limit_cny = nil
+	m.clearedFields[userplatformquota.FieldWeeklyLimitCny] = struct{}{}
 }
 
-// WeeklyLimitUsdCleared returns if the "weekly_limit_usd" field was cleared in this mutation.
-func (m *UserPlatformQuotaMutation) WeeklyLimitUsdCleared() bool {
-	_, ok := m.clearedFields[userplatformquota.FieldWeeklyLimitUsd]
+// WeeklyLimitCnyCleared returns if the "weekly_limit_cny" field was cleared in this mutation.
+func (m *UserPlatformQuotaMutation) WeeklyLimitCnyCleared() bool {
+	_, ok := m.clearedFields[userplatformquota.FieldWeeklyLimitCny]
 	return ok
 }
 
-// ResetWeeklyLimitUsd resets all changes to the "weekly_limit_usd" field.
-func (m *UserPlatformQuotaMutation) ResetWeeklyLimitUsd() {
-	m.weekly_limit_usd = nil
-	m.addweekly_limit_usd = nil
-	delete(m.clearedFields, userplatformquota.FieldWeeklyLimitUsd)
+// ResetWeeklyLimitCny resets all changes to the "weekly_limit_cny" field.
+func (m *UserPlatformQuotaMutation) ResetWeeklyLimitCny() {
+	m.weekly_limit_cny = nil
+	m.addweekly_limit_cny = nil
+	delete(m.clearedFields, userplatformquota.FieldWeeklyLimitCny)
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (m *UserPlatformQuotaMutation) SetMonthlyLimitUsd(f float64) {
-	m.monthly_limit_usd = &f
-	m.addmonthly_limit_usd = nil
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (m *UserPlatformQuotaMutation) SetMonthlyLimitCny(f float64) {
+	m.monthly_limit_cny = &f
+	m.addmonthly_limit_cny = nil
 }
 
-// MonthlyLimitUsd returns the value of the "monthly_limit_usd" field in the mutation.
-func (m *UserPlatformQuotaMutation) MonthlyLimitUsd() (r float64, exists bool) {
-	v := m.monthly_limit_usd
+// MonthlyLimitCny returns the value of the "monthly_limit_cny" field in the mutation.
+func (m *UserPlatformQuotaMutation) MonthlyLimitCny() (r float64, exists bool) {
+	v := m.monthly_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldMonthlyLimitUsd returns the old "monthly_limit_usd" field's value of the UserPlatformQuota entity.
+// OldMonthlyLimitCny returns the old "monthly_limit_cny" field's value of the UserPlatformQuota entity.
 // If the UserPlatformQuota object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPlatformQuotaMutation) OldMonthlyLimitUsd(ctx context.Context) (v *float64, err error) {
+func (m *UserPlatformQuotaMutation) OldMonthlyLimitCny(ctx context.Context) (v *float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldMonthlyLimitUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldMonthlyLimitCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldMonthlyLimitUsd requires an ID field in the mutation")
+		return v, errors.New("OldMonthlyLimitCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldMonthlyLimitUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldMonthlyLimitCny: %w", err)
 	}
-	return oldValue.MonthlyLimitUsd, nil
+	return oldValue.MonthlyLimitCny, nil
 }
 
-// AddMonthlyLimitUsd adds f to the "monthly_limit_usd" field.
-func (m *UserPlatformQuotaMutation) AddMonthlyLimitUsd(f float64) {
-	if m.addmonthly_limit_usd != nil {
-		*m.addmonthly_limit_usd += f
+// AddMonthlyLimitCny adds f to the "monthly_limit_cny" field.
+func (m *UserPlatformQuotaMutation) AddMonthlyLimitCny(f float64) {
+	if m.addmonthly_limit_cny != nil {
+		*m.addmonthly_limit_cny += f
 	} else {
-		m.addmonthly_limit_usd = &f
+		m.addmonthly_limit_cny = &f
 	}
 }
 
-// AddedMonthlyLimitUsd returns the value that was added to the "monthly_limit_usd" field in this mutation.
-func (m *UserPlatformQuotaMutation) AddedMonthlyLimitUsd() (r float64, exists bool) {
-	v := m.addmonthly_limit_usd
+// AddedMonthlyLimitCny returns the value that was added to the "monthly_limit_cny" field in this mutation.
+func (m *UserPlatformQuotaMutation) AddedMonthlyLimitCny() (r float64, exists bool) {
+	v := m.addmonthly_limit_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
-func (m *UserPlatformQuotaMutation) ClearMonthlyLimitUsd() {
-	m.monthly_limit_usd = nil
-	m.addmonthly_limit_usd = nil
-	m.clearedFields[userplatformquota.FieldMonthlyLimitUsd] = struct{}{}
+// ClearMonthlyLimitCny clears the value of the "monthly_limit_cny" field.
+func (m *UserPlatformQuotaMutation) ClearMonthlyLimitCny() {
+	m.monthly_limit_cny = nil
+	m.addmonthly_limit_cny = nil
+	m.clearedFields[userplatformquota.FieldMonthlyLimitCny] = struct{}{}
 }
 
-// MonthlyLimitUsdCleared returns if the "monthly_limit_usd" field was cleared in this mutation.
-func (m *UserPlatformQuotaMutation) MonthlyLimitUsdCleared() bool {
-	_, ok := m.clearedFields[userplatformquota.FieldMonthlyLimitUsd]
+// MonthlyLimitCnyCleared returns if the "monthly_limit_cny" field was cleared in this mutation.
+func (m *UserPlatformQuotaMutation) MonthlyLimitCnyCleared() bool {
+	_, ok := m.clearedFields[userplatformquota.FieldMonthlyLimitCny]
 	return ok
 }
 
-// ResetMonthlyLimitUsd resets all changes to the "monthly_limit_usd" field.
-func (m *UserPlatformQuotaMutation) ResetMonthlyLimitUsd() {
-	m.monthly_limit_usd = nil
-	m.addmonthly_limit_usd = nil
-	delete(m.clearedFields, userplatformquota.FieldMonthlyLimitUsd)
+// ResetMonthlyLimitCny resets all changes to the "monthly_limit_cny" field.
+func (m *UserPlatformQuotaMutation) ResetMonthlyLimitCny() {
+	m.monthly_limit_cny = nil
+	m.addmonthly_limit_cny = nil
+	delete(m.clearedFields, userplatformquota.FieldMonthlyLimitCny)
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (m *UserPlatformQuotaMutation) SetDailyUsageUsd(f float64) {
-	m.daily_usage_usd = &f
-	m.adddaily_usage_usd = nil
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (m *UserPlatformQuotaMutation) SetDailyUsageCny(f float64) {
+	m.daily_usage_cny = &f
+	m.adddaily_usage_cny = nil
 }
 
-// DailyUsageUsd returns the value of the "daily_usage_usd" field in the mutation.
-func (m *UserPlatformQuotaMutation) DailyUsageUsd() (r float64, exists bool) {
-	v := m.daily_usage_usd
+// DailyUsageCny returns the value of the "daily_usage_cny" field in the mutation.
+func (m *UserPlatformQuotaMutation) DailyUsageCny() (r float64, exists bool) {
+	v := m.daily_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDailyUsageUsd returns the old "daily_usage_usd" field's value of the UserPlatformQuota entity.
+// OldDailyUsageCny returns the old "daily_usage_cny" field's value of the UserPlatformQuota entity.
 // If the UserPlatformQuota object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPlatformQuotaMutation) OldDailyUsageUsd(ctx context.Context) (v float64, err error) {
+func (m *UserPlatformQuotaMutation) OldDailyUsageCny(ctx context.Context) (v float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDailyUsageUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldDailyUsageCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDailyUsageUsd requires an ID field in the mutation")
+		return v, errors.New("OldDailyUsageCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDailyUsageUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldDailyUsageCny: %w", err)
 	}
-	return oldValue.DailyUsageUsd, nil
+	return oldValue.DailyUsageCny, nil
 }
 
-// AddDailyUsageUsd adds f to the "daily_usage_usd" field.
-func (m *UserPlatformQuotaMutation) AddDailyUsageUsd(f float64) {
-	if m.adddaily_usage_usd != nil {
-		*m.adddaily_usage_usd += f
+// AddDailyUsageCny adds f to the "daily_usage_cny" field.
+func (m *UserPlatformQuotaMutation) AddDailyUsageCny(f float64) {
+	if m.adddaily_usage_cny != nil {
+		*m.adddaily_usage_cny += f
 	} else {
-		m.adddaily_usage_usd = &f
+		m.adddaily_usage_cny = &f
 	}
 }
 
-// AddedDailyUsageUsd returns the value that was added to the "daily_usage_usd" field in this mutation.
-func (m *UserPlatformQuotaMutation) AddedDailyUsageUsd() (r float64, exists bool) {
-	v := m.adddaily_usage_usd
+// AddedDailyUsageCny returns the value that was added to the "daily_usage_cny" field in this mutation.
+func (m *UserPlatformQuotaMutation) AddedDailyUsageCny() (r float64, exists bool) {
+	v := m.adddaily_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ResetDailyUsageUsd resets all changes to the "daily_usage_usd" field.
-func (m *UserPlatformQuotaMutation) ResetDailyUsageUsd() {
-	m.daily_usage_usd = nil
-	m.adddaily_usage_usd = nil
+// ResetDailyUsageCny resets all changes to the "daily_usage_cny" field.
+func (m *UserPlatformQuotaMutation) ResetDailyUsageCny() {
+	m.daily_usage_cny = nil
+	m.adddaily_usage_cny = nil
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (m *UserPlatformQuotaMutation) SetWeeklyUsageUsd(f float64) {
-	m.weekly_usage_usd = &f
-	m.addweekly_usage_usd = nil
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (m *UserPlatformQuotaMutation) SetWeeklyUsageCny(f float64) {
+	m.weekly_usage_cny = &f
+	m.addweekly_usage_cny = nil
 }
 
-// WeeklyUsageUsd returns the value of the "weekly_usage_usd" field in the mutation.
-func (m *UserPlatformQuotaMutation) WeeklyUsageUsd() (r float64, exists bool) {
-	v := m.weekly_usage_usd
+// WeeklyUsageCny returns the value of the "weekly_usage_cny" field in the mutation.
+func (m *UserPlatformQuotaMutation) WeeklyUsageCny() (r float64, exists bool) {
+	v := m.weekly_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldWeeklyUsageUsd returns the old "weekly_usage_usd" field's value of the UserPlatformQuota entity.
+// OldWeeklyUsageCny returns the old "weekly_usage_cny" field's value of the UserPlatformQuota entity.
 // If the UserPlatformQuota object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPlatformQuotaMutation) OldWeeklyUsageUsd(ctx context.Context) (v float64, err error) {
+func (m *UserPlatformQuotaMutation) OldWeeklyUsageCny(ctx context.Context) (v float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldWeeklyUsageUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldWeeklyUsageCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldWeeklyUsageUsd requires an ID field in the mutation")
+		return v, errors.New("OldWeeklyUsageCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldWeeklyUsageUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldWeeklyUsageCny: %w", err)
 	}
-	return oldValue.WeeklyUsageUsd, nil
+	return oldValue.WeeklyUsageCny, nil
 }
 
-// AddWeeklyUsageUsd adds f to the "weekly_usage_usd" field.
-func (m *UserPlatformQuotaMutation) AddWeeklyUsageUsd(f float64) {
-	if m.addweekly_usage_usd != nil {
-		*m.addweekly_usage_usd += f
+// AddWeeklyUsageCny adds f to the "weekly_usage_cny" field.
+func (m *UserPlatformQuotaMutation) AddWeeklyUsageCny(f float64) {
+	if m.addweekly_usage_cny != nil {
+		*m.addweekly_usage_cny += f
 	} else {
-		m.addweekly_usage_usd = &f
+		m.addweekly_usage_cny = &f
 	}
 }
 
-// AddedWeeklyUsageUsd returns the value that was added to the "weekly_usage_usd" field in this mutation.
-func (m *UserPlatformQuotaMutation) AddedWeeklyUsageUsd() (r float64, exists bool) {
-	v := m.addweekly_usage_usd
+// AddedWeeklyUsageCny returns the value that was added to the "weekly_usage_cny" field in this mutation.
+func (m *UserPlatformQuotaMutation) AddedWeeklyUsageCny() (r float64, exists bool) {
+	v := m.addweekly_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ResetWeeklyUsageUsd resets all changes to the "weekly_usage_usd" field.
-func (m *UserPlatformQuotaMutation) ResetWeeklyUsageUsd() {
-	m.weekly_usage_usd = nil
-	m.addweekly_usage_usd = nil
+// ResetWeeklyUsageCny resets all changes to the "weekly_usage_cny" field.
+func (m *UserPlatformQuotaMutation) ResetWeeklyUsageCny() {
+	m.weekly_usage_cny = nil
+	m.addweekly_usage_cny = nil
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (m *UserPlatformQuotaMutation) SetMonthlyUsageUsd(f float64) {
-	m.monthly_usage_usd = &f
-	m.addmonthly_usage_usd = nil
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (m *UserPlatformQuotaMutation) SetMonthlyUsageCny(f float64) {
+	m.monthly_usage_cny = &f
+	m.addmonthly_usage_cny = nil
 }
 
-// MonthlyUsageUsd returns the value of the "monthly_usage_usd" field in the mutation.
-func (m *UserPlatformQuotaMutation) MonthlyUsageUsd() (r float64, exists bool) {
-	v := m.monthly_usage_usd
+// MonthlyUsageCny returns the value of the "monthly_usage_cny" field in the mutation.
+func (m *UserPlatformQuotaMutation) MonthlyUsageCny() (r float64, exists bool) {
+	v := m.monthly_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldMonthlyUsageUsd returns the old "monthly_usage_usd" field's value of the UserPlatformQuota entity.
+// OldMonthlyUsageCny returns the old "monthly_usage_cny" field's value of the UserPlatformQuota entity.
 // If the UserPlatformQuota object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPlatformQuotaMutation) OldMonthlyUsageUsd(ctx context.Context) (v float64, err error) {
+func (m *UserPlatformQuotaMutation) OldMonthlyUsageCny(ctx context.Context) (v float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldMonthlyUsageUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldMonthlyUsageCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldMonthlyUsageUsd requires an ID field in the mutation")
+		return v, errors.New("OldMonthlyUsageCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldMonthlyUsageUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldMonthlyUsageCny: %w", err)
 	}
-	return oldValue.MonthlyUsageUsd, nil
+	return oldValue.MonthlyUsageCny, nil
 }
 
-// AddMonthlyUsageUsd adds f to the "monthly_usage_usd" field.
-func (m *UserPlatformQuotaMutation) AddMonthlyUsageUsd(f float64) {
-	if m.addmonthly_usage_usd != nil {
-		*m.addmonthly_usage_usd += f
+// AddMonthlyUsageCny adds f to the "monthly_usage_cny" field.
+func (m *UserPlatformQuotaMutation) AddMonthlyUsageCny(f float64) {
+	if m.addmonthly_usage_cny != nil {
+		*m.addmonthly_usage_cny += f
 	} else {
-		m.addmonthly_usage_usd = &f
+		m.addmonthly_usage_cny = &f
 	}
 }
 
-// AddedMonthlyUsageUsd returns the value that was added to the "monthly_usage_usd" field in this mutation.
-func (m *UserPlatformQuotaMutation) AddedMonthlyUsageUsd() (r float64, exists bool) {
-	v := m.addmonthly_usage_usd
+// AddedMonthlyUsageCny returns the value that was added to the "monthly_usage_cny" field in this mutation.
+func (m *UserPlatformQuotaMutation) AddedMonthlyUsageCny() (r float64, exists bool) {
+	v := m.addmonthly_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ResetMonthlyUsageUsd resets all changes to the "monthly_usage_usd" field.
-func (m *UserPlatformQuotaMutation) ResetMonthlyUsageUsd() {
-	m.monthly_usage_usd = nil
-	m.addmonthly_usage_usd = nil
+// ResetMonthlyUsageCny resets all changes to the "monthly_usage_cny" field.
+func (m *UserPlatformQuotaMutation) ResetMonthlyUsageCny() {
+	m.monthly_usage_cny = nil
+	m.addmonthly_usage_cny = nil
 }
 
 // SetDailyWindowStart sets the "daily_window_start" field.
@@ -55007,23 +55007,23 @@ func (m *UserPlatformQuotaMutation) Fields() []string {
 	if m.platform != nil {
 		fields = append(fields, userplatformquota.FieldPlatform)
 	}
-	if m.daily_limit_usd != nil {
-		fields = append(fields, userplatformquota.FieldDailyLimitUsd)
+	if m.daily_limit_cny != nil {
+		fields = append(fields, userplatformquota.FieldDailyLimitCny)
 	}
-	if m.weekly_limit_usd != nil {
-		fields = append(fields, userplatformquota.FieldWeeklyLimitUsd)
+	if m.weekly_limit_cny != nil {
+		fields = append(fields, userplatformquota.FieldWeeklyLimitCny)
 	}
-	if m.monthly_limit_usd != nil {
-		fields = append(fields, userplatformquota.FieldMonthlyLimitUsd)
+	if m.monthly_limit_cny != nil {
+		fields = append(fields, userplatformquota.FieldMonthlyLimitCny)
 	}
-	if m.daily_usage_usd != nil {
-		fields = append(fields, userplatformquota.FieldDailyUsageUsd)
+	if m.daily_usage_cny != nil {
+		fields = append(fields, userplatformquota.FieldDailyUsageCny)
 	}
-	if m.weekly_usage_usd != nil {
-		fields = append(fields, userplatformquota.FieldWeeklyUsageUsd)
+	if m.weekly_usage_cny != nil {
+		fields = append(fields, userplatformquota.FieldWeeklyUsageCny)
 	}
-	if m.monthly_usage_usd != nil {
-		fields = append(fields, userplatformquota.FieldMonthlyUsageUsd)
+	if m.monthly_usage_cny != nil {
+		fields = append(fields, userplatformquota.FieldMonthlyUsageCny)
 	}
 	if m.daily_window_start != nil {
 		fields = append(fields, userplatformquota.FieldDailyWindowStart)
@@ -55052,18 +55052,18 @@ func (m *UserPlatformQuotaMutation) Field(name string) (ent.Value, bool) {
 		return m.UserID()
 	case userplatformquota.FieldPlatform:
 		return m.Platform()
-	case userplatformquota.FieldDailyLimitUsd:
-		return m.DailyLimitUsd()
-	case userplatformquota.FieldWeeklyLimitUsd:
-		return m.WeeklyLimitUsd()
-	case userplatformquota.FieldMonthlyLimitUsd:
-		return m.MonthlyLimitUsd()
-	case userplatformquota.FieldDailyUsageUsd:
-		return m.DailyUsageUsd()
-	case userplatformquota.FieldWeeklyUsageUsd:
-		return m.WeeklyUsageUsd()
-	case userplatformquota.FieldMonthlyUsageUsd:
-		return m.MonthlyUsageUsd()
+	case userplatformquota.FieldDailyLimitCny:
+		return m.DailyLimitCny()
+	case userplatformquota.FieldWeeklyLimitCny:
+		return m.WeeklyLimitCny()
+	case userplatformquota.FieldMonthlyLimitCny:
+		return m.MonthlyLimitCny()
+	case userplatformquota.FieldDailyUsageCny:
+		return m.DailyUsageCny()
+	case userplatformquota.FieldWeeklyUsageCny:
+		return m.WeeklyUsageCny()
+	case userplatformquota.FieldMonthlyUsageCny:
+		return m.MonthlyUsageCny()
 	case userplatformquota.FieldDailyWindowStart:
 		return m.DailyWindowStart()
 	case userplatformquota.FieldWeeklyWindowStart:
@@ -55089,18 +55089,18 @@ func (m *UserPlatformQuotaMutation) OldField(ctx context.Context, name string) (
 		return m.OldUserID(ctx)
 	case userplatformquota.FieldPlatform:
 		return m.OldPlatform(ctx)
-	case userplatformquota.FieldDailyLimitUsd:
-		return m.OldDailyLimitUsd(ctx)
-	case userplatformquota.FieldWeeklyLimitUsd:
-		return m.OldWeeklyLimitUsd(ctx)
-	case userplatformquota.FieldMonthlyLimitUsd:
-		return m.OldMonthlyLimitUsd(ctx)
-	case userplatformquota.FieldDailyUsageUsd:
-		return m.OldDailyUsageUsd(ctx)
-	case userplatformquota.FieldWeeklyUsageUsd:
-		return m.OldWeeklyUsageUsd(ctx)
-	case userplatformquota.FieldMonthlyUsageUsd:
-		return m.OldMonthlyUsageUsd(ctx)
+	case userplatformquota.FieldDailyLimitCny:
+		return m.OldDailyLimitCny(ctx)
+	case userplatformquota.FieldWeeklyLimitCny:
+		return m.OldWeeklyLimitCny(ctx)
+	case userplatformquota.FieldMonthlyLimitCny:
+		return m.OldMonthlyLimitCny(ctx)
+	case userplatformquota.FieldDailyUsageCny:
+		return m.OldDailyUsageCny(ctx)
+	case userplatformquota.FieldWeeklyUsageCny:
+		return m.OldWeeklyUsageCny(ctx)
+	case userplatformquota.FieldMonthlyUsageCny:
+		return m.OldMonthlyUsageCny(ctx)
 	case userplatformquota.FieldDailyWindowStart:
 		return m.OldDailyWindowStart(ctx)
 	case userplatformquota.FieldWeeklyWindowStart:
@@ -55151,47 +55151,47 @@ func (m *UserPlatformQuotaMutation) SetField(name string, value ent.Value) error
 		}
 		m.SetPlatform(v)
 		return nil
-	case userplatformquota.FieldDailyLimitUsd:
+	case userplatformquota.FieldDailyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDailyLimitUsd(v)
+		m.SetDailyLimitCny(v)
 		return nil
-	case userplatformquota.FieldWeeklyLimitUsd:
+	case userplatformquota.FieldWeeklyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetWeeklyLimitUsd(v)
+		m.SetWeeklyLimitCny(v)
 		return nil
-	case userplatformquota.FieldMonthlyLimitUsd:
+	case userplatformquota.FieldMonthlyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetMonthlyLimitUsd(v)
+		m.SetMonthlyLimitCny(v)
 		return nil
-	case userplatformquota.FieldDailyUsageUsd:
+	case userplatformquota.FieldDailyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDailyUsageUsd(v)
+		m.SetDailyUsageCny(v)
 		return nil
-	case userplatformquota.FieldWeeklyUsageUsd:
+	case userplatformquota.FieldWeeklyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetWeeklyUsageUsd(v)
+		m.SetWeeklyUsageCny(v)
 		return nil
-	case userplatformquota.FieldMonthlyUsageUsd:
+	case userplatformquota.FieldMonthlyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetMonthlyUsageUsd(v)
+		m.SetMonthlyUsageCny(v)
 		return nil
 	case userplatformquota.FieldDailyWindowStart:
 		v, ok := value.(time.Time)
@@ -55222,23 +55222,23 @@ func (m *UserPlatformQuotaMutation) SetField(name string, value ent.Value) error
 // this mutation.
 func (m *UserPlatformQuotaMutation) AddedFields() []string {
 	var fields []string
-	if m.adddaily_limit_usd != nil {
-		fields = append(fields, userplatformquota.FieldDailyLimitUsd)
+	if m.adddaily_limit_cny != nil {
+		fields = append(fields, userplatformquota.FieldDailyLimitCny)
 	}
-	if m.addweekly_limit_usd != nil {
-		fields = append(fields, userplatformquota.FieldWeeklyLimitUsd)
+	if m.addweekly_limit_cny != nil {
+		fields = append(fields, userplatformquota.FieldWeeklyLimitCny)
 	}
-	if m.addmonthly_limit_usd != nil {
-		fields = append(fields, userplatformquota.FieldMonthlyLimitUsd)
+	if m.addmonthly_limit_cny != nil {
+		fields = append(fields, userplatformquota.FieldMonthlyLimitCny)
 	}
-	if m.adddaily_usage_usd != nil {
-		fields = append(fields, userplatformquota.FieldDailyUsageUsd)
+	if m.adddaily_usage_cny != nil {
+		fields = append(fields, userplatformquota.FieldDailyUsageCny)
 	}
-	if m.addweekly_usage_usd != nil {
-		fields = append(fields, userplatformquota.FieldWeeklyUsageUsd)
+	if m.addweekly_usage_cny != nil {
+		fields = append(fields, userplatformquota.FieldWeeklyUsageCny)
 	}
-	if m.addmonthly_usage_usd != nil {
-		fields = append(fields, userplatformquota.FieldMonthlyUsageUsd)
+	if m.addmonthly_usage_cny != nil {
+		fields = append(fields, userplatformquota.FieldMonthlyUsageCny)
 	}
 	return fields
 }
@@ -55248,18 +55248,18 @@ func (m *UserPlatformQuotaMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *UserPlatformQuotaMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
-	case userplatformquota.FieldDailyLimitUsd:
-		return m.AddedDailyLimitUsd()
-	case userplatformquota.FieldWeeklyLimitUsd:
-		return m.AddedWeeklyLimitUsd()
-	case userplatformquota.FieldMonthlyLimitUsd:
-		return m.AddedMonthlyLimitUsd()
-	case userplatformquota.FieldDailyUsageUsd:
-		return m.AddedDailyUsageUsd()
-	case userplatformquota.FieldWeeklyUsageUsd:
-		return m.AddedWeeklyUsageUsd()
-	case userplatformquota.FieldMonthlyUsageUsd:
-		return m.AddedMonthlyUsageUsd()
+	case userplatformquota.FieldDailyLimitCny:
+		return m.AddedDailyLimitCny()
+	case userplatformquota.FieldWeeklyLimitCny:
+		return m.AddedWeeklyLimitCny()
+	case userplatformquota.FieldMonthlyLimitCny:
+		return m.AddedMonthlyLimitCny()
+	case userplatformquota.FieldDailyUsageCny:
+		return m.AddedDailyUsageCny()
+	case userplatformquota.FieldWeeklyUsageCny:
+		return m.AddedWeeklyUsageCny()
+	case userplatformquota.FieldMonthlyUsageCny:
+		return m.AddedMonthlyUsageCny()
 	}
 	return nil, false
 }
@@ -55269,47 +55269,47 @@ func (m *UserPlatformQuotaMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *UserPlatformQuotaMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case userplatformquota.FieldDailyLimitUsd:
+	case userplatformquota.FieldDailyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddDailyLimitUsd(v)
+		m.AddDailyLimitCny(v)
 		return nil
-	case userplatformquota.FieldWeeklyLimitUsd:
+	case userplatformquota.FieldWeeklyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddWeeklyLimitUsd(v)
+		m.AddWeeklyLimitCny(v)
 		return nil
-	case userplatformquota.FieldMonthlyLimitUsd:
+	case userplatformquota.FieldMonthlyLimitCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddMonthlyLimitUsd(v)
+		m.AddMonthlyLimitCny(v)
 		return nil
-	case userplatformquota.FieldDailyUsageUsd:
+	case userplatformquota.FieldDailyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddDailyUsageUsd(v)
+		m.AddDailyUsageCny(v)
 		return nil
-	case userplatformquota.FieldWeeklyUsageUsd:
+	case userplatformquota.FieldWeeklyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddWeeklyUsageUsd(v)
+		m.AddWeeklyUsageCny(v)
 		return nil
-	case userplatformquota.FieldMonthlyUsageUsd:
+	case userplatformquota.FieldMonthlyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddMonthlyUsageUsd(v)
+		m.AddMonthlyUsageCny(v)
 		return nil
 	}
 	return fmt.Errorf("unknown UserPlatformQuota numeric field %s", name)
@@ -55322,14 +55322,14 @@ func (m *UserPlatformQuotaMutation) ClearedFields() []string {
 	if m.FieldCleared(userplatformquota.FieldDeletedAt) {
 		fields = append(fields, userplatformquota.FieldDeletedAt)
 	}
-	if m.FieldCleared(userplatformquota.FieldDailyLimitUsd) {
-		fields = append(fields, userplatformquota.FieldDailyLimitUsd)
+	if m.FieldCleared(userplatformquota.FieldDailyLimitCny) {
+		fields = append(fields, userplatformquota.FieldDailyLimitCny)
 	}
-	if m.FieldCleared(userplatformquota.FieldWeeklyLimitUsd) {
-		fields = append(fields, userplatformquota.FieldWeeklyLimitUsd)
+	if m.FieldCleared(userplatformquota.FieldWeeklyLimitCny) {
+		fields = append(fields, userplatformquota.FieldWeeklyLimitCny)
 	}
-	if m.FieldCleared(userplatformquota.FieldMonthlyLimitUsd) {
-		fields = append(fields, userplatformquota.FieldMonthlyLimitUsd)
+	if m.FieldCleared(userplatformquota.FieldMonthlyLimitCny) {
+		fields = append(fields, userplatformquota.FieldMonthlyLimitCny)
 	}
 	if m.FieldCleared(userplatformquota.FieldDailyWindowStart) {
 		fields = append(fields, userplatformquota.FieldDailyWindowStart)
@@ -55357,14 +55357,14 @@ func (m *UserPlatformQuotaMutation) ClearField(name string) error {
 	case userplatformquota.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
-	case userplatformquota.FieldDailyLimitUsd:
-		m.ClearDailyLimitUsd()
+	case userplatformquota.FieldDailyLimitCny:
+		m.ClearDailyLimitCny()
 		return nil
-	case userplatformquota.FieldWeeklyLimitUsd:
-		m.ClearWeeklyLimitUsd()
+	case userplatformquota.FieldWeeklyLimitCny:
+		m.ClearWeeklyLimitCny()
 		return nil
-	case userplatformquota.FieldMonthlyLimitUsd:
-		m.ClearMonthlyLimitUsd()
+	case userplatformquota.FieldMonthlyLimitCny:
+		m.ClearMonthlyLimitCny()
 		return nil
 	case userplatformquota.FieldDailyWindowStart:
 		m.ClearDailyWindowStart()
@@ -55398,23 +55398,23 @@ func (m *UserPlatformQuotaMutation) ResetField(name string) error {
 	case userplatformquota.FieldPlatform:
 		m.ResetPlatform()
 		return nil
-	case userplatformquota.FieldDailyLimitUsd:
-		m.ResetDailyLimitUsd()
+	case userplatformquota.FieldDailyLimitCny:
+		m.ResetDailyLimitCny()
 		return nil
-	case userplatformquota.FieldWeeklyLimitUsd:
-		m.ResetWeeklyLimitUsd()
+	case userplatformquota.FieldWeeklyLimitCny:
+		m.ResetWeeklyLimitCny()
 		return nil
-	case userplatformquota.FieldMonthlyLimitUsd:
-		m.ResetMonthlyLimitUsd()
+	case userplatformquota.FieldMonthlyLimitCny:
+		m.ResetMonthlyLimitCny()
 		return nil
-	case userplatformquota.FieldDailyUsageUsd:
-		m.ResetDailyUsageUsd()
+	case userplatformquota.FieldDailyUsageCny:
+		m.ResetDailyUsageCny()
 		return nil
-	case userplatformquota.FieldWeeklyUsageUsd:
-		m.ResetWeeklyUsageUsd()
+	case userplatformquota.FieldWeeklyUsageCny:
+		m.ResetWeeklyUsageCny()
 		return nil
-	case userplatformquota.FieldMonthlyUsageUsd:
-		m.ResetMonthlyUsageUsd()
+	case userplatformquota.FieldMonthlyUsageCny:
+		m.ResetMonthlyUsageCny()
 		return nil
 	case userplatformquota.FieldDailyWindowStart:
 		m.ResetDailyWindowStart()
@@ -55518,12 +55518,12 @@ type UserSubscriptionMutation struct {
 	daily_window_start      *time.Time
 	weekly_window_start     *time.Time
 	monthly_window_start    *time.Time
-	daily_usage_usd         *float64
-	adddaily_usage_usd      *float64
-	weekly_usage_usd        *float64
-	addweekly_usage_usd     *float64
-	monthly_usage_usd       *float64
-	addmonthly_usage_usd    *float64
+	daily_usage_cny         *float64
+	adddaily_usage_cny      *float64
+	weekly_usage_cny        *float64
+	addweekly_usage_cny     *float64
+	monthly_usage_cny       *float64
+	addmonthly_usage_cny    *float64
 	assigned_at             *time.Time
 	notes                   *string
 	clearedFields           map[string]struct{}
@@ -56087,172 +56087,172 @@ func (m *UserSubscriptionMutation) ResetMonthlyWindowStart() {
 	delete(m.clearedFields, usersubscription.FieldMonthlyWindowStart)
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (m *UserSubscriptionMutation) SetDailyUsageUsd(f float64) {
-	m.daily_usage_usd = &f
-	m.adddaily_usage_usd = nil
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (m *UserSubscriptionMutation) SetDailyUsageCny(f float64) {
+	m.daily_usage_cny = &f
+	m.adddaily_usage_cny = nil
 }
 
-// DailyUsageUsd returns the value of the "daily_usage_usd" field in the mutation.
-func (m *UserSubscriptionMutation) DailyUsageUsd() (r float64, exists bool) {
-	v := m.daily_usage_usd
+// DailyUsageCny returns the value of the "daily_usage_cny" field in the mutation.
+func (m *UserSubscriptionMutation) DailyUsageCny() (r float64, exists bool) {
+	v := m.daily_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDailyUsageUsd returns the old "daily_usage_usd" field's value of the UserSubscription entity.
+// OldDailyUsageCny returns the old "daily_usage_cny" field's value of the UserSubscription entity.
 // If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserSubscriptionMutation) OldDailyUsageUsd(ctx context.Context) (v float64, err error) {
+func (m *UserSubscriptionMutation) OldDailyUsageCny(ctx context.Context) (v float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDailyUsageUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldDailyUsageCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDailyUsageUsd requires an ID field in the mutation")
+		return v, errors.New("OldDailyUsageCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDailyUsageUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldDailyUsageCny: %w", err)
 	}
-	return oldValue.DailyUsageUsd, nil
+	return oldValue.DailyUsageCny, nil
 }
 
-// AddDailyUsageUsd adds f to the "daily_usage_usd" field.
-func (m *UserSubscriptionMutation) AddDailyUsageUsd(f float64) {
-	if m.adddaily_usage_usd != nil {
-		*m.adddaily_usage_usd += f
+// AddDailyUsageCny adds f to the "daily_usage_cny" field.
+func (m *UserSubscriptionMutation) AddDailyUsageCny(f float64) {
+	if m.adddaily_usage_cny != nil {
+		*m.adddaily_usage_cny += f
 	} else {
-		m.adddaily_usage_usd = &f
+		m.adddaily_usage_cny = &f
 	}
 }
 
-// AddedDailyUsageUsd returns the value that was added to the "daily_usage_usd" field in this mutation.
-func (m *UserSubscriptionMutation) AddedDailyUsageUsd() (r float64, exists bool) {
-	v := m.adddaily_usage_usd
+// AddedDailyUsageCny returns the value that was added to the "daily_usage_cny" field in this mutation.
+func (m *UserSubscriptionMutation) AddedDailyUsageCny() (r float64, exists bool) {
+	v := m.adddaily_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ResetDailyUsageUsd resets all changes to the "daily_usage_usd" field.
-func (m *UserSubscriptionMutation) ResetDailyUsageUsd() {
-	m.daily_usage_usd = nil
-	m.adddaily_usage_usd = nil
+// ResetDailyUsageCny resets all changes to the "daily_usage_cny" field.
+func (m *UserSubscriptionMutation) ResetDailyUsageCny() {
+	m.daily_usage_cny = nil
+	m.adddaily_usage_cny = nil
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (m *UserSubscriptionMutation) SetWeeklyUsageUsd(f float64) {
-	m.weekly_usage_usd = &f
-	m.addweekly_usage_usd = nil
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (m *UserSubscriptionMutation) SetWeeklyUsageCny(f float64) {
+	m.weekly_usage_cny = &f
+	m.addweekly_usage_cny = nil
 }
 
-// WeeklyUsageUsd returns the value of the "weekly_usage_usd" field in the mutation.
-func (m *UserSubscriptionMutation) WeeklyUsageUsd() (r float64, exists bool) {
-	v := m.weekly_usage_usd
+// WeeklyUsageCny returns the value of the "weekly_usage_cny" field in the mutation.
+func (m *UserSubscriptionMutation) WeeklyUsageCny() (r float64, exists bool) {
+	v := m.weekly_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldWeeklyUsageUsd returns the old "weekly_usage_usd" field's value of the UserSubscription entity.
+// OldWeeklyUsageCny returns the old "weekly_usage_cny" field's value of the UserSubscription entity.
 // If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserSubscriptionMutation) OldWeeklyUsageUsd(ctx context.Context) (v float64, err error) {
+func (m *UserSubscriptionMutation) OldWeeklyUsageCny(ctx context.Context) (v float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldWeeklyUsageUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldWeeklyUsageCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldWeeklyUsageUsd requires an ID field in the mutation")
+		return v, errors.New("OldWeeklyUsageCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldWeeklyUsageUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldWeeklyUsageCny: %w", err)
 	}
-	return oldValue.WeeklyUsageUsd, nil
+	return oldValue.WeeklyUsageCny, nil
 }
 
-// AddWeeklyUsageUsd adds f to the "weekly_usage_usd" field.
-func (m *UserSubscriptionMutation) AddWeeklyUsageUsd(f float64) {
-	if m.addweekly_usage_usd != nil {
-		*m.addweekly_usage_usd += f
+// AddWeeklyUsageCny adds f to the "weekly_usage_cny" field.
+func (m *UserSubscriptionMutation) AddWeeklyUsageCny(f float64) {
+	if m.addweekly_usage_cny != nil {
+		*m.addweekly_usage_cny += f
 	} else {
-		m.addweekly_usage_usd = &f
+		m.addweekly_usage_cny = &f
 	}
 }
 
-// AddedWeeklyUsageUsd returns the value that was added to the "weekly_usage_usd" field in this mutation.
-func (m *UserSubscriptionMutation) AddedWeeklyUsageUsd() (r float64, exists bool) {
-	v := m.addweekly_usage_usd
+// AddedWeeklyUsageCny returns the value that was added to the "weekly_usage_cny" field in this mutation.
+func (m *UserSubscriptionMutation) AddedWeeklyUsageCny() (r float64, exists bool) {
+	v := m.addweekly_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ResetWeeklyUsageUsd resets all changes to the "weekly_usage_usd" field.
-func (m *UserSubscriptionMutation) ResetWeeklyUsageUsd() {
-	m.weekly_usage_usd = nil
-	m.addweekly_usage_usd = nil
+// ResetWeeklyUsageCny resets all changes to the "weekly_usage_cny" field.
+func (m *UserSubscriptionMutation) ResetWeeklyUsageCny() {
+	m.weekly_usage_cny = nil
+	m.addweekly_usage_cny = nil
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (m *UserSubscriptionMutation) SetMonthlyUsageUsd(f float64) {
-	m.monthly_usage_usd = &f
-	m.addmonthly_usage_usd = nil
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (m *UserSubscriptionMutation) SetMonthlyUsageCny(f float64) {
+	m.monthly_usage_cny = &f
+	m.addmonthly_usage_cny = nil
 }
 
-// MonthlyUsageUsd returns the value of the "monthly_usage_usd" field in the mutation.
-func (m *UserSubscriptionMutation) MonthlyUsageUsd() (r float64, exists bool) {
-	v := m.monthly_usage_usd
+// MonthlyUsageCny returns the value of the "monthly_usage_cny" field in the mutation.
+func (m *UserSubscriptionMutation) MonthlyUsageCny() (r float64, exists bool) {
+	v := m.monthly_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldMonthlyUsageUsd returns the old "monthly_usage_usd" field's value of the UserSubscription entity.
+// OldMonthlyUsageCny returns the old "monthly_usage_cny" field's value of the UserSubscription entity.
 // If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserSubscriptionMutation) OldMonthlyUsageUsd(ctx context.Context) (v float64, err error) {
+func (m *UserSubscriptionMutation) OldMonthlyUsageCny(ctx context.Context) (v float64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldMonthlyUsageUsd is only allowed on UpdateOne operations")
+		return v, errors.New("OldMonthlyUsageCny is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldMonthlyUsageUsd requires an ID field in the mutation")
+		return v, errors.New("OldMonthlyUsageCny requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldMonthlyUsageUsd: %w", err)
+		return v, fmt.Errorf("querying old value for OldMonthlyUsageCny: %w", err)
 	}
-	return oldValue.MonthlyUsageUsd, nil
+	return oldValue.MonthlyUsageCny, nil
 }
 
-// AddMonthlyUsageUsd adds f to the "monthly_usage_usd" field.
-func (m *UserSubscriptionMutation) AddMonthlyUsageUsd(f float64) {
-	if m.addmonthly_usage_usd != nil {
-		*m.addmonthly_usage_usd += f
+// AddMonthlyUsageCny adds f to the "monthly_usage_cny" field.
+func (m *UserSubscriptionMutation) AddMonthlyUsageCny(f float64) {
+	if m.addmonthly_usage_cny != nil {
+		*m.addmonthly_usage_cny += f
 	} else {
-		m.addmonthly_usage_usd = &f
+		m.addmonthly_usage_cny = &f
 	}
 }
 
-// AddedMonthlyUsageUsd returns the value that was added to the "monthly_usage_usd" field in this mutation.
-func (m *UserSubscriptionMutation) AddedMonthlyUsageUsd() (r float64, exists bool) {
-	v := m.addmonthly_usage_usd
+// AddedMonthlyUsageCny returns the value that was added to the "monthly_usage_cny" field in this mutation.
+func (m *UserSubscriptionMutation) AddedMonthlyUsageCny() (r float64, exists bool) {
+	v := m.addmonthly_usage_cny
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ResetMonthlyUsageUsd resets all changes to the "monthly_usage_usd" field.
-func (m *UserSubscriptionMutation) ResetMonthlyUsageUsd() {
-	m.monthly_usage_usd = nil
-	m.addmonthly_usage_usd = nil
+// ResetMonthlyUsageCny resets all changes to the "monthly_usage_cny" field.
+func (m *UserSubscriptionMutation) ResetMonthlyUsageCny() {
+	m.monthly_usage_cny = nil
+	m.addmonthly_usage_cny = nil
 }
 
 // SetAssignedBy sets the "assigned_by" field.
@@ -56605,14 +56605,14 @@ func (m *UserSubscriptionMutation) Fields() []string {
 	if m.monthly_window_start != nil {
 		fields = append(fields, usersubscription.FieldMonthlyWindowStart)
 	}
-	if m.daily_usage_usd != nil {
-		fields = append(fields, usersubscription.FieldDailyUsageUsd)
+	if m.daily_usage_cny != nil {
+		fields = append(fields, usersubscription.FieldDailyUsageCny)
 	}
-	if m.weekly_usage_usd != nil {
-		fields = append(fields, usersubscription.FieldWeeklyUsageUsd)
+	if m.weekly_usage_cny != nil {
+		fields = append(fields, usersubscription.FieldWeeklyUsageCny)
 	}
-	if m.monthly_usage_usd != nil {
-		fields = append(fields, usersubscription.FieldMonthlyUsageUsd)
+	if m.monthly_usage_cny != nil {
+		fields = append(fields, usersubscription.FieldMonthlyUsageCny)
 	}
 	if m.assigned_by_user != nil {
 		fields = append(fields, usersubscription.FieldAssignedBy)
@@ -56653,12 +56653,12 @@ func (m *UserSubscriptionMutation) Field(name string) (ent.Value, bool) {
 		return m.WeeklyWindowStart()
 	case usersubscription.FieldMonthlyWindowStart:
 		return m.MonthlyWindowStart()
-	case usersubscription.FieldDailyUsageUsd:
-		return m.DailyUsageUsd()
-	case usersubscription.FieldWeeklyUsageUsd:
-		return m.WeeklyUsageUsd()
-	case usersubscription.FieldMonthlyUsageUsd:
-		return m.MonthlyUsageUsd()
+	case usersubscription.FieldDailyUsageCny:
+		return m.DailyUsageCny()
+	case usersubscription.FieldWeeklyUsageCny:
+		return m.WeeklyUsageCny()
+	case usersubscription.FieldMonthlyUsageCny:
+		return m.MonthlyUsageCny()
 	case usersubscription.FieldAssignedBy:
 		return m.AssignedBy()
 	case usersubscription.FieldAssignedAt:
@@ -56696,12 +56696,12 @@ func (m *UserSubscriptionMutation) OldField(ctx context.Context, name string) (e
 		return m.OldWeeklyWindowStart(ctx)
 	case usersubscription.FieldMonthlyWindowStart:
 		return m.OldMonthlyWindowStart(ctx)
-	case usersubscription.FieldDailyUsageUsd:
-		return m.OldDailyUsageUsd(ctx)
-	case usersubscription.FieldWeeklyUsageUsd:
-		return m.OldWeeklyUsageUsd(ctx)
-	case usersubscription.FieldMonthlyUsageUsd:
-		return m.OldMonthlyUsageUsd(ctx)
+	case usersubscription.FieldDailyUsageCny:
+		return m.OldDailyUsageCny(ctx)
+	case usersubscription.FieldWeeklyUsageCny:
+		return m.OldWeeklyUsageCny(ctx)
+	case usersubscription.FieldMonthlyUsageCny:
+		return m.OldMonthlyUsageCny(ctx)
 	case usersubscription.FieldAssignedBy:
 		return m.OldAssignedBy(ctx)
 	case usersubscription.FieldAssignedAt:
@@ -56794,26 +56794,26 @@ func (m *UserSubscriptionMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetMonthlyWindowStart(v)
 		return nil
-	case usersubscription.FieldDailyUsageUsd:
+	case usersubscription.FieldDailyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDailyUsageUsd(v)
+		m.SetDailyUsageCny(v)
 		return nil
-	case usersubscription.FieldWeeklyUsageUsd:
+	case usersubscription.FieldWeeklyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetWeeklyUsageUsd(v)
+		m.SetWeeklyUsageCny(v)
 		return nil
-	case usersubscription.FieldMonthlyUsageUsd:
+	case usersubscription.FieldMonthlyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetMonthlyUsageUsd(v)
+		m.SetMonthlyUsageCny(v)
 		return nil
 	case usersubscription.FieldAssignedBy:
 		v, ok := value.(int64)
@@ -56844,14 +56844,14 @@ func (m *UserSubscriptionMutation) SetField(name string, value ent.Value) error 
 // this mutation.
 func (m *UserSubscriptionMutation) AddedFields() []string {
 	var fields []string
-	if m.adddaily_usage_usd != nil {
-		fields = append(fields, usersubscription.FieldDailyUsageUsd)
+	if m.adddaily_usage_cny != nil {
+		fields = append(fields, usersubscription.FieldDailyUsageCny)
 	}
-	if m.addweekly_usage_usd != nil {
-		fields = append(fields, usersubscription.FieldWeeklyUsageUsd)
+	if m.addweekly_usage_cny != nil {
+		fields = append(fields, usersubscription.FieldWeeklyUsageCny)
 	}
-	if m.addmonthly_usage_usd != nil {
-		fields = append(fields, usersubscription.FieldMonthlyUsageUsd)
+	if m.addmonthly_usage_cny != nil {
+		fields = append(fields, usersubscription.FieldMonthlyUsageCny)
 	}
 	return fields
 }
@@ -56861,12 +56861,12 @@ func (m *UserSubscriptionMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *UserSubscriptionMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
-	case usersubscription.FieldDailyUsageUsd:
-		return m.AddedDailyUsageUsd()
-	case usersubscription.FieldWeeklyUsageUsd:
-		return m.AddedWeeklyUsageUsd()
-	case usersubscription.FieldMonthlyUsageUsd:
-		return m.AddedMonthlyUsageUsd()
+	case usersubscription.FieldDailyUsageCny:
+		return m.AddedDailyUsageCny()
+	case usersubscription.FieldWeeklyUsageCny:
+		return m.AddedWeeklyUsageCny()
+	case usersubscription.FieldMonthlyUsageCny:
+		return m.AddedMonthlyUsageCny()
 	}
 	return nil, false
 }
@@ -56876,26 +56876,26 @@ func (m *UserSubscriptionMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *UserSubscriptionMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case usersubscription.FieldDailyUsageUsd:
+	case usersubscription.FieldDailyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddDailyUsageUsd(v)
+		m.AddDailyUsageCny(v)
 		return nil
-	case usersubscription.FieldWeeklyUsageUsd:
+	case usersubscription.FieldWeeklyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddWeeklyUsageUsd(v)
+		m.AddWeeklyUsageCny(v)
 		return nil
-	case usersubscription.FieldMonthlyUsageUsd:
+	case usersubscription.FieldMonthlyUsageCny:
 		v, ok := value.(float64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddMonthlyUsageUsd(v)
+		m.AddMonthlyUsageCny(v)
 		return nil
 	}
 	return fmt.Errorf("unknown UserSubscription numeric field %s", name)
@@ -56996,14 +56996,14 @@ func (m *UserSubscriptionMutation) ResetField(name string) error {
 	case usersubscription.FieldMonthlyWindowStart:
 		m.ResetMonthlyWindowStart()
 		return nil
-	case usersubscription.FieldDailyUsageUsd:
-		m.ResetDailyUsageUsd()
+	case usersubscription.FieldDailyUsageCny:
+		m.ResetDailyUsageCny()
 		return nil
-	case usersubscription.FieldWeeklyUsageUsd:
-		m.ResetWeeklyUsageUsd()
+	case usersubscription.FieldWeeklyUsageCny:
+		m.ResetWeeklyUsageCny()
 		return nil
-	case usersubscription.FieldMonthlyUsageUsd:
-		m.ResetMonthlyUsageUsd()
+	case usersubscription.FieldMonthlyUsageCny:
+		m.ResetMonthlyUsageCny()
 		return nil
 	case usersubscription.FieldAssignedBy:
 		m.ResetAssignedBy()

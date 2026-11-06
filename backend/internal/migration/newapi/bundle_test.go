@@ -61,7 +61,7 @@ func TestBundleStreamingFingerprintPreservesExistingArchiveContract(t *testing.T
 	plan, err := PlanUsers(loaded, m)
 	require.NoError(t, err)
 	assert.True(t, plan.Ready)
-	assert.Equal(t, "0.14000028", plan.Users[0].Balance)
+	assert.Equal(t, "1.00000200", plan.Users[0].Balance)
 }
 
 func TestBundleReaderRejectsAmbiguousOrIncompleteSnapshots(t *testing.T) {

@@ -62,7 +62,7 @@ func TestNativePriceBookBindingsReconciliationAndAtomicReplacement(t *testing.T)
 	require.NoError(t, groupRepo.Create(ctx, &scope))
 	groupIDs = append(groupIDs, scope.ID)
 	image := "0.8"
-	book := PricingBook{Name: "contract reviewed native price book", USDPerCNY: "0.5", ExpectedModels: 2, BaseGroupIDs: []int64{base.ID, anthropic.ID}, ScopeBaseIDs: map[int64]int64{scope.ID: anthropic.ID}, Models: []PricingContract{
+	book := PricingBook{Name: "contract reviewed native price book", ExpectedModels: 2, BaseGroupIDs: []int64{base.ID, anthropic.ID}, ScopeBaseIDs: map[int64]int64{scope.ID: anthropic.ID}, Models: []PricingContract{
 		{Model: "migration-token", Platforms: []string{service.PlatformOpenAI, service.PlatformAnthropic}, Expression: `tier("fixed", p * 2 + c * 6 + cr * 0.2 + cc * 2.5 + cc1h * 4)`},
 		{Model: "migration-image", Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &image},
 	}}
@@ -160,7 +160,7 @@ func TestNativePriceBookBindingsReconciliationAndAtomicReplacement(t *testing.T)
 	}
 	cost, err := billing.CalculateCostUnified(service.CostInput{Ctx: ctx, Model: "migration-image", GroupID: &base.ID, Group: &base, Resolver: resolver, RequestCount: 3, SizeTier: "4K", RateMultiplier: 0.25})
 	require.NoError(t, err)
-	assert.InDelta(t, 0.3375, cost.ActualCost, 1e-12, "updated 0.9 CNY * 0.5 FX * 3 generated images * 0.25 group rate")
+	assert.InDelta(t, 0.675, cost.ActualCost, 1e-12, "updated 0.9 CNY * 3 generated images * 0.25 group rate")
 	actual.Status = service.StatusDisabled
 	require.NoError(t, channelRepo.Update(ctx, actual))
 	_, err = VerifyPriceBook(ctx, db, changed)

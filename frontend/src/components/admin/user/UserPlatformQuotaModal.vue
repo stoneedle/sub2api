@@ -33,7 +33,7 @@
               <td class="px-3 py-2">
                 <div class="flex items-center gap-1">
                   <input
-                    v-model.number="row.daily_limit_usd"
+                    v-model.number="row.daily_limit_cny"
                     type="number"
                     min="0"
                     step="0.01"
@@ -52,7 +52,7 @@
               <td class="px-3 py-2">
                 <div class="flex items-center gap-1">
                   <input
-                    v-model.number="row.weekly_limit_usd"
+                    v-model.number="row.weekly_limit_cny"
                     type="number"
                     min="0"
                     step="0.01"
@@ -71,7 +71,7 @@
               <td class="px-3 py-2">
                 <div class="flex items-center gap-1">
                   <input
-                    v-model.number="row.monthly_limit_usd"
+                    v-model.number="row.monthly_limit_cny"
                     type="number"
                     min="0"
                     step="0.01"
@@ -88,7 +88,7 @@
                 </div>
               </td>
               <td class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
-                {{ formatUsage(row.daily_usage_usd) }} / {{ formatUsage(row.weekly_usage_usd) }} / {{ formatUsage(row.monthly_usage_usd) }}
+                {{ formatUsage(row.daily_usage_cny) }} / {{ formatUsage(row.weekly_usage_cny) }} / {{ formatUsage(row.monthly_usage_cny) }}
               </td>
             </tr>
           </tbody>
@@ -131,12 +131,12 @@ const appStore = useAppStore()
 
 interface QuotaRow {
   platform: PlatformQuotaPlatform
-  daily_limit_usd: number | null
-  weekly_limit_usd: number | null
-  monthly_limit_usd: number | null
-  daily_usage_usd: number
-  weekly_usage_usd: number
-  monthly_usage_usd: number
+  daily_limit_cny: number | null
+  weekly_limit_cny: number | null
+  monthly_limit_cny: number | null
+  daily_usage_cny: number
+  weekly_usage_cny: number
+  monthly_usage_cny: number
 }
 
 const hasActiveSubscription = computed(() =>
@@ -153,7 +153,7 @@ const savedConfigured = ref<Set<PlatformQuotaPlatform>>(new Set())
 function configuredPlatforms(items: PlatformQuotaItem[]): Set<PlatformQuotaPlatform> {
   const out = new Set<PlatformQuotaPlatform>()
   for (const it of items) {
-    if (it.daily_limit_usd != null || it.weekly_limit_usd != null || it.monthly_limit_usd != null) {
+    if (it.daily_limit_cny != null || it.weekly_limit_cny != null || it.monthly_limit_cny != null) {
       out.add(it.platform)
     }
   }
@@ -163,12 +163,12 @@ function configuredPlatforms(items: PlatformQuotaItem[]): Set<PlatformQuotaPlatf
 function emptyRow(p: PlatformQuotaPlatform): QuotaRow {
   return {
     platform: p,
-    daily_limit_usd: null,
-    weekly_limit_usd: null,
-    monthly_limit_usd: null,
-    daily_usage_usd: 0,
-    weekly_usage_usd: 0,
-    monthly_usage_usd: 0,
+    daily_limit_cny: null,
+    weekly_limit_cny: null,
+    monthly_limit_cny: null,
+    daily_usage_cny: 0,
+    weekly_usage_cny: 0,
+    monthly_usage_cny: 0,
   }
 }
 
@@ -180,19 +180,19 @@ function normalize(items: PlatformQuotaItem[]): QuotaRow[] {
     if (!it) return emptyRow(p)
     return {
       platform: p,
-      daily_limit_usd: it.daily_limit_usd ?? null,
-      weekly_limit_usd: it.weekly_limit_usd ?? null,
-      monthly_limit_usd: it.monthly_limit_usd ?? null,
-      daily_usage_usd: it.daily_usage_usd ?? 0,
-      weekly_usage_usd: it.weekly_usage_usd ?? 0,
-      monthly_usage_usd: it.monthly_usage_usd ?? 0,
+      daily_limit_cny: it.daily_limit_cny ?? null,
+      weekly_limit_cny: it.weekly_limit_cny ?? null,
+      monthly_limit_cny: it.monthly_limit_cny ?? null,
+      daily_usage_cny: it.daily_usage_cny ?? 0,
+      weekly_usage_cny: it.weekly_usage_cny ?? 0,
+      monthly_usage_cny: it.monthly_usage_cny ?? 0,
     }
   })
 }
 
 function formatUsage(n: number): string {
   if (n == null || Number.isNaN(n)) return '-'
-  return n.toFixed(2)
+  return `¥${n.toFixed(2)}`
 }
 
 async function load() {
@@ -222,9 +222,9 @@ function onClearAll() {
   const confirmed = window.confirm(t('admin.users.platformQuota.clearAllConfirm'))
   if (!confirmed) return
   for (const row of quotas.value) {
-    row.daily_limit_usd = null
-    row.weekly_limit_usd = null
-    row.monthly_limit_usd = null
+    row.daily_limit_cny = null
+    row.weekly_limit_cny = null
+    row.monthly_limit_cny = null
   }
 }
 
@@ -234,7 +234,7 @@ async function onSave() {
   const invalid: string[] = []
   for (const row of quotas.value) {
     for (const win of ['daily', 'weekly', 'monthly'] as const) {
-      const v = row[`${win}_limit_usd` as const]
+      const v = row[`${win}_limit_cny` as const]
       if (typeof v === 'number' && (!Number.isFinite(v) || v < 0)) {
         invalid.push(`${row.platform}.${win}`)
       }
@@ -249,9 +249,9 @@ async function onSave() {
   try {
     const payload = quotas.value.map((r) => ({
       platform: r.platform,
-      daily_limit_usd: normalizeLimit(r.daily_limit_usd),
-      weekly_limit_usd: normalizeLimit(r.weekly_limit_usd),
-      monthly_limit_usd: normalizeLimit(r.monthly_limit_usd),
+      daily_limit_cny: normalizeLimit(r.daily_limit_cny),
+      weekly_limit_cny: normalizeLimit(r.weekly_limit_cny),
+      monthly_limit_cny: normalizeLimit(r.monthly_limit_cny),
     }))
     await adminAPI.users.updatePlatformQuotas(props.user.id, payload)
     appStore.showSuccess(t('admin.users.platformQuota.updateSuccess'))

@@ -38,11 +38,10 @@ type sourceUser struct {
 	LinuxDOID      string     `json:"linux_do_id"`
 }
 
-// UserMapping is an explicit, reviewable migration input. Empty email or
-// currency is unresolved, not permission to fabricate an identity or FX rate.
+// UserMapping is an explicit, reviewable identity mapping. Empty email is
+// unresolved, not permission to fabricate a target identity.
 type UserMapping struct {
 	BundleSHA256 string         `json:"bundle_sha256"`
-	USDPerCNY    string         `json:"usd_per_cny"`
 	IdentityOnly bool           `json:"identity_only"` // explicitly defer wallets and legacy rights; target balances stay zero
 	LegacyRights string         `json:"legacy_rights"`
 	Users        []UserIdentity `json:"users"`
@@ -66,7 +65,7 @@ type PlannedUser struct {
 	Email              string       `json:"email,omitempty"`
 	Role               string       `json:"role,omitempty"`
 	SourceGroup        string       `json:"source_group"`
-	Balance            string       `json:"target_balance_usd"`
+	Balance            string       `json:"target_balance_cny"`
 	LegacyPrincipalCNY string       `json:"archived_principal_cny"`
 	CreatedAt          time.Time    `json:"created_at"`
 	Native             service.User `json:"-"` // contains the existing bcrypt hash; never serialize
@@ -74,12 +73,11 @@ type PlannedUser struct {
 
 type UserPlan struct {
 	BundleSHA256    string        `json:"bundle_sha256"`
-	USDPerCNY       string        `json:"usd_per_cny"`
 	Users           []PlannedUser `json:"users"`
 	Findings        []Finding     `json:"requires_resolution"`
-	ImportedBalance string        `json:"imported_balance_usd"`
-	ArchivedBalance string        `json:"archived_balance_usd"`
-	TotalBalance    string        `json:"source_total_converted_usd"`
+	ImportedBalance string        `json:"imported_balance_cny"`
+	ArchivedBalance string        `json:"archived_balance_cny"`
+	TotalBalance    string        `json:"source_total_cny"`
 	Ready           bool          `json:"ready_for_user_import"`
 }
 
@@ -125,7 +123,7 @@ func PlanUsers(b Bundle, mapping UserMapping) (*UserPlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	plan := &UserPlan{USDPerCNY: mapping.USDPerCNY, Users: []PlannedUser{}, Findings: []Finding{}}
+	plan := &UserPlan{Users: []PlannedUser{}, Findings: []Finding{}}
 	plan.BundleSHA256, err = b.Fingerprint()
 	if err != nil {
 		return nil, err
@@ -133,19 +131,10 @@ func PlanUsers(b Bundle, mapping UserMapping) (*UserPlan, error) {
 	if mapping.BundleSHA256 != plan.BundleSHA256 {
 		return nil, errors.New("identity mapping fingerprint does not match this source bundle")
 	}
-	factor, err := decimal.NewFromString(mapping.USDPerCNY)
-	validFX := err == nil && factor.IsPositive() && factor.Exponent() >= -8 && factor.Exponent() <= 8
-	if mapping.IdentityOnly && mapping.USDPerCNY != "" {
-		return nil, errors.New("identity-only import must not specify a currency conversion")
-	}
-	if !validFX && !mapping.IdentityOnly {
-		plan.Findings = append(plan.Findings, Finding{Code: "EXPLICIT_FX_REQUIRED", Detail: "provide a positive finite usd_per_cny with at most 8 decimal places; no identity conversion is inferred"})
-	}
-	perCNY, _ := strconv.ParseInt(wallet.QuotaPerCredit, 10, 64)
-	// The smallest source quantum must survive the conversion, not only the
-	// conveniently divisible balances present in this particular snapshot.
-	if validFX {
-		if _, err := targetAmount(1, perCNY, factor); err != nil {
+	perCNY, _ := strconv.ParseInt(wallet.QuotaPerCNY, 10, 64)
+	// Every source quota quantum is mapped directly from quota_per_cny.
+	if !mapping.IdentityOnly {
+		if _, err := targetAmount(1, perCNY); err != nil {
 			return nil, err
 		}
 	}
@@ -183,17 +172,14 @@ func PlanUsers(b Bundle, mapping UserMapping) (*UserPlan, error) {
 		}
 		seenIDs[u.ID] = true
 		amount := decimal.Zero
-		if validFX {
-			amount, err = targetAmount(u.Quota, perCNY, factor)
+		if !mapping.IdentityOnly {
+			amount, err = targetAmount(u.Quota, perCNY)
 			if err != nil {
 				return nil, fmt.Errorf("user %d: %w", u.ID, err)
 			}
 		}
 		principal, _ := QuotaToDecimal(u.PrincipalQuota, perCNY)
 		p := PlannedUser{SourceID: u.ID, SourceUsername: u.Username, SourceRole: u.Role, Action: m.Action, Email: strings.ToLower(strings.TrimSpace(m.Email)), Role: m.Role, SourceGroup: u.Group, Balance: amount.StringFixed(8), LegacyPrincipalCNY: principal, CreatedAt: time.Unix(u.CreatedAt, 0).UTC()}
-		if !validFX && !mapping.IdentityOnly {
-			p.Balance = ""
-		}
 		problem := func(code, detail string) {
 			plan.Findings = append(plan.Findings, Finding{Code: code, Detail: fmt.Sprintf("user %d: %s", u.ID, detail)})
 		}
@@ -242,31 +228,28 @@ func PlanUsers(b Bundle, mapping UserMapping) (*UserPlan, error) {
 	if b.rowCount("two_fas") > 0 || b.rowCount("user_oauth_bindings") > 0 || b.rowCount("passkey_credentials") > 0 || b.rowCount("external_identity_claims") > 0 || b.rowCount("two_fa_backup_codes") > 0 {
 		plan.Findings = append(plan.Findings, Finding{Code: "AUTHENTICATION_MIGRATION_REQUIRED", Detail: "2FA, backup codes, passkeys and external identity ownership cannot be silently disabled or discarded by the password-only user importer"})
 	}
-	if validFX || mapping.IdentityOnly {
-		plan.ImportedBalance, plan.ArchivedBalance = imported.StringFixed(8), archived.StringFixed(8)
-		plan.TotalBalance = imported.Add(archived).StringFixed(8)
-	}
+	plan.ImportedBalance, plan.ArchivedBalance = imported.StringFixed(8), archived.StringFixed(8)
+	plan.TotalBalance = imported.Add(archived).StringFixed(8)
 	sort.Slice(plan.Users, func(i, j int) bool { return plan.Users[i].SourceID < plan.Users[j].SourceID })
 	plan.Ready = len(plan.Findings) == 0
 	return plan, nil
 }
 
-func targetAmount(quota, perCNY int64, factor decimal.Decimal) (decimal.Decimal, error) {
-	cny, err := QuotaToDecimal(quota, perCNY)
+func targetAmount(quota, quotaPerCNY int64) (decimal.Decimal, error) {
+	amountText, err := QuotaToDecimal(quota, quotaPerCNY)
 	if err != nil {
 		return decimal.Zero, err
 	}
-	amount, err := decimal.NewFromString(cny)
+	amount, err := decimal.NewFromString(amountText)
 	if err != nil {
 		return decimal.Zero, err
 	}
-	amount = amount.Mul(factor)
 	if !amount.Equal(amount.Round(8)) || !amount.Abs().LessThan(decimal.New(1, 12)) {
-		return decimal.Zero, errors.New("explicit currency conversion is not exactly representable in native numeric(20,8)")
+		return decimal.Zero, errors.New("direct quota-to-CNY amount is not exactly representable in native numeric(20,8)")
 	}
 	f, _ := amount.Float64()
 	if !decimal.NewFromFloat(f).Equal(amount) {
-		return decimal.Zero, errors.New("converted amount cannot survive native application float64 serialization exactly")
+		return decimal.Zero, errors.New("CNY amount cannot survive native application float64 serialization exactly")
 	}
 	return amount, nil
 }

@@ -6,13 +6,7 @@ import PlanEditDialog from '../PlanEditDialog.vue'
 import type { AdminGroup } from '@/types'
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({
-    t: (key: string, params?: Record<string, unknown>) => {
-      if (key === 'payment.admin.subscriptionCnyPayPreview') return `preview ${params?.amount}`
-      if (key === 'payment.admin.subscriptionCnyPayPreviewWithFee') return `fee ${params?.feeRate} ${params?.total}`
-      return key
-    },
-  }),
+  useI18n: () => ({ t: (key: string) => key }),
 }))
 
 vi.mock('@/stores/app', () => ({
@@ -85,9 +79,9 @@ const groupFixture = (overrides: Partial<AdminGroup>): AdminGroup => ({
   is_exclusive: false,
   status: 'active',
   subscription_type: 'subscription',
-  daily_limit_usd: null,
-  weekly_limit_usd: null,
-  monthly_limit_usd: null,
+  daily_limit_cny: null,
+  weekly_limit_cny: null,
+  monthly_limit_cny: null,
   allow_image_generation: false,
   image_rate_independent: false,
   image_rate_multiplier: 1,
@@ -113,19 +107,12 @@ const groupFixture = (overrides: Partial<AdminGroup>): AdminGroup => ({
   ...overrides,
 })
 
-function mountDialog({
-  groups = [],
-  paymentConfig = null,
-}: {
-  groups?: AdminGroup[]
-  paymentConfig?: Record<string, unknown> | null
-} = {}) {
+function mountDialog({ groups = [] }: { groups?: AdminGroup[] } = {}) {
   return mount(PlanEditDialog, {
     props: {
       show: true,
       plan: null,
       groups,
-      paymentConfig,
     },
     global: {
       stubs: {
@@ -139,34 +126,21 @@ function mountDialog({
 }
 
 describe('PlanEditDialog', () => {
-  it('shows CNY channel charge using the configured subscription rate and fee', async () => {
-    const wrapper = mountDialog({
-      paymentConfig: {
-        subscription_usd_to_cny_rate: 7.15,
-        recharge_fee_rate: 2.5,
-      },
-    })
+  it('saves the entered CNY plan price without an exchange-rate preview', async () => {
+    const { adminPaymentAPI } = await import('@/api/admin/payment')
+    const createPlan = vi.mocked(adminPaymentAPI.createPlan)
+    createPlan.mockResolvedValue({} as never)
+    const wrapper = mountDialog({ groups: [groupFixture({ id: 1 })] })
 
+    const textInputs = wrapper.findAll('input[type="text"]')
+    await textInputs[0].setValue('Starter')
+    await wrapper.find('select').setValue('1')
+    await wrapper.find('textarea').setValue('CNY plan')
     await wrapper.find('input[type="number"]').setValue('9.99')
+    await wrapper.find('form').trigger('submit.prevent')
 
-    expect(wrapper.text()).toContain('preview')
-    expect(wrapper.text()).toContain('¥71.43')
-    expect(wrapper.text()).toContain('fee 2.5')
-    expect(wrapper.text()).toContain('¥73.22')
-  })
-
-  it('hides the preview when the subscription rate is not configured', async () => {
-    const wrapper = mountDialog({
-      paymentConfig: {
-        subscription_usd_to_cny_rate: 0,
-        recharge_fee_rate: 2.5,
-      },
-    })
-
-    await wrapper.find('input[type="number"]').setValue('9.99')
-
-    expect(wrapper.text()).not.toContain('preview')
-    expect(wrapper.text()).not.toContain('¥71.43')
+    expect(wrapper.text()).not.toContain('subscriptionCnyPayPreview')
+    expect(createPlan).toHaveBeenCalledWith(expect.objectContaining({ price: 9.99, currency: 'CNY' }))
   })
 
   it('allows composite subscription groups for payment plans', () => {

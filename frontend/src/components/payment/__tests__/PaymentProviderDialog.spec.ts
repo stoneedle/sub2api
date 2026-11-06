@@ -21,6 +21,7 @@ const messages: Record<string, string> = {
   'admin.settings.payment.stripeWebhookHint': 'Configure Stripe webhook.',
   'admin.settings.payment.stripeWebhookApiVersionHint': 'Use Stripe API version {version}.',
   'admin.settings.payment.airwallexWebhookHint': 'Select payment_intent.succeeded and use the latest stable API version.',
+  'admin.settings.payment.legacyCurrencyRefundOnly': 'This legacy currency is preserved for refund matching. Keep this provider disabled.',
 }
 
 vi.mock('vue-i18n', () => ({
@@ -190,6 +191,31 @@ describe('PaymentProviderDialog payment guide', () => {
 
     const payload = wrapper.emitted('save')?.[0]?.[0] as { config: Record<string, string> }
     expect(payload.config.accountId).toBe('')
+  })
+
+  it('preserves a disabled legacy provider currency for refund matching', async () => {
+    const provider = providerFactory({
+      enabled: false,
+      config: {
+        clientId: 'legacy-account',
+        apiKey: 'legacy-secret',
+        webhookSecret: 'legacy-webhook',
+        apiBase: 'https://api.airwallex.com/api/v1',
+        countryCode: 'HK',
+        currency: 'HKD',
+      },
+    })
+    const wrapper = mountDialog({ editing: provider })
+
+    ;(wrapper.vm as unknown as { loadProvider: (provider: ProviderInstance) => void }).loadProvider(provider)
+    await nextTick()
+    expect(wrapper.text()).toContain('HKD')
+    expect(wrapper.text()).toContain(messages['admin.settings.payment.legacyCurrencyRefundOnly'])
+
+    await wrapper.find('form').trigger('submit.prevent')
+    const payload = wrapper.emitted('save')?.[0]?.[0] as { enabled: boolean; config: Record<string, string> }
+    expect(payload.enabled).toBe(false)
+    expect(payload.config.currency).toBe('HKD')
   })
 
   it.each(['epay', 'usdt.trc20'])('serializes EasyPay upstream type %s and adds the local type to supported_types', async (upstreamType) => {

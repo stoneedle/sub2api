@@ -47,33 +47,39 @@ func (UserPlatformQuota) Fields() []ent.Field {
 				return nil
 			}),
 
-		// 日 / 周 / 月 USD 上限：
+		// 日 / 周 / 月 CNY 上限：
 		//   nil / not set → 无限额（完全放行）
 		//   0            → 完全禁用（任何请求都会被拒绝，因为 usage >= 0 恒成立）
-		//   > 0          → USD 限额上限
-		field.Float("daily_limit_usd").
+		//   > 0          → CNY 限额上限
+		field.Float("daily_limit_cny").
 			Optional().
 			Nillable().
-			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}),
-		field.Float("weekly_limit_usd").
+			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}).
+			Comment("Daily per-platform usage limit in CNY"),
+		field.Float("weekly_limit_cny").
 			Optional().
 			Nillable().
-			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}),
-		field.Float("monthly_limit_usd").
+			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}).
+			Comment("Weekly per-platform usage limit in CNY"),
+		field.Float("monthly_limit_cny").
 			Optional().
 			Nillable().
-			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}),
+			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}).
+			Comment("Monthly per-platform usage limit in CNY"),
 
-		// 当前窗口已用量（USD，preflight 时与 limit 比较）
-		field.Float("daily_usage_usd").
+		// 当前窗口已用量（CNY，preflight 时与 limit 比较）
+		field.Float("daily_usage_cny").
 			Default(0).
-			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}),
-		field.Float("weekly_usage_usd").
+			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}).
+			Comment("Daily per-platform usage in CNY"),
+		field.Float("weekly_usage_cny").
 			Default(0).
-			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}),
-		field.Float("monthly_usage_usd").
+			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}).
+			Comment("Weekly per-platform usage in CNY"),
+		field.Float("monthly_usage_cny").
 			Default(0).
-			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}),
+			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}).
+			Comment("Monthly per-platform usage in CNY"),
 
 		// 窗口起点（NULL = 首次还未初始化，由 InitWindowStarts 用 COALESCE 兜底）
 		field.Time("daily_window_start").

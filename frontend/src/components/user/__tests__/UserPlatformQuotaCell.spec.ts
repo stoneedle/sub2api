@@ -15,8 +15,8 @@ import type { PlatformQuotaItem } from '@/api/admin/users'
 
 function item(over: Partial<PlatformQuotaItem> & { platform: PlatformQuotaItem['platform'] }): PlatformQuotaItem {
   return {
-    daily_limit_usd: null, weekly_limit_usd: null, monthly_limit_usd: null,
-    daily_usage_usd: 0, weekly_usage_usd: 0, monthly_usage_usd: 0,
+    daily_limit_cny: null, weekly_limit_cny: null, monthly_limit_cny: null,
+    daily_usage_cny: 0, weekly_usage_cny: 0, monthly_usage_cny: 0,
     ...over,
   } as PlatformQuotaItem
 }
@@ -35,7 +35,7 @@ describe('UserPlatformQuotaCell', () => {
 
   it('平台有记录但全部 limit 为 null 时视为未配置', () => {
     const w = mount(UserPlatformQuotaCell, {
-      props: { quotas: [item({ platform: 'openai', daily_usage_usd: 5 })] },
+      props: { quotas: [item({ platform: 'openai', daily_usage_cny: 5 })] },
     })
     expect(w.html()).toContain('admin.users.platformQuota.cellNotConfigured')
   })
@@ -44,27 +44,27 @@ describe('UserPlatformQuotaCell', () => {
     const w = mount(UserPlatformQuotaCell, {
       props: {
         quotas: [
-          item({ platform: 'anthropic', daily_limit_usd: 100, daily_usage_usd: 30,
-                 weekly_limit_usd: null, weekly_usage_usd: 0,
-                 monthly_limit_usd: 2000, monthly_usage_usd: 90.5 }),
+          item({ platform: 'anthropic', daily_limit_cny: 100, daily_usage_cny: 30,
+                 weekly_limit_cny: null, weekly_usage_cny: 0,
+                 monthly_limit_cny: 2000, monthly_usage_cny: 90.5 }),
         ],
       },
     })
     const html = w.html()
     expect(html).toContain('anthropic')
-    expect(html).toContain('30/100')
-    expect(html).toContain('0/—')
-    expect(html).toContain('90.5/2000')
+    expect(html).toContain('¥30/¥100')
+    expect(html).toContain('¥0/—')
+    expect(html).toContain('¥90.5/¥2000')
   })
 
   it('多平台按固定顺序展示 TypeSafe，且仅展示有限额的平台', () => {
     const w = mount(UserPlatformQuotaCell, {
       props: {
         quotas: [
-          item({ platform: 'gemini', monthly_limit_usd: 50 }),
-          item({ platform: 'typesafe', daily_limit_usd: 5 }),
-          item({ platform: 'anthropic', daily_limit_usd: 10 }),
-          item({ platform: 'openai', daily_usage_usd: 9 }),
+          item({ platform: 'gemini', monthly_limit_cny: 50 }),
+          item({ platform: 'typesafe', daily_limit_cny: 5 }),
+          item({ platform: 'anthropic', daily_limit_cny: 10 }),
+          item({ platform: 'openai', daily_usage_cny: 9 }),
         ],
       },
     })

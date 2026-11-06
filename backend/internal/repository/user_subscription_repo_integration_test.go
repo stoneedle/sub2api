@@ -428,9 +428,9 @@ func (s *UserSubscriptionRepoSuite) TestIncrementUsage() {
 
 	got, err := s.repo.GetByID(s.ctx, sub.ID)
 	s.Require().NoError(err)
-	s.Require().InDelta(1.25, got.DailyUsageUSD, 1e-6)
-	s.Require().InDelta(1.25, got.WeeklyUsageUSD, 1e-6)
-	s.Require().InDelta(1.25, got.MonthlyUsageUSD, 1e-6)
+	s.Require().InDelta(1.25, got.DailyUsageCNY, 1e-6)
+	s.Require().InDelta(1.25, got.WeeklyUsageCNY, 1e-6)
+	s.Require().InDelta(1.25, got.MonthlyUsageCNY, 1e-6)
 }
 
 func (s *UserSubscriptionRepoSuite) TestIncrementUsage_Accumulates() {
@@ -443,7 +443,7 @@ func (s *UserSubscriptionRepoSuite) TestIncrementUsage_Accumulates() {
 
 	got, err := s.repo.GetByID(s.ctx, sub.ID)
 	s.Require().NoError(err)
-	s.Require().InDelta(3.5, got.DailyUsageUSD, 1e-6)
+	s.Require().InDelta(3.5, got.DailyUsageCNY, 1e-6)
 }
 
 func (s *UserSubscriptionRepoSuite) TestActivateWindows() {
@@ -490,8 +490,8 @@ func (s *UserSubscriptionRepoSuite) TestResetDailyUsage() {
 	user := s.mustCreateUser("resetd@test.com", service.RoleUser)
 	group := s.mustCreateGroup("g-resetd")
 	sub := s.mustCreateSubscription(user.ID, group.ID, func(c *dbent.UserSubscriptionCreate) {
-		c.SetDailyUsageUsd(10.0)
-		c.SetWeeklyUsageUsd(20.0)
+		c.SetDailyUsageCny(10.0)
+		c.SetWeeklyUsageCny(20.0)
 	})
 
 	resetAt := time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)
@@ -500,8 +500,8 @@ func (s *UserSubscriptionRepoSuite) TestResetDailyUsage() {
 
 	got, err := s.repo.GetByID(s.ctx, sub.ID)
 	s.Require().NoError(err)
-	s.Require().InDelta(0.0, got.DailyUsageUSD, 1e-6)
-	s.Require().InDelta(20.0, got.WeeklyUsageUSD, 1e-6)
+	s.Require().InDelta(0.0, got.DailyUsageCNY, 1e-6)
+	s.Require().InDelta(20.0, got.WeeklyUsageCNY, 1e-6)
 	s.Require().NotNil(got.DailyWindowStart)
 	s.Require().WithinDuration(resetAt, *got.DailyWindowStart, time.Microsecond)
 }
@@ -512,7 +512,7 @@ func (s *UserSubscriptionRepoSuite) TestResetDailyUsage_StaleResetDoesNotClearNe
 	oldWindowStart := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 	sub := s.mustCreateSubscription(user.ID, group.ID, func(c *dbent.UserSubscriptionCreate) {
 		c.SetDailyWindowStart(oldWindowStart)
-		c.SetDailyUsageUsd(10)
+		c.SetDailyUsageCny(10)
 	})
 
 	newWindowStart := oldWindowStart.Add(24 * time.Hour)
@@ -523,7 +523,7 @@ func (s *UserSubscriptionRepoSuite) TestResetDailyUsage_StaleResetDoesNotClearNe
 
 	got, err := s.repo.GetByID(s.ctx, sub.ID)
 	s.Require().NoError(err)
-	s.Require().InDelta(3, got.DailyUsageUSD, 1e-6)
+	s.Require().InDelta(3, got.DailyUsageCNY, 1e-6)
 	s.Require().WithinDuration(newWindowStart, *got.DailyWindowStart, time.Microsecond)
 }
 
@@ -533,7 +533,7 @@ func (s *UserSubscriptionRepoSuite) TestResetUsageWindows_ClearsUsageAfterAutoma
 	oldWindowStart := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 	sub := s.mustCreateSubscription(user.ID, group.ID, func(c *dbent.UserSubscriptionCreate) {
 		c.SetDailyWindowStart(oldWindowStart)
-		c.SetDailyUsageUsd(10)
+		c.SetDailyUsageCny(10)
 	})
 
 	newWindowStart := oldWindowStart.Add(24 * time.Hour)
@@ -543,7 +543,7 @@ func (s *UserSubscriptionRepoSuite) TestResetUsageWindows_ClearsUsageAfterAutoma
 
 	got, err := s.repo.GetByID(s.ctx, sub.ID)
 	s.Require().NoError(err)
-	s.Require().InDelta(0, got.DailyUsageUSD, 1e-6)
+	s.Require().InDelta(0, got.DailyUsageCNY, 1e-6)
 	s.Require().WithinDuration(newWindowStart, *got.DailyWindowStart, time.Microsecond)
 }
 
@@ -551,8 +551,8 @@ func (s *UserSubscriptionRepoSuite) TestResetWeeklyUsage() {
 	user := s.mustCreateUser("resetw@test.com", service.RoleUser)
 	group := s.mustCreateGroup("g-resetw")
 	sub := s.mustCreateSubscription(user.ID, group.ID, func(c *dbent.UserSubscriptionCreate) {
-		c.SetWeeklyUsageUsd(15.0)
-		c.SetMonthlyUsageUsd(30.0)
+		c.SetWeeklyUsageCny(15.0)
+		c.SetMonthlyUsageCny(30.0)
 	})
 
 	resetAt := time.Date(2025, 1, 6, 0, 0, 0, 0, time.UTC)
@@ -561,8 +561,8 @@ func (s *UserSubscriptionRepoSuite) TestResetWeeklyUsage() {
 
 	got, err := s.repo.GetByID(s.ctx, sub.ID)
 	s.Require().NoError(err)
-	s.Require().InDelta(0.0, got.WeeklyUsageUSD, 1e-6)
-	s.Require().InDelta(30.0, got.MonthlyUsageUSD, 1e-6)
+	s.Require().InDelta(0.0, got.WeeklyUsageCNY, 1e-6)
+	s.Require().InDelta(30.0, got.MonthlyUsageCNY, 1e-6)
 	s.Require().NotNil(got.WeeklyWindowStart)
 	s.Require().WithinDuration(resetAt, *got.WeeklyWindowStart, time.Microsecond)
 }
@@ -571,7 +571,7 @@ func (s *UserSubscriptionRepoSuite) TestResetMonthlyUsage() {
 	user := s.mustCreateUser("resetm@test.com", service.RoleUser)
 	group := s.mustCreateGroup("g-resetm")
 	sub := s.mustCreateSubscription(user.ID, group.ID, func(c *dbent.UserSubscriptionCreate) {
-		c.SetMonthlyUsageUsd(25.0)
+		c.SetMonthlyUsageCny(25.0)
 	})
 
 	resetAt := time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC)
@@ -580,7 +580,7 @@ func (s *UserSubscriptionRepoSuite) TestResetMonthlyUsage() {
 
 	got, err := s.repo.GetByID(s.ctx, sub.ID)
 	s.Require().NoError(err)
-	s.Require().InDelta(0.0, got.MonthlyUsageUSD, 1e-6)
+	s.Require().InDelta(0.0, got.MonthlyUsageCNY, 1e-6)
 	s.Require().NotNil(got.MonthlyWindowStart)
 	s.Require().WithinDuration(resetAt, *got.MonthlyWindowStart, time.Microsecond)
 }
@@ -779,9 +779,9 @@ func (s *UserSubscriptionRepoSuite) TestActiveExpiredBoundaries_UsageAndReset_Ba
 
 	after, err := s.repo.GetByID(s.ctx, active.ID)
 	s.Require().NoError(err, "GetByID")
-	s.Require().InDelta(1.25, after.DailyUsageUSD, 1e-6)
-	s.Require().InDelta(1.25, after.WeeklyUsageUSD, 1e-6)
-	s.Require().InDelta(1.25, after.MonthlyUsageUSD, 1e-6)
+	s.Require().InDelta(1.25, after.DailyUsageCNY, 1e-6)
+	s.Require().InDelta(1.25, after.WeeklyUsageCNY, 1e-6)
+	s.Require().InDelta(1.25, after.MonthlyUsageCNY, 1e-6)
 	s.Require().NotNil(after.DailyWindowStart, "expected DailyWindowStart activated")
 	s.Require().NotNil(after.WeeklyWindowStart, "expected WeeklyWindowStart activated")
 	s.Require().NotNil(after.MonthlyWindowStart, "expected MonthlyWindowStart activated")
@@ -790,7 +790,7 @@ func (s *UserSubscriptionRepoSuite) TestActiveExpiredBoundaries_UsageAndReset_Ba
 	s.Require().NoError(s.repo.ResetDailyUsage(s.ctx, active.ID, after.DailyWindowStart, resetAt), "ResetDailyUsage")
 	afterReset, err := s.repo.GetByID(s.ctx, active.ID)
 	s.Require().NoError(err, "GetByID after reset")
-	s.Require().InDelta(0.0, afterReset.DailyUsageUSD, 1e-6)
+	s.Require().InDelta(0.0, afterReset.DailyUsageCNY, 1e-6)
 	s.Require().NotNil(afterReset.DailyWindowStart)
 	s.Require().WithinDuration(resetAt, *afterReset.DailyWindowStart, time.Microsecond)
 
@@ -868,9 +868,9 @@ func (s *UserSubscriptionRepoSuite) TestIncrementUsage_Concurrent() {
 	got, err := s.repo.GetByID(s.ctx, sub.ID)
 	s.Require().NoError(err)
 	expectedUsage := float64(numGoroutines) * incrementPerGoroutine
-	s.Require().InDelta(expectedUsage, got.DailyUsageUSD, 1e-6, "daily usage should be correctly accumulated")
-	s.Require().InDelta(expectedUsage, got.WeeklyUsageUSD, 1e-6, "weekly usage should be correctly accumulated")
-	s.Require().InDelta(expectedUsage, got.MonthlyUsageUSD, 1e-6, "monthly usage should be correctly accumulated")
+	s.Require().InDelta(expectedUsage, got.DailyUsageCNY, 1e-6, "daily usage should be correctly accumulated")
+	s.Require().InDelta(expectedUsage, got.WeeklyUsageCNY, 1e-6, "weekly usage should be correctly accumulated")
+	s.Require().InDelta(expectedUsage, got.MonthlyUsageCNY, 1e-6, "monthly usage should be correctly accumulated")
 }
 
 func (s *UserSubscriptionRepoSuite) TestTxContext_RollbackIsolation() {

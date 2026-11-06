@@ -409,7 +409,7 @@ func TestReserveFixedCharge(t *testing.T) {
 
 	t.Run("subscription windows must cover the amount", func(t *testing.T) {
 		daily := 5.0
-		group := &Group{ID: 2, SubscriptionType: SubscriptionTypeSubscription, DailyLimitUSD: &daily}
+		group := &Group{ID: 2, SubscriptionType: SubscriptionTypeSubscription, DailyLimitCNY: &daily}
 		svc := newSvc(&fixedChargeCacheStub{sub: &SubscriptionCacheData{
 			Status: SubscriptionStatusActive, ExpiresAt: time.Now().Add(time.Hour), DailyUsage: 3,
 		}})
@@ -439,15 +439,15 @@ func TestReserveFixedCharge(t *testing.T) {
 		require.ErrorIs(t, reserve(svc, &APIKey{ID: 6, RateLimit1d: 10}, nil, nil, 2.5), ErrAPIKeyRateLimit1dExceeded)
 
 		daily := 5.0
-		group := &Group{ID: 2, SubscriptionType: SubscriptionTypeSubscription, DailyLimitUSD: &daily}
-		subRepo := &fixedChargeSubscriptionRepoStub{sub: &UserSubscription{Status: SubscriptionStatusActive, DailyUsageUSD: 4}}
+		group := &Group{ID: 2, SubscriptionType: SubscriptionTypeSubscription, DailyLimitCNY: &daily}
+		subRepo := &fixedChargeSubscriptionRepoStub{sub: &UserSubscription{Status: SubscriptionStatusActive, DailyUsageCNY: 4}}
 		svc = reservingSvc(&fixedChargeCacheStub{sub: &SubscriptionCacheData{Status: SubscriptionStatusActive}}, subRepo, nil)
 		require.ErrorIs(t, reserve(svc, nil, group, &UserSubscription{ID: 1}, 2), ErrDailyLimitExceeded, "订阅缓存用量可能滞后")
 	})
 
 	t.Run("unsettled charges hold subscription and api key headroom", func(t *testing.T) {
 		daily := 110.0
-		group := &Group{ID: 2, SubscriptionType: SubscriptionTypeSubscription, DailyLimitUSD: &daily}
+		group := &Group{ID: 2, SubscriptionType: SubscriptionTypeSubscription, DailyLimitCNY: &daily}
 		sub := &UserSubscription{ID: 1}
 		cache := &fixedChargeCacheStub{balance: 1000, sub: &SubscriptionCacheData{Status: SubscriptionStatusActive}}
 		svc := reservingSvc(cache, nil, nil)

@@ -25,18 +25,18 @@ const (
 	FieldUserID = "user_id"
 	// FieldPlatform holds the string denoting the platform field in the database.
 	FieldPlatform = "platform"
-	// FieldDailyLimitUsd holds the string denoting the daily_limit_usd field in the database.
-	FieldDailyLimitUsd = "daily_limit_usd"
-	// FieldWeeklyLimitUsd holds the string denoting the weekly_limit_usd field in the database.
-	FieldWeeklyLimitUsd = "weekly_limit_usd"
-	// FieldMonthlyLimitUsd holds the string denoting the monthly_limit_usd field in the database.
-	FieldMonthlyLimitUsd = "monthly_limit_usd"
-	// FieldDailyUsageUsd holds the string denoting the daily_usage_usd field in the database.
-	FieldDailyUsageUsd = "daily_usage_usd"
-	// FieldWeeklyUsageUsd holds the string denoting the weekly_usage_usd field in the database.
-	FieldWeeklyUsageUsd = "weekly_usage_usd"
-	// FieldMonthlyUsageUsd holds the string denoting the monthly_usage_usd field in the database.
-	FieldMonthlyUsageUsd = "monthly_usage_usd"
+	// FieldDailyLimitCny holds the string denoting the daily_limit_cny field in the database.
+	FieldDailyLimitCny = "daily_limit_cny"
+	// FieldWeeklyLimitCny holds the string denoting the weekly_limit_cny field in the database.
+	FieldWeeklyLimitCny = "weekly_limit_cny"
+	// FieldMonthlyLimitCny holds the string denoting the monthly_limit_cny field in the database.
+	FieldMonthlyLimitCny = "monthly_limit_cny"
+	// FieldDailyUsageCny holds the string denoting the daily_usage_cny field in the database.
+	FieldDailyUsageCny = "daily_usage_cny"
+	// FieldWeeklyUsageCny holds the string denoting the weekly_usage_cny field in the database.
+	FieldWeeklyUsageCny = "weekly_usage_cny"
+	// FieldMonthlyUsageCny holds the string denoting the monthly_usage_cny field in the database.
+	FieldMonthlyUsageCny = "monthly_usage_cny"
 	// FieldDailyWindowStart holds the string denoting the daily_window_start field in the database.
 	FieldDailyWindowStart = "daily_window_start"
 	// FieldWeeklyWindowStart holds the string denoting the weekly_window_start field in the database.
@@ -64,12 +64,12 @@ var Columns = []string{
 	FieldDeletedAt,
 	FieldUserID,
 	FieldPlatform,
-	FieldDailyLimitUsd,
-	FieldWeeklyLimitUsd,
-	FieldMonthlyLimitUsd,
-	FieldDailyUsageUsd,
-	FieldWeeklyUsageUsd,
-	FieldMonthlyUsageUsd,
+	FieldDailyLimitCny,
+	FieldWeeklyLimitCny,
+	FieldMonthlyLimitCny,
+	FieldDailyUsageCny,
+	FieldWeeklyUsageCny,
+	FieldMonthlyUsageCny,
 	FieldDailyWindowStart,
 	FieldWeeklyWindowStart,
 	FieldMonthlyWindowStart,
@@ -101,12 +101,12 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// PlatformValidator is a validator for the "platform" field. It is called by the builders before save.
 	PlatformValidator func(string) error
-	// DefaultDailyUsageUsd holds the default value on creation for the "daily_usage_usd" field.
-	DefaultDailyUsageUsd float64
-	// DefaultWeeklyUsageUsd holds the default value on creation for the "weekly_usage_usd" field.
-	DefaultWeeklyUsageUsd float64
-	// DefaultMonthlyUsageUsd holds the default value on creation for the "monthly_usage_usd" field.
-	DefaultMonthlyUsageUsd float64
+	// DefaultDailyUsageCny holds the default value on creation for the "daily_usage_cny" field.
+	DefaultDailyUsageCny float64
+	// DefaultWeeklyUsageCny holds the default value on creation for the "weekly_usage_cny" field.
+	DefaultWeeklyUsageCny float64
+	// DefaultMonthlyUsageCny holds the default value on creation for the "monthly_usage_cny" field.
+	DefaultMonthlyUsageCny float64
 )
 
 // OrderOption defines the ordering options for the UserPlatformQuota queries.
@@ -142,34 +142,34 @@ func ByPlatform(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPlatform, opts...).ToFunc()
 }
 
-// ByDailyLimitUsd orders the results by the daily_limit_usd field.
-func ByDailyLimitUsd(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDailyLimitUsd, opts...).ToFunc()
+// ByDailyLimitCny orders the results by the daily_limit_cny field.
+func ByDailyLimitCny(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDailyLimitCny, opts...).ToFunc()
 }
 
-// ByWeeklyLimitUsd orders the results by the weekly_limit_usd field.
-func ByWeeklyLimitUsd(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldWeeklyLimitUsd, opts...).ToFunc()
+// ByWeeklyLimitCny orders the results by the weekly_limit_cny field.
+func ByWeeklyLimitCny(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWeeklyLimitCny, opts...).ToFunc()
 }
 
-// ByMonthlyLimitUsd orders the results by the monthly_limit_usd field.
-func ByMonthlyLimitUsd(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldMonthlyLimitUsd, opts...).ToFunc()
+// ByMonthlyLimitCny orders the results by the monthly_limit_cny field.
+func ByMonthlyLimitCny(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMonthlyLimitCny, opts...).ToFunc()
 }
 
-// ByDailyUsageUsd orders the results by the daily_usage_usd field.
-func ByDailyUsageUsd(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDailyUsageUsd, opts...).ToFunc()
+// ByDailyUsageCny orders the results by the daily_usage_cny field.
+func ByDailyUsageCny(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDailyUsageCny, opts...).ToFunc()
 }
 
-// ByWeeklyUsageUsd orders the results by the weekly_usage_usd field.
-func ByWeeklyUsageUsd(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldWeeklyUsageUsd, opts...).ToFunc()
+// ByWeeklyUsageCny orders the results by the weekly_usage_cny field.
+func ByWeeklyUsageCny(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWeeklyUsageCny, opts...).ToFunc()
 }
 
-// ByMonthlyUsageUsd orders the results by the monthly_usage_usd field.
-func ByMonthlyUsageUsd(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldMonthlyUsageUsd, opts...).ToFunc()
+// ByMonthlyUsageCny orders the results by the monthly_usage_cny field.
+func ByMonthlyUsageCny(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMonthlyUsageCny, opts...).ToFunc()
 }
 
 // ByDailyWindowStart orders the results by the daily_window_start field.

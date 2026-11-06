@@ -3,7 +3,6 @@ package newapi
 import (
 	"errors"
 	"fmt"
-	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -36,7 +35,7 @@ type RatioTokenFactors struct {
 // ConvertRatioTextTokenPricing lowers ordinary source text/cache billing into
 // the SAME static native price compiler as expressions. Group/UserGroupRate
 // remains outside this base card; applying it here would charge it twice.
-func ConvertRatioTextTokenPricing(model, platform string, scale float64, factors RatioTokenFactors) (service.ChannelModelPricing, error) {
+func ConvertRatioTextTokenPricing(model, platform string, factors RatioTokenFactors) (service.ChannelModelPricing, error) {
 	unit, err := QuotaToDecimal(1, factors.QuotaPerCNY)
 	if err != nil {
 		return service.ChannelModelPricing{}, err
@@ -58,14 +57,14 @@ func ConvertRatioTextTokenPricing(model, platform string, scale float64, factors
 	// model_ratio / QuotaPerCNY. The existing compiler accepts per-million CNY.
 	input := values[0].Mul(perQuota).Shift(6)
 	expression := fmt.Sprintf(`tier("source_ratio", p * %s + c * %s + cr * %s + cc * %s + cc1h * %s)`, input.String(), input.Mul(values[1]).String(), input.Mul(values[2]).String(), input.Mul(values[3]).String(), input.Mul(values[4]).String())
-	return ConvertTextTokenPricing(model, expression, platform, scale)
+	return ConvertTextTokenPricing(model, expression, platform)
 }
 
 // ConvertFixedImagePricing preserves source ModelPrice billing per generated
 // image. Native RequestCount carries the actual generated count; this is NOT
 // token pricing and must never inherit a catalog token tariff.
-func ConvertFixedImagePricing(model, platform, priceCNY string, scale float64) (service.ChannelModelPricing, error) {
-	identity, err := ConvertTextTokenPricing(model, `tier("identity", p * 0 + c * 0)`, platform, scale)
+func ConvertFixedImagePricing(model, platform, priceCNY string) (service.ChannelModelPricing, error) {
+	identity, err := ConvertTextTokenPricing(model, `tier("identity", p * 0 + c * 0)`, platform)
 	if err != nil {
 		return service.ChannelModelPricing{}, err
 	}
@@ -73,7 +72,7 @@ func ConvertFixedImagePricing(model, platform, priceCNY string, scale float64) (
 	if err != nil || source.IsNegative() {
 		return service.ChannelModelPricing{}, errors.New("explicit nonnegative per-image CNY price is required")
 	}
-	price := source.Mul(decimal.NewFromFloat(scale))
+	price := source
 	// channel_model_pricing.per_request_price is numeric(20,10), unlike token
 	// prices and interval per_request_price (20,12). No implicit rounding.
 	if !price.Equal(price.Round(10)) || !price.LessThan(decimal.New(1, 10)) {
@@ -94,12 +93,11 @@ type staticTier struct {
 // ConvertTextTokenPricing compiles supported text/cache expressions into native
 // ChannelModelPricing. Media-token and request-dependent rules require separate
 // native mappings and are rejected, not lowered as text pricing. Coefficients
-// are CNY per million tokens; native fields are target credits PER TOKEN.
-// targetCreditsPerCNY is explicit: this function does not choose an FX policy.
-func ConvertTextTokenPricing(model, expression, platform string, targetCreditsPerCNY float64) (service.ChannelModelPricing, error) {
+// are CNY per million tokens; native fields are CNY PER TOKEN.
+func ConvertTextTokenPricing(model, expression, platform string) (service.ChannelModelPricing, error) {
 	var out service.ChannelModelPricing
-	if strings.TrimSpace(model) == "" || targetCreditsPerCNY <= 0 || math.IsNaN(targetCreditsPerCNY) || math.IsInf(targetCreditsPerCNY, 0) {
-		return out, errors.New("model and a finite positive target-credits-per-CNY factor are required")
+	if strings.TrimSpace(model) == "" {
+		return out, errors.New("model is required")
 	}
 	switch platform {
 	case service.PlatformOpenAI, service.PlatformAnthropic, service.PlatformGemini, service.PlatformGrok, service.PlatformKimi, service.PlatformDeepseek, service.PlatformZhipu, service.PlatformMiniMax:
@@ -123,14 +121,14 @@ func ConvertTextTokenPricing(model, expression, platform string, targetCreditsPe
 		}
 		boundary = &end
 		for _, body := range match[3:5] {
-			tier, err := parseStaticTier(body, targetCreditsPerCNY)
+			tier, err := parseStaticTier(body)
 			if err != nil {
 				return out, err
 			}
 			tiers = append(tiers, tier)
 		}
 	} else {
-		tier, err := parseStaticTier(expression, targetCreditsPerCNY)
+		tier, err := parseStaticTier(expression)
 		if err != nil {
 			return out, err
 		}
@@ -160,7 +158,7 @@ func ConvertTextTokenPricing(model, expression, platform string, targetCreditsPe
 	return out, nil
 }
 
-func parseStaticTier(expression string, scale float64) (staticTier, error) {
+func parseStaticTier(expression string) (staticTier, error) {
 	match := tierPattern.FindStringSubmatch(strings.TrimSpace(expression))
 	if match == nil {
 		return staticTier{}, errors.New("rule is not a supported static token tier; supply an explicit native pricing mapping")
@@ -179,9 +177,14 @@ func parseStaticTier(expression string, scale float64) (staticTier, error) {
 		if err != nil {
 			return staticTier{}, errors.New("invalid token price")
 		}
-		price := coefficient.Mul(decimal.NewFromFloat(scale)).Shift(-6)
-		if !price.Round(12).Equal(price) || price.GreaterThanOrEqual(decimal.NewFromInt(100000000)) {
-			return staticTier{}, errors.New("per-token price cannot be exactly stored in native numeric(20,12); an explicit pricing/rounding decision is required")
+		price := coefficient.Shift(-6)
+		rounded := price.Round(12)
+		if price.IsPositive() && rounded.IsZero() {
+			return staticTier{}, errors.New("positive source per-token price rounds to zero in native numeric(20,12)")
+		}
+		price = rounded
+		if price.GreaterThanOrEqual(decimal.NewFromInt(100000000)) {
+			return staticTier{}, errors.New("per-token price exceeds native numeric(20,12)")
 		}
 		value, _ := price.Float64()
 		if !decimal.NewFromFloat(value).Equal(price) {

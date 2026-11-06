@@ -72,9 +72,9 @@ func flusherPtrTime(t time.Time) *time.Time { return &t }
 func makeEntry(daily, weekly, monthly float64) *UserPlatformQuotaCacheEntry {
 	now := time.Now().UTC()
 	return &UserPlatformQuotaCacheEntry{
-		DailyUsageUSD:      daily,
-		WeeklyUsageUSD:     weekly,
-		MonthlyUsageUSD:    monthly,
+		DailyUsageCNY:      daily,
+		WeeklyUsageCNY:     weekly,
+		MonthlyUsageCNY:    monthly,
 		DailyWindowStart:   flusherPtrTime(now),
 		WeeklyWindowStart:  flusherPtrTime(now),
 		MonthlyWindowStart: flusherPtrTime(now),
@@ -444,7 +444,7 @@ func TestNewUserPlatformQuotaUsageFlusher_ClampsBatchSize(t *testing.T) {
 //
 // 模拟大量用户配置了 quota limit 的公司：脏集第一次 Pop 返回 5 个不同用户的 key，
 // 之后返回空集（避免 flush 循环）。flush() 应构造 5 条 snapshot 写入 DB，
-// 断言绝对值语义（snap 的 DailyUsageUSD 等于 entry 的值）、metrics 正确、不 Readd。
+// 断言绝对值语义（snap 的 DailyUsageCNY 等于 entry 的值）、metrics 正确、不 Readd。
 // ---------------------------------------------------------------------------
 
 func TestScenario_NinetyPercentCompany(t *testing.T) {
@@ -480,14 +480,14 @@ func TestScenario_NinetyPercentCompany(t *testing.T) {
 	// 验证绝对值语义：第 1 条 snap 的各窗口 usage 应等于 entries[0] 的值
 	snap0 := writer.receivedSnaps[0]
 	entry0 := entries[0]
-	if snap0.DailyUsageUSD != entry0.DailyUsageUSD {
-		t.Errorf("snap[0].DailyUsageUSD = %v, want %v", snap0.DailyUsageUSD, entry0.DailyUsageUSD)
+	if snap0.DailyUsageCNY != entry0.DailyUsageCNY {
+		t.Errorf("snap[0].DailyUsageCNY = %v, want %v", snap0.DailyUsageCNY, entry0.DailyUsageCNY)
 	}
-	if snap0.WeeklyUsageUSD != entry0.WeeklyUsageUSD {
-		t.Errorf("snap[0].WeeklyUsageUSD = %v, want %v", snap0.WeeklyUsageUSD, entry0.WeeklyUsageUSD)
+	if snap0.WeeklyUsageCNY != entry0.WeeklyUsageCNY {
+		t.Errorf("snap[0].WeeklyUsageCNY = %v, want %v", snap0.WeeklyUsageCNY, entry0.WeeklyUsageCNY)
 	}
-	if snap0.MonthlyUsageUSD != entry0.MonthlyUsageUSD {
-		t.Errorf("snap[0].MonthlyUsageUSD = %v, want %v", snap0.MonthlyUsageUSD, entry0.MonthlyUsageUSD)
+	if snap0.MonthlyUsageCNY != entry0.MonthlyUsageCNY {
+		t.Errorf("snap[0].MonthlyUsageCNY = %v, want %v", snap0.MonthlyUsageCNY, entry0.MonthlyUsageCNY)
 	}
 
 	// FlushBatchSizeTotal 应为 5（本批 keys 数量）

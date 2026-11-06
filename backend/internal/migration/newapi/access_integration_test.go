@@ -63,7 +63,6 @@ func TestNativeAccessTransactionAndHTTPAuthentication(t *testing.T) {
 	})
 	userMap, err := UserMappingTemplate(b)
 	require.NoError(t, err)
-	userMap.USDPerCNY = m.USDPerCNY
 	userMap.LegacyRights = "archive-for-separate-settlement"
 	m.BundleSHA256 = userMap.BundleSHA256
 	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))

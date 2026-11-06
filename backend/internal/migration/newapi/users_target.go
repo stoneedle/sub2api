@@ -19,8 +19,8 @@ import (
 type UserReceipt struct {
 	BundleSHA256    string          `json:"bundle_sha256"`
 	UserIDs         map[int64]int64 `json:"source_to_target_user_ids"`
-	ImportedBalance string          `json:"imported_balance_usd"`
-	ArchivedBalance string          `json:"archived_balance_usd"`
+	ImportedBalance string          `json:"imported_balance_cny"`
+	ArchivedBalance string          `json:"archived_balance_cny"`
 	Committed       bool            `json:"committed_by_this_operation"`
 	Verified        bool            `json:"verified"`
 }

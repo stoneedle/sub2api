@@ -37,12 +37,12 @@ func TestUserPlatformQuotaCache_SetThenGet(t *testing.T) {
 	dailyLimit := 20.0
 	ts := time.Date(2024, 5, 1, 0, 0, 0, 0, time.UTC)
 	in := &service.UserPlatformQuotaCacheEntry{
-		DailyUsageUSD:    1.5,
-		WeeklyUsageUSD:   3.0,
-		MonthlyUsageUSD:  10.0,
+		DailyUsageCNY:    1.5,
+		WeeklyUsageCNY:   3.0,
+		MonthlyUsageCNY:  10.0,
 		Version:          7,
 		SchemaVersion:    service.UserPlatformQuotaCacheSchemaV1,
-		DailyLimitUSD:    &dailyLimit,
+		DailyLimitCNY:    &dailyLimit,
 		DailyWindowStart: &ts,
 	}
 	if err := c.SetUserPlatformQuotaCache(ctx, 1, "openai", in, time.Minute); err != nil {
@@ -52,14 +52,14 @@ func TestUserPlatformQuotaCache_SetThenGet(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("get: ok=%v err=%v", ok, err)
 	}
-	if got.DailyUsageUSD != 1.5 || got.WeeklyUsageUSD != 3.0 || got.MonthlyUsageUSD != 10.0 || got.Version != 7 {
+	if got.DailyUsageCNY != 1.5 || got.WeeklyUsageCNY != 3.0 || got.MonthlyUsageCNY != 10.0 || got.Version != 7 {
 		t.Errorf("got = %+v, want %+v", got, in)
 	}
 	if got.SchemaVersion != service.UserPlatformQuotaCacheSchemaV1 {
 		t.Errorf("SchemaVersion = %d, want %d", got.SchemaVersion, service.UserPlatformQuotaCacheSchemaV1)
 	}
-	if got.DailyLimitUSD == nil || *got.DailyLimitUSD != dailyLimit {
-		t.Errorf("DailyLimitUSD = %v, want %v", got.DailyLimitUSD, dailyLimit)
+	if got.DailyLimitCNY == nil || *got.DailyLimitCNY != dailyLimit {
+		t.Errorf("DailyLimitCNY = %v, want %v", got.DailyLimitCNY, dailyLimit)
 	}
 	if got.DailyWindowStart == nil || !got.DailyWindowStart.Equal(ts) {
 		t.Errorf("DailyWindowStart = %v, want %v", got.DailyWindowStart, ts)
@@ -70,9 +70,9 @@ func TestUserPlatformQuotaCache_NilLimitSetThenGet(t *testing.T) {
 	c, _ := newMiniRedisCache(t)
 	ctx := context.Background()
 	in := &service.UserPlatformQuotaCacheEntry{
-		DailyUsageUSD: 1.0,
+		DailyUsageCNY: 1.0,
 		SchemaVersion: service.UserPlatformQuotaCacheSchemaV1,
-		// DailyLimitUSD nil → 无限额
+		// DailyLimitCNY nil → 无限额
 	}
 	if err := c.SetUserPlatformQuotaCache(ctx, 1, "openai", in, time.Minute); err != nil {
 		t.Fatal(err)
@@ -81,8 +81,8 @@ func TestUserPlatformQuotaCache_NilLimitSetThenGet(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("get: ok=%v err=%v", ok, err)
 	}
-	if got.DailyLimitUSD != nil {
-		t.Errorf("DailyLimitUSD should be nil for unlimited, got %v", got.DailyLimitUSD)
+	if got.DailyLimitCNY != nil {
+		t.Errorf("DailyLimitCNY should be nil for unlimited, got %v", got.DailyLimitCNY)
 	}
 }
 
@@ -112,7 +112,7 @@ func TestUserPlatformQuotaCache_IncrHitAccumulates(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _, _ := c.GetUserPlatformQuotaCache(ctx, 1, "openai")
-	if got.DailyUsageUSD != 0.75 || got.WeeklyUsageUSD != 0.75 || got.MonthlyUsageUSD != 0.75 {
+	if got.DailyUsageCNY != 0.75 || got.WeeklyUsageCNY != 0.75 || got.MonthlyUsageCNY != 0.75 {
 		t.Errorf("got %+v, want daily/weekly/monthly=0.75", got)
 	}
 	if got.Version != 3 {

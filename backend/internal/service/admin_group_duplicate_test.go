@@ -46,9 +46,9 @@ func cloneGroupForDuplicateTest(group *Group) *Group {
 		return nil
 	}
 	cloned := *group
-	cloned.DailyLimitUSD = cloneGroupValuePointer(group.DailyLimitUSD)
-	cloned.WeeklyLimitUSD = cloneGroupValuePointer(group.WeeklyLimitUSD)
-	cloned.MonthlyLimitUSD = cloneGroupValuePointer(group.MonthlyLimitUSD)
+	cloned.DailyLimitCNY = cloneGroupValuePointer(group.DailyLimitCNY)
+	cloned.WeeklyLimitCNY = cloneGroupValuePointer(group.WeeklyLimitCNY)
+	cloned.MonthlyLimitCNY = cloneGroupValuePointer(group.MonthlyLimitCNY)
 	cloned.ImagePrice1K = cloneGroupValuePointer(group.ImagePrice1K)
 	cloned.ImagePrice2K = cloneGroupValuePointer(group.ImagePrice2K)
 	cloned.ImagePrice4K = cloneGroupValuePointer(group.ImagePrice4K)
@@ -134,9 +134,9 @@ func TestDuplicateGroupCopiesConfigurationDeeplyAndResetsRuntimeState(t *testing
 		Status:                       StatusActive,
 		Hydrated:                     true,
 		SubscriptionType:             SubscriptionTypeSubscription,
-		DailyLimitUSD:                groupDuplicateTestPointer(11.0),
-		WeeklyLimitUSD:               groupDuplicateTestPointer(22.0),
-		MonthlyLimitUSD:              groupDuplicateTestPointer(33.0),
+		DailyLimitCNY:                groupDuplicateTestPointer(11.0),
+		WeeklyLimitCNY:               groupDuplicateTestPointer(22.0),
+		MonthlyLimitCNY:              groupDuplicateTestPointer(33.0),
 		DefaultValidityDays:          91,
 		AllowImageGeneration:         true,
 		AllowBatchImageGeneration:    true,
@@ -237,14 +237,14 @@ func TestDuplicateGroupCopiesConfigurationDeeplyAndResetsRuntimeState(t *testing
 	duplicate.MessagesDispatchModelConfig.ExactModelMappings["claude-special"] = "changed"
 	duplicate.ModelAllowlist.Models[0] = "changed"
 	duplicate.ReasoningEffortMappings[0].To = "changed"
-	*duplicate.DailyLimitUSD = 999
+	*duplicate.DailyLimitCNY = 999
 	require.Equal(t, int64(13), source.ModelRouting["gpt-*"][0])
 	require.Equal(t, 0.14, source.VideoModelPrices[VideoPriceFamilyGrokImagineVideo15][VideoBillingResolution720P])
 	require.Equal(t, "claude", source.SupportedModelScopes[0])
 	require.Equal(t, "gpt-special", source.MessagesDispatchModelConfig.ExactModelMappings["claude-special"])
 	require.Equal(t, "gpt-5.4", source.ModelAllowlist.Models[0])
 	require.Equal(t, "xhigh", source.ReasoningEffortMappings[0].To)
-	require.Equal(t, 11.0, *source.DailyLimitUSD)
+	require.Equal(t, 11.0, *source.DailyLimitCNY)
 }
 
 func TestDuplicateGroupRecoversSameOperationAndScopesByAdmin(t *testing.T) {

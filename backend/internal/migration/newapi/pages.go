@@ -71,7 +71,7 @@ func PlanPages(b Bundle, m PagesMapping) (*PagesPlan, error) {
 		"Two explicitly selectable Chinese/English native custom pages replace the six-page bilingual source tree; no locale engine or legacy URL aliases.",
 		"Native JWT-protected page visibility is retained: guides require login, unlike the old public documentation.",
 		"Old online-creation, task-plugin, auto-group and source wallet UI instructions are retired; native routes and controls are documented instead.",
-		"The guides do not approve a currency conversion, new referral contract, old-order replay or historical-file access method.",
+		"The guides do not alter historical payment-currency metadata, establish a new referral contract or authorize old-order replay/historical-file access.",
 	}}
 	root, err := url.Parse(m.APIBaseURL)
 	if err != nil || root.Hostname() == "" || (root.Scheme != "http" && root.Scheme != "https") || root.User != nil || root.RawQuery != "" || root.Fragment != "" || (root.Path != "" && root.Path != "/") {

@@ -390,9 +390,9 @@ func renewedSubscriptionTerm(existingSub *UserSubscription, notes string, starts
 	renewed.DailyWindowStart = &dailyWindowStart
 	renewed.WeeklyWindowStart = &periodicWindowStart
 	renewed.MonthlyWindowStart = &periodicWindowStart
-	renewed.DailyUsageUSD = 0
-	renewed.WeeklyUsageUSD = 0
-	renewed.MonthlyUsageUSD = 0
+	renewed.DailyUsageCNY = 0
+	renewed.WeeklyUsageCNY = 0
+	renewed.MonthlyUsageCNY = 0
 	renewed.Notes = appendSubscriptionNotes(existingSub.Notes, notes)
 	return &renewed
 }
@@ -836,17 +836,17 @@ func normalizeExpiredWindowsAt(subs []UserSubscription, now time.Time) {
 		// 日窗口过期：清零展示数据
 		if sub.canAutomaticallyResetDailyAt(now) {
 			sub.DailyWindowStart = nil
-			sub.DailyUsageUSD = 0
+			sub.DailyUsageCNY = 0
 		}
 		// 周窗口过期：清零展示数据
 		if sub.canAutomaticallyResetWeeklyAt(now) {
 			sub.WeeklyWindowStart = nil
-			sub.WeeklyUsageUSD = 0
+			sub.WeeklyUsageCNY = 0
 		}
 		// 月窗口过期：清零展示数据
 		if sub.canAutomaticallyResetMonthlyAt(now) {
 			sub.MonthlyWindowStart = nil
-			sub.MonthlyUsageUSD = 0
+			sub.MonthlyUsageCNY = 0
 		}
 	}
 }
@@ -921,7 +921,7 @@ func (s *SubscriptionService) CheckAndResetWindows(ctx context.Context, sub *Use
 			return err
 		}
 		sub.DailyWindowStart = &windowStart
-		sub.DailyUsageUSD = 0
+		sub.DailyUsageCNY = 0
 		needsInvalidateCache = true
 	}
 
@@ -932,7 +932,7 @@ func (s *SubscriptionService) CheckAndResetWindows(ctx context.Context, sub *Use
 			return err
 		}
 		sub.WeeklyWindowStart = &windowStart
-		sub.WeeklyUsageUSD = 0
+		sub.WeeklyUsageCNY = 0
 		needsInvalidateCache = true
 	}
 
@@ -943,7 +943,7 @@ func (s *SubscriptionService) CheckAndResetWindows(ctx context.Context, sub *Use
 			return err
 		}
 		sub.MonthlyWindowStart = &windowStart
-		sub.MonthlyUsageUSD = 0
+		sub.MonthlyUsageCNY = 0
 		needsInvalidateCache = true
 	}
 
@@ -1018,15 +1018,15 @@ func (s *SubscriptionService) ValidateAndCheckLimits(sub *UserSubscription, grou
 	// 2. 内存中修正过期窗口的用量，确保预检查不会误拒绝用户。
 	//    调用方随后同步推进 DB 窗口，并用回读快照重新校验。
 	if sub.canAutomaticallyResetDailyAt(now) {
-		sub.DailyUsageUSD = 0
+		sub.DailyUsageCNY = 0
 		needsMaintenance = true
 	}
 	if sub.canAutomaticallyResetWeeklyAt(now) {
-		sub.WeeklyUsageUSD = 0
+		sub.WeeklyUsageCNY = 0
 		needsMaintenance = true
 	}
 	if sub.canAutomaticallyResetMonthlyAt(now) {
-		sub.MonthlyUsageUSD = 0
+		sub.MonthlyUsageCNY = 0
 		needsMaintenance = true
 	}
 	if !sub.IsWindowActivated() {
@@ -1090,8 +1090,8 @@ func (s *SubscriptionService) doWindowMaintenance(sub *UserSubscription) {
 }
 
 // RecordUsage 记录使用量到订阅
-func (s *SubscriptionService) RecordUsage(ctx context.Context, subscriptionID int64, costUSD float64) error {
-	return s.userSubRepo.IncrementUsage(ctx, subscriptionID, costUSD)
+func (s *SubscriptionService) RecordUsage(ctx context.Context, subscriptionID int64, costCNY float64) error {
+	return s.userSubRepo.IncrementUsage(ctx, subscriptionID, costCNY)
 }
 
 // SubscriptionProgress 订阅进度
@@ -1107,9 +1107,9 @@ type SubscriptionProgress struct {
 
 // UsageWindowProgress 使用窗口进度
 type UsageWindowProgress struct {
-	LimitUSD        float64   `json:"limit_usd"`
-	UsedUSD         float64   `json:"used_usd"`
-	RemainingUSD    float64   `json:"remaining_usd"`
+	LimitCNY        float64   `json:"limit_cny"`
+	UsedCNY         float64   `json:"used_cny"`
+	RemainingCNY    float64   `json:"remaining_cny"`
 	Percentage      float64   `json:"percentage"`
 	WindowStart     time.Time `json:"window_start"`
 	ResetsAt        time.Time `json:"resets_at"`
@@ -1145,22 +1145,22 @@ func (s *SubscriptionService) calculateProgress(sub *UserSubscription, group *Gr
 
 	// 日进度
 	if group.HasDailyLimit() && sub.DailyWindowStart != nil {
-		limit := *group.DailyLimitUSD
+		limit := *group.DailyLimitCNY
 		resetsAt := sub.DailyWindowStart.Add(24 * time.Hour)
 		if dailyResetTime := sub.DailyResetTime(); dailyResetTime != nil {
 			resetsAt = *dailyResetTime
 		}
 		progress.Daily = &UsageWindowProgress{
-			LimitUSD:        limit,
-			UsedUSD:         sub.DailyUsageUSD,
-			RemainingUSD:    limit - sub.DailyUsageUSD,
-			Percentage:      (sub.DailyUsageUSD / limit) * 100,
+			LimitCNY:        limit,
+			UsedCNY:         sub.DailyUsageCNY,
+			RemainingCNY:    limit - sub.DailyUsageCNY,
+			Percentage:      (sub.DailyUsageCNY / limit) * 100,
 			WindowStart:     *sub.DailyWindowStart,
 			ResetsAt:        resetsAt,
 			ResetsInSeconds: int64(time.Until(resetsAt).Seconds()),
 		}
-		if progress.Daily.RemainingUSD < 0 {
-			progress.Daily.RemainingUSD = 0
+		if progress.Daily.RemainingCNY < 0 {
+			progress.Daily.RemainingCNY = 0
 		}
 		if progress.Daily.Percentage > 100 {
 			progress.Daily.Percentage = 100
@@ -1172,22 +1172,22 @@ func (s *SubscriptionService) calculateProgress(sub *UserSubscription, group *Gr
 
 	// 周进度
 	if group.HasWeeklyLimit() && sub.WeeklyWindowStart != nil {
-		limit := *group.WeeklyLimitUSD
+		limit := *group.WeeklyLimitCNY
 		resetsAt := sub.WeeklyWindowStart.Add(7 * 24 * time.Hour)
 		if weeklyResetTime := sub.WeeklyResetTime(); weeklyResetTime != nil {
 			resetsAt = *weeklyResetTime
 		}
 		progress.Weekly = &UsageWindowProgress{
-			LimitUSD:        limit,
-			UsedUSD:         sub.WeeklyUsageUSD,
-			RemainingUSD:    limit - sub.WeeklyUsageUSD,
-			Percentage:      (sub.WeeklyUsageUSD / limit) * 100,
+			LimitCNY:        limit,
+			UsedCNY:         sub.WeeklyUsageCNY,
+			RemainingCNY:    limit - sub.WeeklyUsageCNY,
+			Percentage:      (sub.WeeklyUsageCNY / limit) * 100,
 			WindowStart:     *sub.WeeklyWindowStart,
 			ResetsAt:        resetsAt,
 			ResetsInSeconds: int64(time.Until(resetsAt).Seconds()),
 		}
-		if progress.Weekly.RemainingUSD < 0 {
-			progress.Weekly.RemainingUSD = 0
+		if progress.Weekly.RemainingCNY < 0 {
+			progress.Weekly.RemainingCNY = 0
 		}
 		if progress.Weekly.Percentage > 100 {
 			progress.Weekly.Percentage = 100
@@ -1199,22 +1199,22 @@ func (s *SubscriptionService) calculateProgress(sub *UserSubscription, group *Gr
 
 	// 月进度
 	if group.HasMonthlyLimit() && sub.MonthlyWindowStart != nil {
-		limit := *group.MonthlyLimitUSD
+		limit := *group.MonthlyLimitCNY
 		resetsAt := sub.MonthlyWindowStart.Add(30 * 24 * time.Hour)
 		if monthlyResetTime := sub.MonthlyResetTime(); monthlyResetTime != nil {
 			resetsAt = *monthlyResetTime
 		}
 		progress.Monthly = &UsageWindowProgress{
-			LimitUSD:        limit,
-			UsedUSD:         sub.MonthlyUsageUSD,
-			RemainingUSD:    limit - sub.MonthlyUsageUSD,
-			Percentage:      (sub.MonthlyUsageUSD / limit) * 100,
+			LimitCNY:        limit,
+			UsedCNY:         sub.MonthlyUsageCNY,
+			RemainingCNY:    limit - sub.MonthlyUsageCNY,
+			Percentage:      (sub.MonthlyUsageCNY / limit) * 100,
 			WindowStart:     *sub.MonthlyWindowStart,
 			ResetsAt:        resetsAt,
 			ResetsInSeconds: int64(time.Until(resetsAt).Seconds()),
 		}
-		if progress.Monthly.RemainingUSD < 0 {
-			progress.Monthly.RemainingUSD = 0
+		if progress.Monthly.RemainingCNY < 0 {
+			progress.Monthly.RemainingCNY = 0
 		}
 		if progress.Monthly.Percentage > 100 {
 			progress.Monthly.Percentage = 100

@@ -21,6 +21,11 @@ describe('ccswitchImport utils', () => {
     expect(GROK_CC_SWITCH_MODEL).toBe('grok-4.5')
   })
 
+  it('uses CNY when the gateway Usage payload omits its site-balance unit', () => {
+    expect(CC_SWITCH_USAGE_SCRIPT).toContain('?? "CNY"')
+    expect(CC_SWITCH_USAGE_SCRIPT).not.toContain('?? "USD"')
+  })
+
   const baseInput = {
     baseUrl: 'https://api.example.com',
     providerName: 'Sub2API',

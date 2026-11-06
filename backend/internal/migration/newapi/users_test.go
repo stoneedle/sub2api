@@ -41,7 +41,6 @@ func userBundleFixture(t *testing.T) (Bundle, UserMapping) {
 	b.Inventory.RowCounts["users"] = 3
 	mapping, err := UserMappingTemplate(b)
 	require.NoError(t, err)
-	mapping.USDPerCNY = "0.14" // TEST conversion, not a production FX decision
 	mapping.LegacyRights = "archive-for-separate-settlement"
 	return b, mapping
 }
@@ -51,18 +50,33 @@ func TestUserPlanPreservesDebtPrincipalAndDeletedOwnerReconciliation(t *testing.
 	plan, err := PlanUsers(b, m)
 	require.NoError(t, err)
 	require.True(t, plan.Ready, "%+v", plan.Findings)
-	assert.Equal(t, "0.14000028", plan.Users[0].Balance)
-	assert.Equal(t, "-0.00000028", plan.Users[1].Balance)
+	assert.Equal(t, "1.00000200", plan.Users[0].Balance)
+	assert.Equal(t, "-0.00000200", plan.Users[1].Balance)
 	assert.Equal(t, "1.20000000", plan.Users[0].LegacyPrincipalCNY, "do not clamp principal to spendable balance or count it twice")
 	assert.Equal(t, "archive-deleted", plan.Users[2].Action)
-	assert.Equal(t, "0.14000000", plan.ImportedBalance)
-	assert.Equal(t, "0.07000000", plan.ArchivedBalance)
-	assert.Equal(t, "0.21000000", plan.TotalBalance)
+	assert.Equal(t, "1.00000000", plan.ImportedBalance)
+	assert.Equal(t, "0.50000000", plan.ArchivedBalance)
+	assert.Equal(t, "1.50000000", plan.TotalBalance)
 	assert.True(t, plan.Users[0].Native.CheckPassword("migration-contract-fixture"))
 	assert.True(t, plan.Users[0].Native.RestrictPublicGroups, "do not give migrated owners access to future public groups")
 	raw, err := json.Marshal(plan)
 	require.NoError(t, err)
 	assert.NotContains(t, string(raw), plan.Users[0].Native.PasswordHash, "plan is not a secret export")
+}
+
+func TestIdentityOnlyUserPlanKeepsTargetWalletsZero(t *testing.T) {
+	b, m := userBundleFixture(t)
+	m.IdentityOnly = true
+	m.LegacyRights = ""
+	plan, err := PlanUsers(b, m)
+	require.NoError(t, err)
+	require.True(t, plan.Ready, "%+v", plan.Findings)
+	assert.Equal(t, "0.00000000", plan.ImportedBalance)
+	assert.Equal(t, "0.00000000", plan.ArchivedBalance)
+	assert.Equal(t, "0.00000000", plan.TotalBalance)
+	for _, user := range plan.Users {
+		assert.Equal(t, "0.00000000", user.Balance)
+	}
 }
 
 func TestPasswordOnlyUserImportDoesNotDiscardStandaloneAuthenticationRights(t *testing.T) {
@@ -85,7 +99,7 @@ func TestPasswordOnlyUserImportDoesNotDiscardStandaloneAuthenticationRights(t *t
 	}
 }
 
-func TestUserPlanRefusesToGuessIdentityPermissionsOrCurrency(t *testing.T) {
+func TestUserPlanRefusesToGuessIdentityOrPermissions(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		mutate    func(*UserMapping)
@@ -93,13 +107,11 @@ func TestUserPlanRefusesToGuessIdentityPermissionsOrCurrency(t *testing.T) {
 		wantError bool
 	}{
 		{"wrong source snapshot", func(m *UserMapping) { m.BundleSHA256 = "" }, "", true},
-		{"missing currency", func(m *UserMapping) { m.USDPerCNY = "" }, "EXPLICIT_FX_REQUIRED", false},
 		{"missing real email", func(m *UserMapping) { m.Users[0].Email = "" }, "EMAIL_MAPPING_REQUIRED", false},
 		{"shared identity", func(m *UserMapping) { m.Users[1].Email = m.Users[0].Email }, "DUPLICATE_EMAIL", false},
 		{"administrator escalation", func(m *UserMapping) { m.Users[1].Role = "admin" }, "ADMIN_ESCALATION_REJECTED", false},
 		{"unresolved role", func(m *UserMapping) { m.Users[0].Role = "" }, "ROLE_MAPPING_REQUIRED", false},
 		{"undecided legacy rights", func(m *UserMapping) { m.LegacyRights = "" }, "LEGACY_RIGHTS_DISPOSITION_REQUIRED", false},
-		{"lossy denomination", func(m *UserMapping) { m.USDPerCNY = "0.14285714" }, "", true},
 		{"resurrect deleted owner", func(m *UserMapping) { m.Users[2].Action = "import" }, "", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -18,7 +18,6 @@ import (
 
 type PriceBookReceipt struct {
 	ChannelID      int64             `json:"native_channel_id"`
-	USDPerCNY      string            `json:"usd_per_cny"`
 	Models         int               `json:"native_price_cards"`
 	GroupIDs       []int64           `json:"native_group_ids"`
 	SHA256         string            `json:"persisted_pricing_sha256"`
@@ -158,7 +157,7 @@ func priceBookReceipt(ch *service.Channel, b PricingBook, p *PriceBookPlan, crea
 	}
 	ids := append([]int64{}, ch.GroupIDs...)
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	return &PriceBookReceipt{ChannelID: ch.ID, USDPerCNY: p.USDPerCNY, Models: len(p.Pricing), GroupIDs: ids, SHA256: hash, ExcludedModels: b.ExcludedModels, Created: created, Committed: committed, Verified: true}, nil
+	return &PriceBookReceipt{ChannelID: ch.ID, Models: len(p.Pricing), GroupIDs: ids, SHA256: hash, ExcludedModels: b.ExcludedModels, Created: created, Committed: committed, Verified: true}, nil
 }
 
 func priceBookGroups(ctx context.Context, db *sql.DB, b PricingBook, p *PriceBookPlan, channelID int64) ([]int64, error) {

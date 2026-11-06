@@ -16,7 +16,7 @@ type APIKeyAuthSnapshot struct {
 	Group       *APIKeyAuthGroupSnapshot `json:"group,omitempty"`
 
 	// Quota fields for API Key independent quota feature
-	Quota     float64 `json:"quota"`      // Quota limit in USD (0 = unlimited)
+	Quota     float64 `json:"quota"`      // Quota limit in CNY (0 = unlimited)
 	QuotaUsed float64 `json:"quota_used"` // Used quota amount
 
 	// Expiration field for API Key expiration feature
@@ -64,9 +64,9 @@ type APIKeyAuthGroupSnapshot struct {
 	Status                          string                        `json:"status"`
 	SubscriptionType                string                        `json:"subscription_type"`
 	RateMultiplier                  float64                       `json:"rate_multiplier"`
-	DailyLimitUSD                   *float64                      `json:"daily_limit_usd,omitempty"`
-	WeeklyLimitUSD                  *float64                      `json:"weekly_limit_usd,omitempty"`
-	MonthlyLimitUSD                 *float64                      `json:"monthly_limit_usd,omitempty"`
+	DailyLimitCNY                   *float64                      `json:"daily_limit_cny,omitempty"`
+	WeeklyLimitCNY                  *float64                      `json:"weekly_limit_cny,omitempty"`
+	MonthlyLimitCNY                 *float64                      `json:"monthly_limit_cny,omitempty"`
 	AllowImageGeneration            bool                          `json:"allow_image_generation"`
 	AllowBatchImageGeneration       bool                          `json:"allow_batch_image_generation"`
 	ImageRateIndependent            bool                          `json:"image_rate_independent"`

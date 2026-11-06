@@ -84,6 +84,6 @@ func TestEmailOAuthAuto_SnapshotsPlatformQuotaDefaults(t *testing.T) {
 		}
 	}
 	require.NotNil(t, geminiRecord, "expected gemini platform record")
-	require.NotNil(t, geminiRecord.MonthlyLimitUSD)
-	require.InDelta(t, 100.0, *geminiRecord.MonthlyLimitUSD, 0.0001)
+	require.NotNil(t, geminiRecord.MonthlyLimitCNY)
+	require.InDelta(t, 100.0, *geminiRecord.MonthlyLimitCNY, 0.0001)
 }

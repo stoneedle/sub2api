@@ -38,7 +38,6 @@ type sourceKey struct {
 // imports. It never guesses IDs from sequences or adds a second identity store.
 type AccessMapping struct {
 	BundleSHA256    string            `json:"bundle_sha256"`
-	USDPerCNY       string            `json:"usd_per_cny"`
 	ClientKeyFormat string            `json:"client_key_format"`
 	UserIDs         map[int64]int64   `json:"source_to_target_user_ids"`
 	GroupIDs        map[string]int64  `json:"source_to_target_group_ids"`
@@ -63,14 +62,13 @@ type PlannedKey struct {
 	ArchiveReason string         `json:"archive_reason,omitempty"`
 	Restricted    bool           `json:"model_restricted"`
 	Models        []string       `json:"allowed_models,omitempty"`
-	Quota         string         `json:"quota_usd,omitempty"`
-	QuotaUsed     string         `json:"quota_used_usd,omitempty"`
+	Quota         string         `json:"quota_cny,omitempty"`
+	QuotaUsed     string         `json:"quota_used_cny,omitempty"`
 	Native        service.APIKey `json:"-"`
 }
 
 type AccessPlan struct {
 	BundleSHA256    string              `json:"bundle_sha256"`
-	USDPerCNY       string              `json:"usd_per_cny"`
 	ClientKeyFormat string              `json:"client_key_format"`
 	Users           []PlannedAccessUser `json:"users"`
 	Keys            []PlannedKey        `json:"keys"`
@@ -107,12 +105,7 @@ func PlanAccess(b Bundle, m AccessMapping) (*AccessPlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	perCNY, _ := strconv.ParseInt(wallet.QuotaPerCredit, 10, 64)
-	fx, err := decimal.NewFromString(m.USDPerCNY)
-	validFX := err == nil && fx.IsPositive()
-	if !validFX {
-		fx = decimal.Zero
-	}
+	perCNY, _ := strconv.ParseInt(wallet.QuotaPerCNY, 10, 64)
 	users, err := decodeRows[sourceUser](b, "users")
 	if err != nil {
 		return nil, err
@@ -129,7 +122,7 @@ func PlanAccess(b Bundle, m AccessMapping) (*AccessPlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &AccessPlan{BundleSHA256: hash, USDPerCNY: m.USDPerCNY, ClientKeyFormat: m.ClientKeyFormat, Users: []PlannedAccessUser{}, Keys: []PlannedKey{}, OmittedGroups: []string{}, GroupRPMLimits: map[string]int{}, Differences: []Finding{}}
+	p := &AccessPlan{BundleSHA256: hash, ClientKeyFormat: m.ClientKeyFormat, Users: []PlannedAccessUser{}, Keys: []PlannedKey{}, OmittedGroups: []string{}, GroupRPMLimits: map[string]int{}, Differences: []Finding{}}
 	if requestLimits.enabled {
 		p.Differences = append(p.Differences, nativeRequestRateDifference())
 	}
@@ -141,9 +134,6 @@ func PlanAccess(b Bundle, m AccessMapping) (*AccessPlan, error) {
 		p.GroupRPMLimits[group] = rpm
 	}
 	problem := func(code, detail string) { p.Findings = append(p.Findings, Finding{Code: code, Detail: detail}) }
-	if !validFX {
-		problem("EXPLICIT_FX_REQUIRED", "key limits require explicit positive usd_per_cny matching the imported wallets")
-	}
 	owners := map[int64]sourceUser{}
 	usedTargets := map[int64]bool{}
 	omitted := map[string]bool{}
@@ -270,33 +260,31 @@ func PlanAccess(b Bundle, m AccessMapping) (*AccessPlan, error) {
 				fail("source IP restrictions are not natively representable")
 			}
 		}
-		if validFX {
-			used, usedErr := targetAmount(k.UsedQuota, perCNY, fx)
-			remaining, remainingErr := targetAmount(k.RemainQuota, perCNY, fx)
-			quota := decimal.Zero
-			if k.UsedQuota < 0 || usedErr != nil || (!k.UnlimitedQuota && remainingErr != nil) {
-				fail("quota conversion is not exact or usage is negative")
-			}
-			if !k.UnlimitedQuota {
-				quota = used.Add(remaining)
-				// Native zero means unlimited. Never turn an exhausted finite source key
-				// into an unlimited key, or manufacture a positive historical limit.
-				if !quota.IsPositive() || !quota.LessThan(decimal.New(1, 12)) {
-					fail("finite total quota must be positive and within native numeric bounds")
-				}
-				f, _ := quota.Float64()
-				if !decimal.NewFromFloat(f).Equal(quota) {
-					fail("finite quota cannot survive native float serialization")
-				}
-				if k.RemainQuota <= 0 && native.Status == service.StatusActive {
-					native.Status = service.StatusAPIKeyQuotaExhausted
-				}
-			}
-			native.Quota, _ = quota.Float64()
-			native.QuotaUsed, _ = used.Float64()
-			x.Quota = quota.StringFixed(8)
-			x.QuotaUsed = used.StringFixed(8)
+		used, usedErr := targetAmount(k.UsedQuota, perCNY)
+		remaining, remainingErr := targetAmount(k.RemainQuota, perCNY)
+		quota := decimal.Zero
+		if k.UsedQuota < 0 || usedErr != nil || (!k.UnlimitedQuota && remainingErr != nil) {
+			fail("quota is not exactly representable from quota_per_cny or usage is negative")
 		}
+		if !k.UnlimitedQuota {
+			quota = used.Add(remaining)
+			// Native zero means unlimited. Never turn an exhausted finite source key
+			// into an unlimited key, or manufacture a positive historical limit.
+			if !quota.IsPositive() || !quota.LessThan(decimal.New(1, 12)) {
+				fail("finite total quota must be positive and within native numeric bounds")
+			}
+			f, _ := quota.Float64()
+			if !decimal.NewFromFloat(f).Equal(quota) {
+				fail("finite quota cannot survive native float serialization")
+			}
+			if k.RemainQuota <= 0 && native.Status == service.StatusActive {
+				native.Status = service.StatusAPIKeyQuotaExhausted
+			}
+		}
+		native.Quota, _ = quota.Float64()
+		native.QuotaUsed, _ = used.Float64()
+		x.Quota = quota.StringFixed(8)
+		x.QuotaUsed = used.StringFixed(8)
 		if k.ModelLimitsEnabled {
 			// Store SOURCE matching names. The target resolves these against the
 			// native base group's exact public models before creating a scoped group.

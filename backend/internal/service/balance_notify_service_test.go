@@ -5,10 +5,24 @@ package service
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // ---------- resolveBalanceThreshold ----------
+
+func TestMoneyAlertFallbackUsesCNY(t *testing.T) {
+	svc := &BalanceNotifyService{}
+	balance := svc.buildBalanceLowEmailBody("user", 12.34, 20.50, "site", "")
+	assert.Contains(t, balance, "¥12.34")
+	assert.Contains(t, balance, "¥20.50")
+	assert.NotContains(t, balance, "$")
+	quota := svc.buildQuotaAlertEmailBody(1, "account", "openai", "daily", 2.34, 10, 7.66, "20%", "site")
+	for _, amount := range []string{"¥2.34", "¥10.00", "¥7.66", "20%"} {
+		assert.Contains(t, quota, amount)
+	}
+	assert.NotContains(t, quota, "$")
+}
 
 func TestResolveBalanceThreshold_Fixed(t *testing.T) {
 	// Fixed type always returns the raw threshold regardless of totalRecharged.

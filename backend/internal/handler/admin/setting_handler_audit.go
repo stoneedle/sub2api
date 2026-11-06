@@ -822,11 +822,11 @@ func slotOf(s *service.DefaultPlatformQuotaSetting, win string) *float64 {
 	}
 	switch win {
 	case "daily":
-		return s.DailyLimitUSD
+		return s.DailyLimitCNY
 	case "weekly":
-		return s.WeeklyLimitUSD
+		return s.WeeklyLimitCNY
 	case "monthly":
-		return s.MonthlyLimitUSD
+		return s.MonthlyLimitCNY
 	}
 	return nil
 }

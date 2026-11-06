@@ -37,7 +37,7 @@ func TestBillingAuditDetectsInheritedCategoriesAndDifferentSettlementQuantum(t *
 	t.Cleanup(prices.Stop)
 	billing := service.NewBillingService(cfg, prices)
 	imagePrice := "0.2"
-	book := PricingBook{Name: "native category audit fixture", USDPerCNY: "1", ExpectedModels: 2, Models: []PricingContract{{Model: "migration-category-token", Platforms: []string{service.PlatformOpenAI}, Expression: `tier("base", p * 2 + c * 8)`}, {Model: "migration-category-image", Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &imagePrice}}}
+	book := PricingBook{Name: "native category audit fixture", ExpectedModels: 2, Models: []PricingContract{{Model: "migration-category-token", Platforms: []string{service.PlatformOpenAI}, Expression: `tier("base", p * 2 + c * 8)`}, {Model: "migration-category-image", Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &imagePrice}}}
 	audit, err := AuditPriceBookBilling(book, billing)
 	require.NoError(t, err)
 	require.Len(t, audit.Categories, 2)
@@ -52,8 +52,10 @@ func TestBillingAuditDetectsInheritedCategoriesAndDifferentSettlementQuantum(t *
 		codes = append(codes, finding.Code)
 	}
 	assert.ElementsMatch(t, []string{"NATIVE_CATEGORY_PRICE_REVIEW_REQUIRED", "SETTLEMENT_ROUNDING_DECISION_REQUIRED"}, codes)
-	// This mathematical equal-quantum fixture is not an approved exchange rate.
-	book.USDPerCNY = "0.005"
+	// A direct quota_per_cny denomination equal to the ledger quantum is a
+	// mathematical fixture, not a new conversion capability.
+	book.Models[0].Expression = ""
+	book.Models[0].Ratio = &RatioTokenFactors{QuotaPerCNY: 100000000, Model: "2", Completion: "8", CacheRead: "1", CacheWrite: "1", CacheWrite1h: "1"}
 	audit, err = AuditPriceBookBilling(book, billing)
 	require.NoError(t, err)
 	assert.True(t, audit.Quanta[0].Equal)

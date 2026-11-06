@@ -473,9 +473,9 @@ func (s *BillingCacheService) getSubscriptionFromDB(ctx context.Context, userID,
 	return &subscriptionCacheData{
 		Status:       sub.Status,
 		ExpiresAt:    sub.ExpiresAt,
-		DailyUsage:   sub.DailyUsageUSD,
-		WeeklyUsage:  sub.WeeklyUsageUSD,
-		MonthlyUsage: sub.MonthlyUsageUSD,
+		DailyUsage:   sub.DailyUsageCNY,
+		WeeklyUsage:  sub.WeeklyUsageCNY,
+		MonthlyUsage: sub.MonthlyUsageCNY,
 		Version:      sub.UpdatedAt.Unix(),
 	}, nil
 }
@@ -491,15 +491,15 @@ func (s *BillingCacheService) setSubscriptionCache(ctx context.Context, userID, 
 }
 
 // UpdateSubscriptionUsage 更新订阅用量缓存（同步调用）
-func (s *BillingCacheService) UpdateSubscriptionUsage(ctx context.Context, userID, groupID int64, costUSD float64) error {
+func (s *BillingCacheService) UpdateSubscriptionUsage(ctx context.Context, userID, groupID int64, costCNY float64) error {
 	if s.cache == nil {
 		return nil
 	}
-	return s.cache.UpdateSubscriptionUsage(ctx, userID, groupID, costUSD)
+	return s.cache.UpdateSubscriptionUsage(ctx, userID, groupID, costCNY)
 }
 
 // QueueUpdateSubscriptionUsage 异步更新订阅用量缓存
-func (s *BillingCacheService) QueueUpdateSubscriptionUsage(userID, groupID int64, costUSD float64) {
+func (s *BillingCacheService) QueueUpdateSubscriptionUsage(userID, groupID int64, costCNY float64) {
 	if s.cache == nil {
 		return
 	}
@@ -508,13 +508,13 @@ func (s *BillingCacheService) QueueUpdateSubscriptionUsage(userID, groupID int64
 		kind:    cacheWriteUpdateSubscriptionUsage,
 		userID:  userID,
 		groupID: groupID,
-		amount:  costUSD,
+		amount:  costCNY,
 	}) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), cacheWriteTimeout)
 	defer cancel()
-	if err := s.UpdateSubscriptionUsage(ctx, userID, groupID, costUSD); err != nil {
+	if err := s.UpdateSubscriptionUsage(ctx, userID, groupID, costCNY); err != nil {
 		logger.LegacyPrintf("service.billing_cache", "Warning: update subscription cache fallback failed for user %d group %d: %v", userID, groupID, err)
 	}
 }
@@ -791,7 +791,7 @@ func (s *BillingCacheService) CheckBillingEligibility(ctx context.Context, user 
 	return nil
 }
 
-// ReserveFixedCharge 为扣费前即可确定金额的费用（倍率后 USD，如显式缓存存储费）做准入并登记在途预留。
+// ReserveFixedCharge 为扣费前即可确定金额的费用（倍率后 CNY，如显式缓存存储费）做准入并登记在途预留。
 //
 // 余额模式要求缓存余额覆盖 amount 及用户的其他在途预留；订阅模式要求日 / 周 / 月剩余额度覆盖 amount；
 // API Key 总额度与限速窗口同样叠加 amount。订阅与 API Key 的用量取库中权威值，并叠加同一订阅 / Key 上其他
@@ -849,13 +849,13 @@ func (s *BillingCacheService) checkFixedChargeSubscription(ctx context.Context, 
 	if err != nil {
 		return ErrBillingServiceUnavailable.WithCause(err)
 	}
-	if group.HasDailyLimit() && subData.DailyUsage+pending > *group.DailyLimitUSD {
+	if group.HasDailyLimit() && subData.DailyUsage+pending > *group.DailyLimitCNY {
 		return ErrDailyLimitExceeded
 	}
-	if group.HasWeeklyLimit() && subData.WeeklyUsage+pending > *group.WeeklyLimitUSD {
+	if group.HasWeeklyLimit() && subData.WeeklyUsage+pending > *group.WeeklyLimitCNY {
 		return ErrWeeklyLimitExceeded
 	}
-	if group.HasMonthlyLimit() && subData.MonthlyUsage+pending > *group.MonthlyLimitUSD {
+	if group.HasMonthlyLimit() && subData.MonthlyUsage+pending > *group.MonthlyLimitCNY {
 		return ErrMonthlyLimitExceeded
 	}
 	return nil
@@ -1069,15 +1069,15 @@ func (s *BillingCacheService) checkSubscriptionEligibility(ctx context.Context, 
 	}
 
 	// 检查限额（使用传入的Group限额配置）
-	if group.HasDailyLimit() && subData.DailyUsage >= *group.DailyLimitUSD {
+	if group.HasDailyLimit() && subData.DailyUsage >= *group.DailyLimitCNY {
 		return ErrDailyLimitExceeded
 	}
 
-	if group.HasWeeklyLimit() && subData.WeeklyUsage >= *group.WeeklyLimitUSD {
+	if group.HasWeeklyLimit() && subData.WeeklyUsage >= *group.WeeklyLimitCNY {
 		return ErrWeeklyLimitExceeded
 	}
 
-	if group.HasMonthlyLimit() && subData.MonthlyUsage >= *group.MonthlyLimitUSD {
+	if group.HasMonthlyLimit() && subData.MonthlyUsage >= *group.MonthlyLimitCNY {
 		return ErrMonthlyLimitExceeded
 	}
 
@@ -1217,7 +1217,7 @@ func circuitStateString(state billingCircuitBreakerState) string {
 
 // checkUserPlatformQuotaEligibility 在 standard 模式下检查 user × platform 日/周/月 quota。
 // 返回 nil = 允许；返回 ErrUserPlatform{Daily/Weekly/Monthly}QuotaExhausted = 拒绝（带 window_resets_at metadata）。
-// checkUserPlatformQuotaEligibility 检查用户在指定平台的 USD 配额。
+// checkUserPlatformQuotaEligibility 检查用户在指定平台的 CNY 配额。
 //
 // 流程（Redis-first / DB-fallback）：
 //  1. 先读 Redis cache；若命中且 SchemaVersion==1，直接用 entry 中的 limits 和 window_start 做校验，
@@ -1250,9 +1250,9 @@ func (s *BillingCacheService) checkUserPlatformQuotaEligibility(
 	// --- cache HIT with current schema → 直接用 entry，不查 DB ---
 	if cacheErr == nil && ok && entry != nil && entry.SchemaVersion == UserPlatformQuotaCacheSchemaV1 {
 		now := time.Now()
-		dailyUsage := entry.DailyUsageUSD
-		weeklyUsage := entry.WeeklyUsageUSD
-		monthlyUsage := entry.MonthlyUsageUSD
+		dailyUsage := entry.DailyUsageCNY
+		weeklyUsage := entry.WeeklyUsageCNY
+		monthlyUsage := entry.MonthlyUsageCNY
 		// 若窗口已更新（DB 已重置但 cache 尚未失效）,将对应 usage 清零再做比较,
 		// 同时记录新窗口起点用于后续刷新 cache entry。
 		// 本次请求用本地清零值继续判断;DB 层 IncrementUsageWithReset 已有窗口自愈能力,
@@ -1289,16 +1289,16 @@ func (s *BillingCacheService) checkUserPlatformQuotaEligibility(
 		// isSentinel 判定「该 entry 无任何 limit」(DB 无行时回填的短 TTL sentinel),跨窗口命中时跳过 refresh:
 		// refresh 会把短 TTL 误升级为 86400s;其 enforcement(下方 limit!=nil 比较)因 limit 全 nil 永远放行,
 		// 跳过 refresh 不改变结果。
-		isSentinel := entry.DailyLimitUSD == nil && entry.WeeklyLimitUSD == nil && entry.MonthlyLimitUSD == nil
+		isSentinel := entry.DailyLimitCNY == nil && entry.WeeklyLimitCNY == nil && entry.MonthlyLimitCNY == nil
 		if windowExpired && s.cache != nil && !isSentinel {
 			refreshed := &UserPlatformQuotaCacheEntry{
-				DailyUsageUSD:      dailyUsage,
-				WeeklyUsageUSD:     weeklyUsage,
-				MonthlyUsageUSD:    monthlyUsage,
+				DailyUsageCNY:      dailyUsage,
+				WeeklyUsageCNY:     weeklyUsage,
+				MonthlyUsageCNY:    monthlyUsage,
 				SchemaVersion:      UserPlatformQuotaCacheSchemaV1,
-				DailyLimitUSD:      entry.DailyLimitUSD,
-				WeeklyLimitUSD:     entry.WeeklyLimitUSD,
-				MonthlyLimitUSD:    entry.MonthlyLimitUSD,
+				DailyLimitCNY:      entry.DailyLimitCNY,
+				WeeklyLimitCNY:     entry.WeeklyLimitCNY,
+				MonthlyLimitCNY:    entry.MonthlyLimitCNY,
 				DailyWindowStart:   newDailyStart,
 				WeeklyWindowStart:  newWeeklyStart,
 				MonthlyWindowStart: newMonthlyStart,
@@ -1312,13 +1312,13 @@ func (s *BillingCacheService) checkUserPlatformQuotaEligibility(
 			}
 			setCancel()
 		}
-		if entry.DailyLimitUSD != nil && dailyUsage >= *entry.DailyLimitUSD {
+		if entry.DailyLimitCNY != nil && dailyUsage >= *entry.DailyLimitCNY {
 			return withWindowResetsMetadata(ErrUserPlatformDailyQuotaExhausted, nextDailyReset(now))
 		}
-		if entry.WeeklyLimitUSD != nil && weeklyUsage >= *entry.WeeklyLimitUSD {
+		if entry.WeeklyLimitCNY != nil && weeklyUsage >= *entry.WeeklyLimitCNY {
 			return withWindowResetsMetadata(ErrUserPlatformWeeklyQuotaExhausted, nextWeeklyReset(now))
 		}
-		if entry.MonthlyLimitUSD != nil && monthlyUsage >= *entry.MonthlyLimitUSD {
+		if entry.MonthlyLimitCNY != nil && monthlyUsage >= *entry.MonthlyLimitCNY {
 			return withWindowResetsMetadata(ErrUserPlatformMonthlyQuotaExhausted, nextMonthlyResetFrom(entry.MonthlyWindowStart, now))
 		}
 		return nil
@@ -1384,9 +1384,9 @@ func (s *BillingCacheService) checkUserPlatformQuotaEligibility(
 	}
 
 	now := time.Now()
-	dailyUsage := rec.DailyUsageUSD
-	weeklyUsage := rec.WeeklyUsageUSD
-	monthlyUsage := rec.MonthlyUsageUSD
+	dailyUsage := rec.DailyUsageCNY
+	weeklyUsage := rec.WeeklyUsageCNY
+	monthlyUsage := rec.MonthlyUsageCNY
 	if quotaWindowExpired(rec.DailyWindowStart, timezone.StartOfDay(now)) {
 		dailyUsage = 0
 	}
@@ -1399,13 +1399,13 @@ func (s *BillingCacheService) checkUserPlatformQuotaEligibility(
 
 	// Redis 故障时 fail-open：不回填，直接用 DB 数据做一次性检查
 	if cacheErr != nil {
-		if rec.DailyLimitUSD != nil && dailyUsage >= *rec.DailyLimitUSD {
+		if rec.DailyLimitCNY != nil && dailyUsage >= *rec.DailyLimitCNY {
 			return withWindowResetsMetadata(ErrUserPlatformDailyQuotaExhausted, nextDailyReset(now))
 		}
-		if rec.WeeklyLimitUSD != nil && weeklyUsage >= *rec.WeeklyLimitUSD {
+		if rec.WeeklyLimitCNY != nil && weeklyUsage >= *rec.WeeklyLimitCNY {
 			return withWindowResetsMetadata(ErrUserPlatformWeeklyQuotaExhausted, nextWeeklyReset(now))
 		}
-		if rec.MonthlyLimitUSD != nil && monthlyUsage >= *rec.MonthlyLimitUSD {
+		if rec.MonthlyLimitCNY != nil && monthlyUsage >= *rec.MonthlyLimitCNY {
 			return withWindowResetsMetadata(ErrUserPlatformMonthlyQuotaExhausted, nextMonthlyResetFrom(rec.MonthlyWindowStart, now))
 		}
 		return nil
@@ -1413,13 +1413,13 @@ func (s *BillingCacheService) checkUserPlatformQuotaEligibility(
 
 	// cache MISS 或旧版 entry → 回填完整 entry（含 limits 和 window_start）
 	newEntry := &UserPlatformQuotaCacheEntry{
-		DailyUsageUSD:      dailyUsage,
-		WeeklyUsageUSD:     weeklyUsage,
-		MonthlyUsageUSD:    monthlyUsage,
+		DailyUsageCNY:      dailyUsage,
+		WeeklyUsageCNY:     weeklyUsage,
+		MonthlyUsageCNY:    monthlyUsage,
 		SchemaVersion:      UserPlatformQuotaCacheSchemaV1,
-		DailyLimitUSD:      rec.DailyLimitUSD,
-		WeeklyLimitUSD:     rec.WeeklyLimitUSD,
-		MonthlyLimitUSD:    rec.MonthlyLimitUSD,
+		DailyLimitCNY:      rec.DailyLimitCNY,
+		WeeklyLimitCNY:     rec.WeeklyLimitCNY,
+		MonthlyLimitCNY:    rec.MonthlyLimitCNY,
 		DailyWindowStart:   rec.DailyWindowStart,
 		WeeklyWindowStart:  rec.WeeklyWindowStart,
 		MonthlyWindowStart: rec.MonthlyWindowStart,
@@ -1436,13 +1436,13 @@ func (s *BillingCacheService) checkUserPlatformQuotaEligibility(
 		setCancel()
 	}
 
-	if rec.DailyLimitUSD != nil && dailyUsage >= *rec.DailyLimitUSD {
+	if rec.DailyLimitCNY != nil && dailyUsage >= *rec.DailyLimitCNY {
 		return withWindowResetsMetadata(ErrUserPlatformDailyQuotaExhausted, nextDailyReset(now))
 	}
-	if rec.WeeklyLimitUSD != nil && weeklyUsage >= *rec.WeeklyLimitUSD {
+	if rec.WeeklyLimitCNY != nil && weeklyUsage >= *rec.WeeklyLimitCNY {
 		return withWindowResetsMetadata(ErrUserPlatformWeeklyQuotaExhausted, nextWeeklyReset(now))
 	}
-	if rec.MonthlyLimitUSD != nil && monthlyUsage >= *rec.MonthlyLimitUSD {
+	if rec.MonthlyLimitCNY != nil && monthlyUsage >= *rec.MonthlyLimitCNY {
 		return withWindowResetsMetadata(ErrUserPlatformMonthlyQuotaExhausted, nextMonthlyResetFrom(rec.MonthlyWindowStart, now))
 	}
 	return nil
@@ -1514,5 +1514,5 @@ func (s *BillingCacheService) HasUserPlatformQuotaLimit(ctx context.Context, use
 	if err != nil || !ok || entry == nil {
 		return true
 	}
-	return entry.DailyLimitUSD != nil || entry.WeeklyLimitUSD != nil || entry.MonthlyLimitUSD != nil
+	return entry.DailyLimitCNY != nil || entry.WeeklyLimitCNY != nil || entry.MonthlyLimitCNY != nil
 }

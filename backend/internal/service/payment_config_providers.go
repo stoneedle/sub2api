@@ -25,8 +25,25 @@ import (
 // Only validates enabled instances — a disabled instance may be a half-filled
 // draft the admin will complete later.
 func (s *PaymentConfigService) validateProviderConfig(providerKey string, config map[string]string) error {
+	if err := validatePaymentProviderCurrency(providerKey, config); err != nil {
+		return err
+	}
 	_, err := provider.CreateProvider(providerKey, "_validate_", config)
 	return err
+}
+
+func validatePaymentProviderCurrency(providerKey string, config map[string]string) error {
+	if providerKey != payment.TypeStripe && providerKey != payment.TypeAirwallex {
+		return nil
+	}
+	currency, err := payment.NormalizePaymentCurrency(providerConfigFieldValue(config, "currency"))
+	if err != nil {
+		return infraerrors.BadRequest("PAYMENT_CURRENCY_INVALID", err.Error())
+	}
+	if currency != payment.DefaultPaymentCurrency {
+		return infraerrors.BadRequest("PAYMENT_CURRENCY_UNSUPPORTED", "payment provider currency must be CNY")
+	}
+	return nil
 }
 
 // --- Provider Instance CRUD ---
@@ -190,6 +207,9 @@ func (s *PaymentConfigService) CreateProviderInstance(ctx context.Context, req C
 		if err := validateEasyPayCustomMethods(req.Config, typesStr); err != nil {
 			return nil, err
 		}
+	}
+	if err := validatePaymentProviderCurrency(req.ProviderKey, req.Config); err != nil {
+		return nil, err
 	}
 	if err := s.validateVisibleMethodEnablementConflicts(ctx, 0, req.ProviderKey, typesStr, req.Enabled); err != nil {
 		return nil, err

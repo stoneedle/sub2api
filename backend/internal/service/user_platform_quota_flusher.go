@@ -156,9 +156,9 @@ func (s *UserPlatformQuotaUsageFlusher) flushOneBatch(parentCtx context.Context)
 		snaps = append(snaps, UserPlatformQuotaSnapshot{
 			UserID:             key.UserID,
 			Platform:           key.Platform,
-			DailyUsageUSD:      e.DailyUsageUSD,
-			WeeklyUsageUSD:     e.WeeklyUsageUSD,
-			MonthlyUsageUSD:    e.MonthlyUsageUSD,
+			DailyUsageCNY:      e.DailyUsageCNY,
+			WeeklyUsageCNY:     e.WeeklyUsageCNY,
+			MonthlyUsageCNY:    e.MonthlyUsageCNY,
 			DailyWindowStart:   *e.DailyWindowStart,
 			WeeklyWindowStart:  *e.WeeklyWindowStart,
 			MonthlyWindowStart: *e.MonthlyWindowStart,

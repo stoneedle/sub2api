@@ -21,12 +21,12 @@ func TestDiffSettings_DetectsGlobalPlatformQuotaChange(t *testing.T) {
 	ten := 10.0
 	before := &service.SystemSettings{
 		DefaultPlatformQuotas: map[string]*service.DefaultPlatformQuotaSetting{
-			"anthropic": {DailyLimitUSD: &five},
+			"anthropic": {DailyLimitCNY: &five},
 		},
 	}
 	after := &service.SystemSettings{
 		DefaultPlatformQuotas: map[string]*service.DefaultPlatformQuotaSetting{
-			"anthropic": {DailyLimitUSD: &ten},
+			"anthropic": {DailyLimitCNY: &ten},
 		},
 	}
 
@@ -47,12 +47,12 @@ func TestDiffSettings_NoChangeWhenEqual(t *testing.T) {
 	five := 5.0
 	before := &service.SystemSettings{
 		DefaultPlatformQuotas: map[string]*service.DefaultPlatformQuotaSetting{
-			"anthropic": {DailyLimitUSD: &five},
+			"anthropic": {DailyLimitCNY: &five},
 		},
 	}
 	after := &service.SystemSettings{
 		DefaultPlatformQuotas: map[string]*service.DefaultPlatformQuotaSetting{
-			"anthropic": {DailyLimitUSD: &five},
+			"anthropic": {DailyLimitCNY: &five},
 		},
 	}
 
@@ -118,10 +118,10 @@ func TestEqualPlatformQuotaSettings_DetectsPerWindowChange(t *testing.T) {
 	five := 5.0
 	ten := 10.0
 	before := map[string]*service.DefaultPlatformQuotaSetting{
-		"anthropic": {DailyLimitUSD: &five},
+		"anthropic": {DailyLimitCNY: &five},
 	}
 	after := map[string]*service.DefaultPlatformQuotaSetting{
-		"anthropic": {DailyLimitUSD: &ten},
+		"anthropic": {DailyLimitCNY: &ten},
 	}
 	if equalPlatformQuotaSettings(before, after) {
 		t.Error("expected unequal")
@@ -134,14 +134,14 @@ func TestAppendAuthSourceDefaultChanges_DetectsPerWindow(t *testing.T) {
 	before := &service.AuthSourceDefaultSettings{
 		LinuxDo: service.ProviderDefaultGrantSettings{
 			PlatformQuotas: map[string]*service.DefaultPlatformQuotaSetting{
-				"anthropic": {DailyLimitUSD: &five},
+				"anthropic": {DailyLimitCNY: &five},
 			},
 		},
 	}
 	after := &service.AuthSourceDefaultSettings{
 		LinuxDo: service.ProviderDefaultGrantSettings{
 			PlatformQuotas: map[string]*service.DefaultPlatformQuotaSetting{
-				"anthropic": {DailyLimitUSD: &ten},
+				"anthropic": {DailyLimitCNY: &ten},
 			},
 		},
 	}

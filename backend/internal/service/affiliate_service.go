@@ -62,6 +62,7 @@ func isValidAffiliateCodeFormat(code string) bool {
 	return true
 }
 
+// AffiliateSummary amounts are station-owned CNY rebate credits.
 type AffiliateSummary struct {
 	UserID               int64     `json:"user_id"`
 	AffCode              string    `json:"aff_code"`
@@ -81,7 +82,7 @@ type AffiliateInvitee struct {
 	Email       string     `json:"email"`
 	Username    string     `json:"username"`
 	CreatedAt   *time.Time `json:"created_at,omitempty"`
-	TotalRebate float64    `json:"total_rebate"`
+	TotalRebate float64    `json:"total_rebate"` // CNY accrued rebate
 }
 
 type AffiliateDetail struct {
@@ -174,9 +175,10 @@ type AffiliateRebateRecord struct {
 	InviteeID       *int64    `json:"invitee_id"`
 	InviteeEmail    string    `json:"invitee_email"`
 	InviteeUsername string    `json:"invitee_username"`
-	OrderAmount     *float64  `json:"order_amount"`
-	PayAmount       *float64  `json:"pay_amount"`
-	RebateAmount    float64   `json:"rebate_amount"`
+	OrderAmount     *float64  `json:"order_amount"`  // Station order value in CNY
+	PayAmount       *float64  `json:"pay_amount"`    // Actual provider transaction currency
+	Currency        string    `json:"currency"`      // Currency of PayAmount, not the CNY ledger
+	RebateAmount    float64   `json:"rebate_amount"` // CNY rebate credit
 	PaymentType     string    `json:"payment_type"`
 	OrderStatus     string    `json:"order_status"`
 	CreatedAt       time.Time `json:"created_at"`
@@ -184,6 +186,7 @@ type AffiliateRebateRecord struct {
 
 // AffiliateTransferRecord 是一笔返利额度流出：Action 为 transfer（用户转入余额）
 // 或 withdraw（管理员登记的线下提现）。
+// AffiliateTransferRecord.amount and quota snapshots are station-owned CNY amounts.
 type AffiliateTransferRecord struct {
 	LedgerID            int64     `json:"ledger_id"`
 	Action              string    `json:"action"`
@@ -205,6 +208,7 @@ type AffiliateTransferRecord struct {
 
 // AffiliateWithdrawResult 是线下提现登记完成后的流水 ID 与额度快照。
 // Replayed 表示本次请求命中了同一幂等标识的已有登记，返回的是首次登记的结果。
+// AffiliateWithdrawResult reports the CNY amount removed from available quota.
 type AffiliateWithdrawResult struct {
 	LedgerID            int64   `json:"ledger_id"`
 	UserID              int64   `json:"user_id"`
@@ -583,8 +587,9 @@ func (s *AffiliateService) AdminBatchSetUserRebateRate(ctx context.Context, user
 	return s.repo.BatchSetUserRebateRate(ctx, cleaned, ratePercent)
 }
 
-// AdminWithdrawQuota 登记一笔已在站外打款的线下提现：从用户可提取返利额度
-// 中扣除 amount，并写入 action=withdraw 的流水。冻结期内的额度不可扣除。
+// AdminWithdrawQuota registers an offline withdrawal paid outside the site:
+// amount is CNY and is deducted from available CNY rebate quota. Frozen quota
+// remains unavailable for withdrawal.
 // 金额按返利流水精度保留 8 位小数，舍入后必须为正。
 //
 // idempotencyKey 标识一次登记且必填：同一个键只扣减一次，重复请求在用户与金额

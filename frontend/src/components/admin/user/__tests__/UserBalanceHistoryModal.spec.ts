@@ -34,9 +34,9 @@ describe('UserBalanceHistoryModal request ordering', () => {
     const wrapper = await openDialog()
     await flushPromises()
     expect(wrapper.text()).toContain('redeem.balanceAddedGift')
-    expect(wrapper.text()).toContain('+$0.00000028')
+    expect(wrapper.text()).toContain('+¥0.00000028')
     expect(wrapper.text()).not.toContain('common.unknown')
-    expect(wrapper.text()).toContain('admin.users.totalRecharged: $0.00')
+    expect(wrapper.text()).toContain('admin.users.totalRecharged: ¥0.00')
   })
 
   it('keeps the new user history when an old response finishes later', async () => {
@@ -50,7 +50,7 @@ describe('UserBalanceHistoryModal request ordering', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('History 20')
     expect(wrapper.text()).not.toContain('History 10')
-    expect(wrapper.text()).toContain('$20.00')
+    expect(wrapper.text()).toContain('¥20.00')
   })
 
   it('does not end the current filter loading state when an old request finishes', async () => {

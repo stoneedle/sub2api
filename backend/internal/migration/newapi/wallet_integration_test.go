@@ -45,7 +45,7 @@ func TestWalletPlanPostgresRoundTrip(t *testing.T) {
 		err := tx.QueryRowContext(ctx, `SELECT
 			$1::numeric(20,8) * $3::numeric = $4::numeric,
 			$2::numeric(20,8) * $3::numeric = $5::numeric`,
-			row.Balance, row.PrincipalBalance, plan.QuotaPerCredit, row.SourceQuota, row.SourcePrincipal).
+			row.Balance, row.PrincipalBalance, plan.QuotaPerCNY, row.SourceQuota, row.SourcePrincipal).
 			Scan(&balanceMatches, &principalMatches)
 		require.NoError(t, err, "PostgreSQL numeric conversion for source user %d", row.UserID)
 		assert.True(t, balanceMatches, "balance identity for source user %d", row.UserID)

@@ -202,13 +202,13 @@ func (h *AffiliateHandler) GetUserOverview(c *gin.Context) {
 }
 
 // WithdrawQuotaRequest 是登记线下提现的请求体。Amount 是已在站外打款给
-// 用户的金额，由 AffiliateService 校验。
+// 用户的 CNY 金额，由 AffiliateService 校验。
 type WithdrawQuotaRequest struct {
-	Amount float64 `json:"amount"`
+	Amount float64 `json:"amount"` // CNY affiliate quota withdrawn
 }
 
-// WithdrawQuota records an offline withdrawal paid outside the site and
-// deducts it from the user's available affiliate quota. The required
+// WithdrawQuota records an offline CNY withdrawal paid outside the site and
+// deducts that CNY amount from the user's available affiliate quota. The required
 // Idempotency-Key header identifies one registration: a repeated request with
 // the same key deducts nothing and returns the first result with
 // X-Idempotency-Replayed: true.

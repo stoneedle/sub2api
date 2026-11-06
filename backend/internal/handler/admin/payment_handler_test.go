@@ -74,7 +74,7 @@ func TestAdminSubscriptionPlansForResponseIncludesCompositeGroupInfo(t *testing.
 			Platform:       service.PlatformComposite,
 			Name:           "Bucket 2 composite",
 			RateMultiplier: 1.5,
-			WeeklyLimitUSD: &weekly,
+			WeeklyLimitCNY: &weekly,
 			ModelScopes:    []string{"openai", "claude", "gemini", "grok"},
 		},
 	}
@@ -90,8 +90,8 @@ func TestAdminSubscriptionPlansForResponseIncludesCompositeGroupInfo(t *testing.
 	if got[0].GroupName != "Bucket 2 composite" {
 		t.Fatalf("expected group name to be included, got %q", got[0].GroupName)
 	}
-	if got[0].WeeklyLimitUSD == nil || *got[0].WeeklyLimitUSD != weekly {
-		t.Fatalf("expected weekly limit to be included, got %#v", got[0].WeeklyLimitUSD)
+	if got[0].WeeklyLimitCNY == nil || *got[0].WeeklyLimitCNY != weekly {
+		t.Fatalf("expected weekly limit to be included, got %#v", got[0].WeeklyLimitCNY)
 	}
 	if strings.Join(got[0].ModelScopes, ",") != "openai,claude,gemini,grok" {
 		t.Fatalf("expected model scopes to be preserved, got %#v", got[0].ModelScopes)

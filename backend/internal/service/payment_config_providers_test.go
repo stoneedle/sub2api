@@ -19,6 +19,22 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestValidatePaymentProviderCurrencyAllowsOnlyCNY(t *testing.T) {
+	t.Parallel()
+
+	for _, providerKey := range []string{payment.TypeStripe, payment.TypeAirwallex} {
+		t.Run(providerKey, func(t *testing.T) {
+			require.NoError(t, validatePaymentProviderCurrency(providerKey, map[string]string{"currency": "cny"}))
+			require.NoError(t, validatePaymentProviderCurrency(providerKey, nil), "provider default is CNY")
+			for _, currency := range []string{"USD", "HKD"} {
+				err := validatePaymentProviderCurrency(providerKey, map[string]string{"currency": currency})
+				require.Error(t, err)
+				require.Equal(t, "PAYMENT_CURRENCY_UNSUPPORTED", infraerrors.Reason(err))
+			}
+		})
+	}
+}
+
 func TestValidateProviderRequest(t *testing.T) {
 	t.Parallel()
 

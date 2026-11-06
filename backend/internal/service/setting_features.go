@@ -1207,13 +1207,13 @@ func mergePlatformQuotaDefaults(dst, src *DefaultPlatformQuotaSetting) {
 	if src == nil || dst == nil {
 		return
 	}
-	if src.DailyLimitUSD != nil {
-		dst.DailyLimitUSD = src.DailyLimitUSD
+	if src.DailyLimitCNY != nil {
+		dst.DailyLimitCNY = src.DailyLimitCNY
 	}
-	if src.WeeklyLimitUSD != nil {
-		dst.WeeklyLimitUSD = src.WeeklyLimitUSD
+	if src.WeeklyLimitCNY != nil {
+		dst.WeeklyLimitCNY = src.WeeklyLimitCNY
 	}
-	if src.MonthlyLimitUSD != nil {
-		dst.MonthlyLimitUSD = src.MonthlyLimitUSD
+	if src.MonthlyLimitCNY != nil {
+		dst.MonthlyLimitCNY = src.MonthlyLimitCNY
 	}
 }

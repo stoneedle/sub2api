@@ -295,9 +295,9 @@ type AdminSubscriptionPlanResult struct {
 	GroupPlatform   string    `json:"group_platform,omitempty"`
 	GroupName       string    `json:"group_name,omitempty"`
 	RateMultiplier  float64   `json:"rate_multiplier,omitempty"`
-	DailyLimitUSD   *float64  `json:"daily_limit_usd,omitempty"`
-	WeeklyLimitUSD  *float64  `json:"weekly_limit_usd,omitempty"`
-	MonthlyLimitUSD *float64  `json:"monthly_limit_usd,omitempty"`
+	DailyLimitCNY   *float64  `json:"daily_limit_cny,omitempty"`
+	WeeklyLimitCNY  *float64  `json:"weekly_limit_cny,omitempty"`
+	MonthlyLimitCNY *float64  `json:"monthly_limit_cny,omitempty"`
 	ModelScopes     []string  `json:"supported_model_scopes,omitempty"`
 	Name            string    `json:"name"`
 	Description     string    `json:"description"`
@@ -327,9 +327,9 @@ func adminSubscriptionPlansForResponse(plans []*dbent.SubscriptionPlan, groupInf
 			GroupPlatform:   gi.Platform,
 			GroupName:       gi.Name,
 			RateMultiplier:  gi.RateMultiplier,
-			DailyLimitUSD:   gi.DailyLimitUSD,
-			WeeklyLimitUSD:  gi.WeeklyLimitUSD,
-			MonthlyLimitUSD: gi.MonthlyLimitUSD,
+			DailyLimitCNY:   gi.DailyLimitCNY,
+			WeeklyLimitCNY:  gi.WeeklyLimitCNY,
+			MonthlyLimitCNY: gi.MonthlyLimitCNY,
 			ModelScopes:     gi.ModelScopes,
 			Name:            p.Name,
 			Description:     p.Description,

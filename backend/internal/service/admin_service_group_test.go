@@ -217,7 +217,7 @@ func TestAdminServiceSimpleModeNormalizesAllUnsupportedCreateFieldsDirectly(t *t
 	input := &CreateGroupInput{
 		Name: "simple", Description: "allowed", Platform: PlatformAnthropic,
 		RateMultiplier: 9, IsExclusive: true, SubscriptionType: SubscriptionTypeSubscription,
-		DailyLimitUSD: &one, LongContextPricingEnabled: true,
+		DailyLimitCNY: &one, LongContextPricingEnabled: true,
 		ModelPricing:    []ChannelModelPricing{{Models: []string{"claude"}}},
 		PeakRateEnabled: true, PeakStart: "00:00", PeakEnd: "01:00", PeakRateMultiplier: &one,
 		ImageRateIndependent: true, ImageRateMultiplier: &one, VideoRateIndependent: true, VideoRateMultiplier: &one,
@@ -256,7 +256,7 @@ func TestAdminServiceSimpleModeNormalizesAllUnsupportedUpdateFieldsDirectly(t *t
 	input := &UpdateGroupInput{
 		Name: "renamed", Description: &description, Platform: PlatformOpenAI, Status: status,
 		RateMultiplier: &one, IsExclusive: &truth, SubscriptionType: SubscriptionTypeSubscription,
-		DailyLimitUSD: &one, LongContextPricingEnabled: &truth, ModelPricing: &pricing,
+		DailyLimitCNY: &one, LongContextPricingEnabled: &truth, ModelPricing: &pricing,
 		PeakRateEnabled: &truth, PeakRateMultiplier: &one, ImageRateIndependent: &truth,
 		ImageRateMultiplier: &one, VideoRateIndependent: &truth, VideoRateMultiplier: &one,
 		ImagePrice1K: &one, VideoPrice720P: &one, WebSearchPricePerCall: &one, SearchPricePer1k: &one,
@@ -793,9 +793,9 @@ func TestAdminService_UpdateGroup_LimitFieldsPartialUpdate(t *testing.T) {
 		Name:            "existing-group",
 		Platform:        PlatformOpenAI,
 		Status:          StatusActive,
-		DailyLimitUSD:   &daily,
-		WeeklyLimitUSD:  &weekly,
-		MonthlyLimitUSD: &monthly,
+		DailyLimitCNY:   &daily,
+		WeeklyLimitCNY:  &weekly,
+		MonthlyLimitCNY: &monthly,
 	}
 	repo := &groupRepoStubForAdmin{getByID: existingGroup}
 	svc := &adminServiceImpl{groupRepo: repo}
@@ -804,21 +804,21 @@ func TestAdminService_UpdateGroup_LimitFieldsPartialUpdate(t *testing.T) {
 		description := "updated"
 		group, err := svc.UpdateGroup(context.Background(), existingGroup.ID, &UpdateGroupInput{Description: &description})
 		require.NoError(t, err)
-		require.Equal(t, 10.0, *group.DailyLimitUSD)
-		require.Equal(t, 20.0, *group.WeeklyLimitUSD)
-		require.Equal(t, 30.0, *group.MonthlyLimitUSD)
+		require.Equal(t, 10.0, *group.DailyLimitCNY)
+		require.Equal(t, 20.0, *group.WeeklyLimitCNY)
+		require.Equal(t, 30.0, *group.MonthlyLimitCNY)
 	})
 
 	t.Run("explicit changes and unlimited clear only touched limits", func(t *testing.T) {
 		newDaily, unlimited := 15.0, -1.0
 		group, err := svc.UpdateGroup(context.Background(), existingGroup.ID, &UpdateGroupInput{
-			DailyLimitUSD:  &newDaily,
-			WeeklyLimitUSD: &unlimited,
+			DailyLimitCNY:  &newDaily,
+			WeeklyLimitCNY: &unlimited,
 		})
 		require.NoError(t, err)
-		require.Equal(t, 15.0, *group.DailyLimitUSD)
-		require.Nil(t, group.WeeklyLimitUSD)
-		require.Equal(t, 30.0, *group.MonthlyLimitUSD)
+		require.Equal(t, 15.0, *group.DailyLimitCNY)
+		require.Nil(t, group.WeeklyLimitCNY)
+		require.Equal(t, 30.0, *group.MonthlyLimitCNY)
 	})
 }
 

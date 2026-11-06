@@ -52,12 +52,12 @@ type Group struct {
 	Platform string `json:"platform,omitempty"`
 	// SubscriptionType holds the value of the "subscription_type" field.
 	SubscriptionType string `json:"subscription_type,omitempty"`
-	// DailyLimitUsd holds the value of the "daily_limit_usd" field.
-	DailyLimitUsd *float64 `json:"daily_limit_usd,omitempty"`
-	// WeeklyLimitUsd holds the value of the "weekly_limit_usd" field.
-	WeeklyLimitUsd *float64 `json:"weekly_limit_usd,omitempty"`
-	// MonthlyLimitUsd holds the value of the "monthly_limit_usd" field.
-	MonthlyLimitUsd *float64 `json:"monthly_limit_usd,omitempty"`
+	// Daily subscription limit in CNY
+	DailyLimitCny *float64 `json:"daily_limit_cny,omitempty"`
+	// Weekly subscription limit in CNY
+	WeeklyLimitCny *float64 `json:"weekly_limit_cny,omitempty"`
+	// Monthly subscription limit in CNY
+	MonthlyLimitCny *float64 `json:"monthly_limit_cny,omitempty"`
 	// DefaultValidityDays holds the value of the "default_validity_days" field.
 	DefaultValidityDays int `json:"default_validity_days,omitempty"`
 	// 是否允许该分组使用图片生成能力
@@ -90,15 +90,15 @@ type Group struct {
 	VideoPrice1080p *float64 `json:"video_price_1080p,omitempty"`
 	// 按模型族和分辨率覆盖视频每秒价格
 	VideoModelPrices map[string]map[string]float64 `json:"video_model_prices,omitempty"`
-	// Codex alpha/search 网页搜索单次价格（USD/次）；nil 表示使用默认价 0.01（官方 $10/1000 次）
+	// Codex alpha/search 本地网页搜索单次计费价格（CNY/次）；nil 默认 0.01（官方参考价 USD 10/1000 次）
 	WebSearchPricePerCall *float64 `json:"web_search_price_per_call,omitempty"`
 	// 搜索工具价格 per 1000 calls（web_search 等）
 	SearchPricePer1k *float64 `json:"search_price_per_1k,omitempty"`
-	// Voice realtime 每分钟价格（USD）
+	// Voice realtime 本地计费价格（CNY/分钟；官方参考价使用 USD）
 	AudioRealtimePricePerMin *float64 `json:"audio_realtime_price_per_min,omitempty"`
-	// TTS 每百万字符价格（USD）
+	// TTS 本地计费价格（CNY/百万字符；官方参考价使用 USD）
 	AudioTtsPricePerMillionChars *float64 `json:"audio_tts_price_per_million_chars,omitempty"`
-	// STT 每小时价格（USD）
+	// STT 本地计费价格（CNY/小时；官方参考价使用 USD）
 	AudioSttPricePerHour *float64 `json:"audio_stt_price_per_hour,omitempty"`
 	// 是否按上下文长度应用模型阶梯价格；默认开启以保持官方/渠道长上下文价
 	LongContextPricingEnabled bool `json:"long_context_pricing_enabled,omitempty"`
@@ -264,7 +264,7 @@ func (*Group) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case group.FieldPeakRateEnabled, group.FieldIsExclusive, group.FieldAllowImageGeneration, group.FieldAllowBatchImageGeneration, group.FieldImageRateIndependent, group.FieldVideoRateIndependent, group.FieldLongContextPricingEnabled, group.FieldClaudeCodeOnly, group.FieldModelRoutingEnabled, group.FieldMcpXMLInject, group.FieldAllowMessagesDispatch, group.FieldAllowLive, group.FieldForceOpenaiFast, group.FieldFreeOpenaiFast, group.FieldRequireOauthOnly, group.FieldRequirePrivacySet, group.FieldProfitControlEnabled:
 			values[i] = new(sql.NullBool)
-		case group.FieldRateMultiplier, group.FieldPeakRateMultiplier, group.FieldDailyLimitUsd, group.FieldWeeklyLimitUsd, group.FieldMonthlyLimitUsd, group.FieldImageRateMultiplier, group.FieldImagePrice1k, group.FieldImagePrice2k, group.FieldImagePrice4k, group.FieldBatchImageDiscountMultiplier, group.FieldBatchImageHoldMultiplier, group.FieldVideoRateMultiplier, group.FieldVideoPrice480p, group.FieldVideoPrice720p, group.FieldVideoPrice1080p, group.FieldWebSearchPricePerCall, group.FieldSearchPricePer1k, group.FieldAudioRealtimePricePerMin, group.FieldAudioTtsPricePerMillionChars, group.FieldAudioSttPricePerHour, group.FieldProfitMinMargin, group.FieldProfitSafetyBuffer:
+		case group.FieldRateMultiplier, group.FieldPeakRateMultiplier, group.FieldDailyLimitCny, group.FieldWeeklyLimitCny, group.FieldMonthlyLimitCny, group.FieldImageRateMultiplier, group.FieldImagePrice1k, group.FieldImagePrice2k, group.FieldImagePrice4k, group.FieldBatchImageDiscountMultiplier, group.FieldBatchImageHoldMultiplier, group.FieldVideoRateMultiplier, group.FieldVideoPrice480p, group.FieldVideoPrice720p, group.FieldVideoPrice1080p, group.FieldWebSearchPricePerCall, group.FieldSearchPricePer1k, group.FieldAudioRealtimePricePerMin, group.FieldAudioTtsPricePerMillionChars, group.FieldAudioSttPricePerHour, group.FieldProfitMinMargin, group.FieldProfitSafetyBuffer:
 			values[i] = new(sql.NullFloat64)
 		case group.FieldID, group.FieldDefaultValidityDays, group.FieldFallbackGroupID, group.FieldFallbackGroupIDOnInvalidRequest, group.FieldSortOrder, group.FieldRpmLimit:
 			values[i] = new(sql.NullInt64)
@@ -394,26 +394,26 @@ func (_m *Group) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SubscriptionType = value.String
 			}
-		case group.FieldDailyLimitUsd:
+		case group.FieldDailyLimitCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field daily_limit_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field daily_limit_cny", values[i])
 			} else if value.Valid {
-				_m.DailyLimitUsd = new(float64)
-				*_m.DailyLimitUsd = value.Float64
+				_m.DailyLimitCny = new(float64)
+				*_m.DailyLimitCny = value.Float64
 			}
-		case group.FieldWeeklyLimitUsd:
+		case group.FieldWeeklyLimitCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field weekly_limit_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field weekly_limit_cny", values[i])
 			} else if value.Valid {
-				_m.WeeklyLimitUsd = new(float64)
-				*_m.WeeklyLimitUsd = value.Float64
+				_m.WeeklyLimitCny = new(float64)
+				*_m.WeeklyLimitCny = value.Float64
 			}
-		case group.FieldMonthlyLimitUsd:
+		case group.FieldMonthlyLimitCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field monthly_limit_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field monthly_limit_cny", values[i])
 			} else if value.Valid {
-				_m.MonthlyLimitUsd = new(float64)
-				*_m.MonthlyLimitUsd = value.Float64
+				_m.MonthlyLimitCny = new(float64)
+				*_m.MonthlyLimitCny = value.Float64
 			}
 		case group.FieldDefaultValidityDays:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -862,18 +862,18 @@ func (_m *Group) String() string {
 	builder.WriteString("subscription_type=")
 	builder.WriteString(_m.SubscriptionType)
 	builder.WriteString(", ")
-	if v := _m.DailyLimitUsd; v != nil {
-		builder.WriteString("daily_limit_usd=")
+	if v := _m.DailyLimitCny; v != nil {
+		builder.WriteString("daily_limit_cny=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	if v := _m.WeeklyLimitUsd; v != nil {
-		builder.WriteString("weekly_limit_usd=")
+	if v := _m.WeeklyLimitCny; v != nil {
+		builder.WriteString("weekly_limit_cny=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	if v := _m.MonthlyLimitUsd; v != nil {
-		builder.WriteString("monthly_limit_usd=")
+	if v := _m.MonthlyLimitCny; v != nil {
+		builder.WriteString("monthly_limit_cny=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

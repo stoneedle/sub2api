@@ -940,8 +940,8 @@ type InflightReservationConfig struct {
 	MaxOutputTokens int `mapstructure:"max_output_tokens"`
 	// MaxInputTokens 输入 token 估算（请求体字节数 / 4）的上限。
 	MaxInputTokens int `mapstructure:"max_input_tokens"`
-	// MaxReservationUSD 单请求预留金额上限；0 表示不设上限。
-	MaxReservationUSD float64 `mapstructure:"max_reservation_usd"`
+	// MaxReservationCNY 单请求预留金额上限；0 表示不设上限。
+	MaxReservationCNY float64 `mapstructure:"max_reservation_cny"`
 	// FailClosedOnUnpriced 无法为请求估算费用（模型/分组/渠道均无定价）时是否拒绝请求。
 	// 默认 false：放行且不预留（fail-open，节流告警日志）。
 	FailClosedOnUnpriced bool `mapstructure:"fail_closed_on_unpriced"`
@@ -2137,7 +2137,7 @@ func setDefaults() {
 	viper.SetDefault("billing.inflight_reservation.default_max_tokens", 8192)
 	viper.SetDefault("billing.inflight_reservation.max_output_tokens", 128000)
 	viper.SetDefault("billing.inflight_reservation.max_input_tokens", 200000)
-	viper.SetDefault("billing.inflight_reservation.max_reservation_usd", 0)
+	viper.SetDefault("billing.inflight_reservation.max_reservation_cny", 0)
 	viper.SetDefault("billing.inflight_reservation.fail_closed_on_unpriced", false)
 
 	// Turnstile
@@ -3122,7 +3122,7 @@ func (c *Config) Validate() error {
 	}
 	if c.Billing.InflightReservation.TTLSeconds < 0 || c.Billing.InflightReservation.DefaultMaxTokens < 0 ||
 		c.Billing.InflightReservation.MaxOutputTokens < 0 || c.Billing.InflightReservation.MaxInputTokens < 0 ||
-		c.Billing.InflightReservation.MaxReservationUSD < 0 {
+		c.Billing.InflightReservation.MaxReservationCNY < 0 {
 		return fmt.Errorf("billing.inflight_reservation values must be non-negative")
 	}
 	if c.Database.MaxOpenConns <= 0 {

@@ -36,9 +36,9 @@ type Group struct {
 	DuplicateOperationID string
 
 	SubscriptionType    string
-	DailyLimitUSD       *float64
-	WeeklyLimitUSD      *float64
-	MonthlyLimitUSD     *float64
+	DailyLimitCNY       *float64
+	WeeklyLimitCNY      *float64
+	MonthlyLimitCNY     *float64
 	DefaultValidityDays int
 
 	// 图片生成计费配置（antigravity 和 gemini 平台使用）
@@ -57,10 +57,10 @@ type Group struct {
 	VideoPrice720P               *float64
 	VideoPrice1080P              *float64
 	// VideoModelPrices is optional per-model-family per-second pricing
-	// (groups.video_model_prices JSONB). Shape: family → resolution → USD/s.
+	// (groups.video_model_prices JSONB). Shape: family → resolution → CNY/s.
 	// When set for a model, overrides VideoPrice* for that model only.
 	VideoModelPrices map[string]map[string]float64
-	// Codex alpha/search 网页搜索单次价格（USD/次，仅 openai 平台使用）；
+	// Codex alpha/search 网页搜索单次价格（CNY/次，仅 openai 平台使用）；
 	// nil 表示使用默认价 defaultWebSearchPricePerCall（官方 $10/1000 次）。
 	WebSearchPricePerCall *float64
 
@@ -157,15 +157,15 @@ func (g *Group) IsSubscriptionType() bool {
 }
 
 func (g *Group) HasDailyLimit() bool {
-	return g.DailyLimitUSD != nil && *g.DailyLimitUSD > 0
+	return g.DailyLimitCNY != nil && *g.DailyLimitCNY > 0
 }
 
 func (g *Group) HasWeeklyLimit() bool {
-	return g.WeeklyLimitUSD != nil && *g.WeeklyLimitUSD > 0
+	return g.WeeklyLimitCNY != nil && *g.WeeklyLimitCNY > 0
 }
 
 func (g *Group) HasMonthlyLimit() bool {
-	return g.MonthlyLimitUSD != nil && *g.MonthlyLimitUSD > 0
+	return g.MonthlyLimitCNY != nil && *g.MonthlyLimitCNY > 0
 }
 
 // GetImagePrice 根据 image_size 返回对应的图片生成价格

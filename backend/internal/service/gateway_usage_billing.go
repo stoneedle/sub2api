@@ -973,7 +973,7 @@ func (s *GatewayService) cacheStoragePrice(result *ForwardResult, billingModel s
 	return 0
 }
 
-// cacheStorageCost 返回 result 的显式缓存存储费（USD，倍率前）。
+// cacheStorageCost 返回 result 的显式缓存存储费（CNY，倍率前）。
 func (s *GatewayService) cacheStorageCost(result *ForwardResult, billingModel string) float64 {
 	if result.CacheStorageTokenHours <= 0 {
 		return 0
@@ -995,7 +995,7 @@ func (s *GatewayService) CacheStoragePriced(ctx context.Context, input *RecordUs
 	return s.cacheStoragePrice(input.Result, billingModel) > 0
 }
 
-// QuoteUsageCost 按与 RecordUsage 相同的倍率、计费模型与定价计算 input.Result 的应付金额（倍率后 USD），不记录也不扣费。
+// QuoteUsageCost 按与 RecordUsage 相同的倍率、计费模型与定价计算 input.Result 的应付金额（倍率后 CNY），不记录也不扣费。
 func (s *GatewayService) QuoteUsageCost(ctx context.Context, input *RecordUsageInput) float64 {
 	user := input.User
 	if user == nil {

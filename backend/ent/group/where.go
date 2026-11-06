@@ -130,19 +130,19 @@ func SubscriptionType(v string) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldSubscriptionType, v))
 }
 
-// DailyLimitUsd applies equality check predicate on the "daily_limit_usd" field. It's identical to DailyLimitUsdEQ.
-func DailyLimitUsd(v float64) predicate.Group {
-	return predicate.Group(sql.FieldEQ(FieldDailyLimitUsd, v))
+// DailyLimitCny applies equality check predicate on the "daily_limit_cny" field. It's identical to DailyLimitCnyEQ.
+func DailyLimitCny(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldDailyLimitCny, v))
 }
 
-// WeeklyLimitUsd applies equality check predicate on the "weekly_limit_usd" field. It's identical to WeeklyLimitUsdEQ.
-func WeeklyLimitUsd(v float64) predicate.Group {
-	return predicate.Group(sql.FieldEQ(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCny applies equality check predicate on the "weekly_limit_cny" field. It's identical to WeeklyLimitCnyEQ.
+func WeeklyLimitCny(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldWeeklyLimitCny, v))
 }
 
-// MonthlyLimitUsd applies equality check predicate on the "monthly_limit_usd" field. It's identical to MonthlyLimitUsdEQ.
-func MonthlyLimitUsd(v float64) predicate.Group {
-	return predicate.Group(sql.FieldEQ(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCny applies equality check predicate on the "monthly_limit_cny" field. It's identical to MonthlyLimitCnyEQ.
+func MonthlyLimitCny(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldMonthlyLimitCny, v))
 }
 
 // DefaultValidityDays applies equality check predicate on the "default_validity_days" field. It's identical to DefaultValidityDaysEQ.
@@ -1115,154 +1115,154 @@ func SubscriptionTypeContainsFold(v string) predicate.Group {
 	return predicate.Group(sql.FieldContainsFold(FieldSubscriptionType, v))
 }
 
-// DailyLimitUsdEQ applies the EQ predicate on the "daily_limit_usd" field.
-func DailyLimitUsdEQ(v float64) predicate.Group {
-	return predicate.Group(sql.FieldEQ(FieldDailyLimitUsd, v))
+// DailyLimitCnyEQ applies the EQ predicate on the "daily_limit_cny" field.
+func DailyLimitCnyEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdNEQ applies the NEQ predicate on the "daily_limit_usd" field.
-func DailyLimitUsdNEQ(v float64) predicate.Group {
-	return predicate.Group(sql.FieldNEQ(FieldDailyLimitUsd, v))
+// DailyLimitCnyNEQ applies the NEQ predicate on the "daily_limit_cny" field.
+func DailyLimitCnyNEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdIn applies the In predicate on the "daily_limit_usd" field.
-func DailyLimitUsdIn(vs ...float64) predicate.Group {
-	return predicate.Group(sql.FieldIn(FieldDailyLimitUsd, vs...))
+// DailyLimitCnyIn applies the In predicate on the "daily_limit_cny" field.
+func DailyLimitCnyIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldDailyLimitCny, vs...))
 }
 
-// DailyLimitUsdNotIn applies the NotIn predicate on the "daily_limit_usd" field.
-func DailyLimitUsdNotIn(vs ...float64) predicate.Group {
-	return predicate.Group(sql.FieldNotIn(FieldDailyLimitUsd, vs...))
+// DailyLimitCnyNotIn applies the NotIn predicate on the "daily_limit_cny" field.
+func DailyLimitCnyNotIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldDailyLimitCny, vs...))
 }
 
-// DailyLimitUsdGT applies the GT predicate on the "daily_limit_usd" field.
-func DailyLimitUsdGT(v float64) predicate.Group {
-	return predicate.Group(sql.FieldGT(FieldDailyLimitUsd, v))
+// DailyLimitCnyGT applies the GT predicate on the "daily_limit_cny" field.
+func DailyLimitCnyGT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdGTE applies the GTE predicate on the "daily_limit_usd" field.
-func DailyLimitUsdGTE(v float64) predicate.Group {
-	return predicate.Group(sql.FieldGTE(FieldDailyLimitUsd, v))
+// DailyLimitCnyGTE applies the GTE predicate on the "daily_limit_cny" field.
+func DailyLimitCnyGTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdLT applies the LT predicate on the "daily_limit_usd" field.
-func DailyLimitUsdLT(v float64) predicate.Group {
-	return predicate.Group(sql.FieldLT(FieldDailyLimitUsd, v))
+// DailyLimitCnyLT applies the LT predicate on the "daily_limit_cny" field.
+func DailyLimitCnyLT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdLTE applies the LTE predicate on the "daily_limit_usd" field.
-func DailyLimitUsdLTE(v float64) predicate.Group {
-	return predicate.Group(sql.FieldLTE(FieldDailyLimitUsd, v))
+// DailyLimitCnyLTE applies the LTE predicate on the "daily_limit_cny" field.
+func DailyLimitCnyLTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldDailyLimitCny, v))
 }
 
-// DailyLimitUsdIsNil applies the IsNil predicate on the "daily_limit_usd" field.
-func DailyLimitUsdIsNil() predicate.Group {
-	return predicate.Group(sql.FieldIsNull(FieldDailyLimitUsd))
+// DailyLimitCnyIsNil applies the IsNil predicate on the "daily_limit_cny" field.
+func DailyLimitCnyIsNil() predicate.Group {
+	return predicate.Group(sql.FieldIsNull(FieldDailyLimitCny))
 }
 
-// DailyLimitUsdNotNil applies the NotNil predicate on the "daily_limit_usd" field.
-func DailyLimitUsdNotNil() predicate.Group {
-	return predicate.Group(sql.FieldNotNull(FieldDailyLimitUsd))
+// DailyLimitCnyNotNil applies the NotNil predicate on the "daily_limit_cny" field.
+func DailyLimitCnyNotNil() predicate.Group {
+	return predicate.Group(sql.FieldNotNull(FieldDailyLimitCny))
 }
 
-// WeeklyLimitUsdEQ applies the EQ predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdEQ(v float64) predicate.Group {
-	return predicate.Group(sql.FieldEQ(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyEQ applies the EQ predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdNEQ applies the NEQ predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdNEQ(v float64) predicate.Group {
-	return predicate.Group(sql.FieldNEQ(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyNEQ applies the NEQ predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyNEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdIn applies the In predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdIn(vs ...float64) predicate.Group {
-	return predicate.Group(sql.FieldIn(FieldWeeklyLimitUsd, vs...))
+// WeeklyLimitCnyIn applies the In predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldWeeklyLimitCny, vs...))
 }
 
-// WeeklyLimitUsdNotIn applies the NotIn predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdNotIn(vs ...float64) predicate.Group {
-	return predicate.Group(sql.FieldNotIn(FieldWeeklyLimitUsd, vs...))
+// WeeklyLimitCnyNotIn applies the NotIn predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyNotIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldWeeklyLimitCny, vs...))
 }
 
-// WeeklyLimitUsdGT applies the GT predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdGT(v float64) predicate.Group {
-	return predicate.Group(sql.FieldGT(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyGT applies the GT predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyGT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdGTE applies the GTE predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdGTE(v float64) predicate.Group {
-	return predicate.Group(sql.FieldGTE(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyGTE applies the GTE predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyGTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdLT applies the LT predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdLT(v float64) predicate.Group {
-	return predicate.Group(sql.FieldLT(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyLT applies the LT predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyLT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdLTE applies the LTE predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdLTE(v float64) predicate.Group {
-	return predicate.Group(sql.FieldLTE(FieldWeeklyLimitUsd, v))
+// WeeklyLimitCnyLTE applies the LTE predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyLTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldWeeklyLimitCny, v))
 }
 
-// WeeklyLimitUsdIsNil applies the IsNil predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdIsNil() predicate.Group {
-	return predicate.Group(sql.FieldIsNull(FieldWeeklyLimitUsd))
+// WeeklyLimitCnyIsNil applies the IsNil predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyIsNil() predicate.Group {
+	return predicate.Group(sql.FieldIsNull(FieldWeeklyLimitCny))
 }
 
-// WeeklyLimitUsdNotNil applies the NotNil predicate on the "weekly_limit_usd" field.
-func WeeklyLimitUsdNotNil() predicate.Group {
-	return predicate.Group(sql.FieldNotNull(FieldWeeklyLimitUsd))
+// WeeklyLimitCnyNotNil applies the NotNil predicate on the "weekly_limit_cny" field.
+func WeeklyLimitCnyNotNil() predicate.Group {
+	return predicate.Group(sql.FieldNotNull(FieldWeeklyLimitCny))
 }
 
-// MonthlyLimitUsdEQ applies the EQ predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdEQ(v float64) predicate.Group {
-	return predicate.Group(sql.FieldEQ(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyEQ applies the EQ predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdNEQ applies the NEQ predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdNEQ(v float64) predicate.Group {
-	return predicate.Group(sql.FieldNEQ(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyNEQ applies the NEQ predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyNEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdIn applies the In predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdIn(vs ...float64) predicate.Group {
-	return predicate.Group(sql.FieldIn(FieldMonthlyLimitUsd, vs...))
+// MonthlyLimitCnyIn applies the In predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldMonthlyLimitCny, vs...))
 }
 
-// MonthlyLimitUsdNotIn applies the NotIn predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdNotIn(vs ...float64) predicate.Group {
-	return predicate.Group(sql.FieldNotIn(FieldMonthlyLimitUsd, vs...))
+// MonthlyLimitCnyNotIn applies the NotIn predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyNotIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldMonthlyLimitCny, vs...))
 }
 
-// MonthlyLimitUsdGT applies the GT predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdGT(v float64) predicate.Group {
-	return predicate.Group(sql.FieldGT(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyGT applies the GT predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyGT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdGTE applies the GTE predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdGTE(v float64) predicate.Group {
-	return predicate.Group(sql.FieldGTE(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyGTE applies the GTE predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyGTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdLT applies the LT predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdLT(v float64) predicate.Group {
-	return predicate.Group(sql.FieldLT(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyLT applies the LT predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyLT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdLTE applies the LTE predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdLTE(v float64) predicate.Group {
-	return predicate.Group(sql.FieldLTE(FieldMonthlyLimitUsd, v))
+// MonthlyLimitCnyLTE applies the LTE predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyLTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldMonthlyLimitCny, v))
 }
 
-// MonthlyLimitUsdIsNil applies the IsNil predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdIsNil() predicate.Group {
-	return predicate.Group(sql.FieldIsNull(FieldMonthlyLimitUsd))
+// MonthlyLimitCnyIsNil applies the IsNil predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyIsNil() predicate.Group {
+	return predicate.Group(sql.FieldIsNull(FieldMonthlyLimitCny))
 }
 
-// MonthlyLimitUsdNotNil applies the NotNil predicate on the "monthly_limit_usd" field.
-func MonthlyLimitUsdNotNil() predicate.Group {
-	return predicate.Group(sql.FieldNotNull(FieldMonthlyLimitUsd))
+// MonthlyLimitCnyNotNil applies the NotNil predicate on the "monthly_limit_cny" field.
+func MonthlyLimitCnyNotNil() predicate.Group {
+	return predicate.Group(sql.FieldNotNull(FieldMonthlyLimitCny))
 }
 
 // DefaultValidityDaysEQ applies the EQ predicate on the "default_validity_days" field.

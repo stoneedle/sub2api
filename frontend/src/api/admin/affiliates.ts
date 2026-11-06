@@ -62,6 +62,8 @@ export interface AffiliateRebateRecord {
   invitee_username: string
   order_amount: number | null
   pay_amount: number | null
+  /** The actual provider currency for pay_amount; site ledger amounts remain CNY. */
+  currency: string
   rebate_amount: number
   payment_type: string
   order_status: string
@@ -88,7 +90,7 @@ export interface AffiliateTransferRecord {
 }
 
 export interface WithdrawAffiliateQuotaRequest {
-  /** Amount already paid to the user outside the site (USD). */
+  /** CNY amount deducted from the site's affiliate balance for an offline withdrawal. */
   amount: number
 }
 

@@ -70,13 +70,13 @@ func (r *transactionalBulkSubscriptionRepo) UpdateStatus(ctx context.Context, _ 
 func (r *transactionalBulkSubscriptionRepo) ResetUsageWindows(ctx context.Context, _ int64, daily, weekly, monthly bool, dailyStart, periodicStart time.Time) error {
 	sub := r.pending[dbent.TxFromContext(ctx)]
 	if daily {
-		sub.DailyUsageUSD, sub.DailyWindowStart = 0, &dailyStart
+		sub.DailyUsageCNY, sub.DailyWindowStart = 0, &dailyStart
 	}
 	if weekly {
-		sub.WeeklyUsageUSD, sub.WeeklyWindowStart = 0, &periodicStart
+		sub.WeeklyUsageCNY, sub.WeeklyWindowStart = 0, &periodicStart
 	}
 	if monthly {
-		sub.MonthlyUsageUSD, sub.MonthlyWindowStart = 0, &periodicStart
+		sub.MonthlyUsageCNY, sub.MonthlyWindowStart = 0, &periodicStart
 	}
 	return nil
 }
@@ -103,7 +103,7 @@ func TestBulkSubscriptionAction_RollsBackPostWriteFailureBeforeRetry(t *testing.
 				status = SubscriptionStatusExpired
 			}
 			repo := &transactionalBulkSubscriptionRepo{
-				committed:       UserSubscription{ID: 1, UserID: 10, GroupID: 20, Status: status, ExpiresAt: expiresAt, DailyUsageUSD: 7},
+				committed:       UserSubscription{ID: 1, UserID: 10, GroupID: 20, Status: status, ExpiresAt: expiresAt, DailyUsageCNY: 7},
 				pending:         make(map[*dbent.Tx]*UserSubscription),
 				reads:           make(map[*dbent.Tx]int),
 				postReadFailure: tc.postReadFailure,
@@ -120,7 +120,7 @@ func TestBulkSubscriptionAction_RollsBackPostWriteFailureBeforeRetry(t *testing.
 			require.Equal(t, 1, result.FailedCount)
 			require.Equal(t, expiresAt, repo.committed.ExpiresAt, "failed operation must not commit its earlier expiry write")
 			require.Equal(t, status, repo.committed.Status)
-			require.Equal(t, float64(7), repo.committed.DailyUsageUSD)
+			require.Equal(t, float64(7), repo.committed.DailyUsageCNY)
 
 			repo.postReadFailure, repo.statusFailure = false, false
 			mock.ExpectBegin()
@@ -132,7 +132,7 @@ func TestBulkSubscriptionAction_RollsBackPostWriteFailureBeforeRetry(t *testing.
 				require.Equal(t, expiresAt.AddDate(0, 0, 7), repo.committed.ExpiresAt, "retry must extend only once")
 				require.Equal(t, SubscriptionStatusActive, repo.committed.Status)
 			} else {
-				require.Zero(t, repo.committed.DailyUsageUSD)
+				require.Zero(t, repo.committed.DailyUsageCNY)
 			}
 			require.NoError(t, mock.ExpectationsWereMet())
 		})

@@ -157,7 +157,7 @@ describe('admin RedeemView batch update', () => {
     })
     await flushPromises()
     expect(wrapper.text()).toContain('admin.redeem.types.balance_gift')
-    expect(wrapper.text()).toContain('$0.00000028')
+    expect(wrapper.text()).toContain('¥0.00000028')
     expect(wrapper.findAll('select option').some(option => option.element.value === 'balance_gift')).toBe(true)
     wrapper.unmount()
   })

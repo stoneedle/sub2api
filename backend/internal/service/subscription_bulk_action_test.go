@@ -58,13 +58,13 @@ func (r *bulkActionSubscriptionRepo) ExtendExpiry(_ context.Context, id int64, e
 func (r *bulkActionSubscriptionRepo) ResetUsageWindows(_ context.Context, id int64, daily, weekly, monthly bool, dailyStart, periodicStart time.Time) error {
 	sub := r.subscriptions[id]
 	if daily {
-		sub.DailyUsageUSD, sub.DailyWindowStart = 0, &dailyStart
+		sub.DailyUsageCNY, sub.DailyWindowStart = 0, &dailyStart
 	}
 	if weekly {
-		sub.WeeklyUsageUSD, sub.WeeklyWindowStart = 0, &periodicStart
+		sub.WeeklyUsageCNY, sub.WeeklyWindowStart = 0, &periodicStart
 	}
 	if monthly {
-		sub.MonthlyUsageUSD, sub.MonthlyWindowStart = 0, &periodicStart
+		sub.MonthlyUsageCNY, sub.MonthlyWindowStart = 0, &periodicStart
 	}
 	r.mutated(id)
 	return nil
@@ -100,7 +100,7 @@ func TestBulkSubscriptionAction_PartialSuccessAndDeduplication(t *testing.T) {
 			expiresAt := time.Now().AddDate(0, 0, 30)
 			repo := &bulkActionSubscriptionRepo{subscriptions: map[int64]*UserSubscription{}}
 			for _, id := range []int64{1, 2} {
-				sub := &UserSubscription{ID: id, UserID: id, GroupID: 10, Status: SubscriptionStatusActive, ExpiresAt: expiresAt, DailyUsageUSD: 2, WeeklyUsageUSD: 5, MonthlyUsageUSD: 8}
+				sub := &UserSubscription{ID: id, UserID: id, GroupID: 10, Status: SubscriptionStatusActive, ExpiresAt: expiresAt, DailyUsageCNY: 2, WeeklyUsageCNY: 5, MonthlyUsageCNY: 8}
 				if action == "restore" {
 					deletedAt := time.Now().Add(-time.Hour)
 					sub.DeletedAt = &deletedAt
@@ -127,9 +127,9 @@ func TestBulkSubscriptionAction_PartialSuccessAndDeduplication(t *testing.T) {
 				case "extend":
 					require.Equal(t, expiresAt.AddDate(0, 0, 7), sub.ExpiresAt)
 				case "reset_quota":
-					require.Zero(t, sub.DailyUsageUSD)
-					require.Zero(t, sub.WeeklyUsageUSD)
-					require.Equal(t, float64(8), sub.MonthlyUsageUSD)
+					require.Zero(t, sub.DailyUsageCNY)
+					require.Zero(t, sub.WeeklyUsageCNY)
+					require.Equal(t, float64(8), sub.MonthlyUsageCNY)
 				case "revoke":
 					require.NotNil(t, sub.DeletedAt)
 				case "restore":

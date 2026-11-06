@@ -59,15 +59,18 @@ func (UserSubscription) Fields() []ent.Field {
 			Nillable().
 			SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
 
-		field.Float("daily_usage_usd").
+		field.Float("daily_usage_cny").
 			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}).
-			Default(0),
-		field.Float("weekly_usage_usd").
+			Default(0).
+			Comment("Daily subscription usage in CNY"),
+		field.Float("weekly_usage_cny").
 			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}).
-			Default(0),
-		field.Float("monthly_usage_usd").
+			Default(0).
+			Comment("Weekly subscription usage in CNY"),
+		field.Float("monthly_usage_cny").
 			SchemaType(map[string]string{dialect.Postgres: "decimal(20,10)"}).
-			Default(0),
+			Default(0).
+			Comment("Monthly subscription usage in CNY"),
 
 		field.Int64("assigned_by").
 			Optional().

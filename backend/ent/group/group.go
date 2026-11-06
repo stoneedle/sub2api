@@ -48,12 +48,12 @@ const (
 	FieldPlatform = "platform"
 	// FieldSubscriptionType holds the string denoting the subscription_type field in the database.
 	FieldSubscriptionType = "subscription_type"
-	// FieldDailyLimitUsd holds the string denoting the daily_limit_usd field in the database.
-	FieldDailyLimitUsd = "daily_limit_usd"
-	// FieldWeeklyLimitUsd holds the string denoting the weekly_limit_usd field in the database.
-	FieldWeeklyLimitUsd = "weekly_limit_usd"
-	// FieldMonthlyLimitUsd holds the string denoting the monthly_limit_usd field in the database.
-	FieldMonthlyLimitUsd = "monthly_limit_usd"
+	// FieldDailyLimitCny holds the string denoting the daily_limit_cny field in the database.
+	FieldDailyLimitCny = "daily_limit_cny"
+	// FieldWeeklyLimitCny holds the string denoting the weekly_limit_cny field in the database.
+	FieldWeeklyLimitCny = "weekly_limit_cny"
+	// FieldMonthlyLimitCny holds the string denoting the monthly_limit_cny field in the database.
+	FieldMonthlyLimitCny = "monthly_limit_cny"
 	// FieldDefaultValidityDays holds the string denoting the default_validity_days field in the database.
 	FieldDefaultValidityDays = "default_validity_days"
 	// FieldAllowImageGeneration holds the string denoting the allow_image_generation field in the database.
@@ -241,9 +241,9 @@ var Columns = []string{
 	FieldDuplicateOperationID,
 	FieldPlatform,
 	FieldSubscriptionType,
-	FieldDailyLimitUsd,
-	FieldWeeklyLimitUsd,
-	FieldMonthlyLimitUsd,
+	FieldDailyLimitCny,
+	FieldWeeklyLimitCny,
+	FieldMonthlyLimitCny,
 	FieldDefaultValidityDays,
 	FieldAllowImageGeneration,
 	FieldAllowBatchImageGeneration,
@@ -524,19 +524,19 @@ func BySubscriptionType(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSubscriptionType, opts...).ToFunc()
 }
 
-// ByDailyLimitUsd orders the results by the daily_limit_usd field.
-func ByDailyLimitUsd(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDailyLimitUsd, opts...).ToFunc()
+// ByDailyLimitCny orders the results by the daily_limit_cny field.
+func ByDailyLimitCny(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDailyLimitCny, opts...).ToFunc()
 }
 
-// ByWeeklyLimitUsd orders the results by the weekly_limit_usd field.
-func ByWeeklyLimitUsd(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldWeeklyLimitUsd, opts...).ToFunc()
+// ByWeeklyLimitCny orders the results by the weekly_limit_cny field.
+func ByWeeklyLimitCny(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWeeklyLimitCny, opts...).ToFunc()
 }
 
-// ByMonthlyLimitUsd orders the results by the monthly_limit_usd field.
-func ByMonthlyLimitUsd(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldMonthlyLimitUsd, opts...).ToFunc()
+// ByMonthlyLimitCny orders the results by the monthly_limit_cny field.
+func ByMonthlyLimitCny(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMonthlyLimitCny, opts...).ToFunc()
 }
 
 // ByDefaultValidityDays orders the results by the default_validity_days field.

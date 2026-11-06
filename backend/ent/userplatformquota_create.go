@@ -77,86 +77,86 @@ func (_c *UserPlatformQuotaCreate) SetPlatform(v string) *UserPlatformQuotaCreat
 	return _c
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (_c *UserPlatformQuotaCreate) SetDailyLimitUsd(v float64) *UserPlatformQuotaCreate {
-	_c.mutation.SetDailyLimitUsd(v)
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (_c *UserPlatformQuotaCreate) SetDailyLimitCny(v float64) *UserPlatformQuotaCreate {
+	_c.mutation.SetDailyLimitCny(v)
 	return _c
 }
 
-// SetNillableDailyLimitUsd sets the "daily_limit_usd" field if the given value is not nil.
-func (_c *UserPlatformQuotaCreate) SetNillableDailyLimitUsd(v *float64) *UserPlatformQuotaCreate {
+// SetNillableDailyLimitCny sets the "daily_limit_cny" field if the given value is not nil.
+func (_c *UserPlatformQuotaCreate) SetNillableDailyLimitCny(v *float64) *UserPlatformQuotaCreate {
 	if v != nil {
-		_c.SetDailyLimitUsd(*v)
+		_c.SetDailyLimitCny(*v)
 	}
 	return _c
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (_c *UserPlatformQuotaCreate) SetWeeklyLimitUsd(v float64) *UserPlatformQuotaCreate {
-	_c.mutation.SetWeeklyLimitUsd(v)
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (_c *UserPlatformQuotaCreate) SetWeeklyLimitCny(v float64) *UserPlatformQuotaCreate {
+	_c.mutation.SetWeeklyLimitCny(v)
 	return _c
 }
 
-// SetNillableWeeklyLimitUsd sets the "weekly_limit_usd" field if the given value is not nil.
-func (_c *UserPlatformQuotaCreate) SetNillableWeeklyLimitUsd(v *float64) *UserPlatformQuotaCreate {
+// SetNillableWeeklyLimitCny sets the "weekly_limit_cny" field if the given value is not nil.
+func (_c *UserPlatformQuotaCreate) SetNillableWeeklyLimitCny(v *float64) *UserPlatformQuotaCreate {
 	if v != nil {
-		_c.SetWeeklyLimitUsd(*v)
+		_c.SetWeeklyLimitCny(*v)
 	}
 	return _c
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (_c *UserPlatformQuotaCreate) SetMonthlyLimitUsd(v float64) *UserPlatformQuotaCreate {
-	_c.mutation.SetMonthlyLimitUsd(v)
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (_c *UserPlatformQuotaCreate) SetMonthlyLimitCny(v float64) *UserPlatformQuotaCreate {
+	_c.mutation.SetMonthlyLimitCny(v)
 	return _c
 }
 
-// SetNillableMonthlyLimitUsd sets the "monthly_limit_usd" field if the given value is not nil.
-func (_c *UserPlatformQuotaCreate) SetNillableMonthlyLimitUsd(v *float64) *UserPlatformQuotaCreate {
+// SetNillableMonthlyLimitCny sets the "monthly_limit_cny" field if the given value is not nil.
+func (_c *UserPlatformQuotaCreate) SetNillableMonthlyLimitCny(v *float64) *UserPlatformQuotaCreate {
 	if v != nil {
-		_c.SetMonthlyLimitUsd(*v)
+		_c.SetMonthlyLimitCny(*v)
 	}
 	return _c
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (_c *UserPlatformQuotaCreate) SetDailyUsageUsd(v float64) *UserPlatformQuotaCreate {
-	_c.mutation.SetDailyUsageUsd(v)
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (_c *UserPlatformQuotaCreate) SetDailyUsageCny(v float64) *UserPlatformQuotaCreate {
+	_c.mutation.SetDailyUsageCny(v)
 	return _c
 }
 
-// SetNillableDailyUsageUsd sets the "daily_usage_usd" field if the given value is not nil.
-func (_c *UserPlatformQuotaCreate) SetNillableDailyUsageUsd(v *float64) *UserPlatformQuotaCreate {
+// SetNillableDailyUsageCny sets the "daily_usage_cny" field if the given value is not nil.
+func (_c *UserPlatformQuotaCreate) SetNillableDailyUsageCny(v *float64) *UserPlatformQuotaCreate {
 	if v != nil {
-		_c.SetDailyUsageUsd(*v)
+		_c.SetDailyUsageCny(*v)
 	}
 	return _c
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (_c *UserPlatformQuotaCreate) SetWeeklyUsageUsd(v float64) *UserPlatformQuotaCreate {
-	_c.mutation.SetWeeklyUsageUsd(v)
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (_c *UserPlatformQuotaCreate) SetWeeklyUsageCny(v float64) *UserPlatformQuotaCreate {
+	_c.mutation.SetWeeklyUsageCny(v)
 	return _c
 }
 
-// SetNillableWeeklyUsageUsd sets the "weekly_usage_usd" field if the given value is not nil.
-func (_c *UserPlatformQuotaCreate) SetNillableWeeklyUsageUsd(v *float64) *UserPlatformQuotaCreate {
+// SetNillableWeeklyUsageCny sets the "weekly_usage_cny" field if the given value is not nil.
+func (_c *UserPlatformQuotaCreate) SetNillableWeeklyUsageCny(v *float64) *UserPlatformQuotaCreate {
 	if v != nil {
-		_c.SetWeeklyUsageUsd(*v)
+		_c.SetWeeklyUsageCny(*v)
 	}
 	return _c
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (_c *UserPlatformQuotaCreate) SetMonthlyUsageUsd(v float64) *UserPlatformQuotaCreate {
-	_c.mutation.SetMonthlyUsageUsd(v)
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (_c *UserPlatformQuotaCreate) SetMonthlyUsageCny(v float64) *UserPlatformQuotaCreate {
+	_c.mutation.SetMonthlyUsageCny(v)
 	return _c
 }
 
-// SetNillableMonthlyUsageUsd sets the "monthly_usage_usd" field if the given value is not nil.
-func (_c *UserPlatformQuotaCreate) SetNillableMonthlyUsageUsd(v *float64) *UserPlatformQuotaCreate {
+// SetNillableMonthlyUsageCny sets the "monthly_usage_cny" field if the given value is not nil.
+func (_c *UserPlatformQuotaCreate) SetNillableMonthlyUsageCny(v *float64) *UserPlatformQuotaCreate {
 	if v != nil {
-		_c.SetMonthlyUsageUsd(*v)
+		_c.SetMonthlyUsageCny(*v)
 	}
 	return _c
 }
@@ -259,17 +259,17 @@ func (_c *UserPlatformQuotaCreate) defaults() error {
 		v := userplatformquota.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.DailyUsageUsd(); !ok {
-		v := userplatformquota.DefaultDailyUsageUsd
-		_c.mutation.SetDailyUsageUsd(v)
+	if _, ok := _c.mutation.DailyUsageCny(); !ok {
+		v := userplatformquota.DefaultDailyUsageCny
+		_c.mutation.SetDailyUsageCny(v)
 	}
-	if _, ok := _c.mutation.WeeklyUsageUsd(); !ok {
-		v := userplatformquota.DefaultWeeklyUsageUsd
-		_c.mutation.SetWeeklyUsageUsd(v)
+	if _, ok := _c.mutation.WeeklyUsageCny(); !ok {
+		v := userplatformquota.DefaultWeeklyUsageCny
+		_c.mutation.SetWeeklyUsageCny(v)
 	}
-	if _, ok := _c.mutation.MonthlyUsageUsd(); !ok {
-		v := userplatformquota.DefaultMonthlyUsageUsd
-		_c.mutation.SetMonthlyUsageUsd(v)
+	if _, ok := _c.mutation.MonthlyUsageCny(); !ok {
+		v := userplatformquota.DefaultMonthlyUsageCny
+		_c.mutation.SetMonthlyUsageCny(v)
 	}
 	return nil
 }
@@ -293,14 +293,14 @@ func (_c *UserPlatformQuotaCreate) check() error {
 			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "UserPlatformQuota.platform": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.DailyUsageUsd(); !ok {
-		return &ValidationError{Name: "daily_usage_usd", err: errors.New(`ent: missing required field "UserPlatformQuota.daily_usage_usd"`)}
+	if _, ok := _c.mutation.DailyUsageCny(); !ok {
+		return &ValidationError{Name: "daily_usage_cny", err: errors.New(`ent: missing required field "UserPlatformQuota.daily_usage_cny"`)}
 	}
-	if _, ok := _c.mutation.WeeklyUsageUsd(); !ok {
-		return &ValidationError{Name: "weekly_usage_usd", err: errors.New(`ent: missing required field "UserPlatformQuota.weekly_usage_usd"`)}
+	if _, ok := _c.mutation.WeeklyUsageCny(); !ok {
+		return &ValidationError{Name: "weekly_usage_cny", err: errors.New(`ent: missing required field "UserPlatformQuota.weekly_usage_cny"`)}
 	}
-	if _, ok := _c.mutation.MonthlyUsageUsd(); !ok {
-		return &ValidationError{Name: "monthly_usage_usd", err: errors.New(`ent: missing required field "UserPlatformQuota.monthly_usage_usd"`)}
+	if _, ok := _c.mutation.MonthlyUsageCny(); !ok {
+		return &ValidationError{Name: "monthly_usage_cny", err: errors.New(`ent: missing required field "UserPlatformQuota.monthly_usage_cny"`)}
 	}
 	if len(_c.mutation.UserIDs()) == 0 {
 		return &ValidationError{Name: "user", err: errors.New(`ent: missing required edge "UserPlatformQuota.user"`)}
@@ -348,29 +348,29 @@ func (_c *UserPlatformQuotaCreate) createSpec() (*UserPlatformQuota, *sqlgraph.C
 		_spec.SetField(userplatformquota.FieldPlatform, field.TypeString, value)
 		_node.Platform = value
 	}
-	if value, ok := _c.mutation.DailyLimitUsd(); ok {
-		_spec.SetField(userplatformquota.FieldDailyLimitUsd, field.TypeFloat64, value)
-		_node.DailyLimitUsd = &value
+	if value, ok := _c.mutation.DailyLimitCny(); ok {
+		_spec.SetField(userplatformquota.FieldDailyLimitCny, field.TypeFloat64, value)
+		_node.DailyLimitCny = &value
 	}
-	if value, ok := _c.mutation.WeeklyLimitUsd(); ok {
-		_spec.SetField(userplatformquota.FieldWeeklyLimitUsd, field.TypeFloat64, value)
-		_node.WeeklyLimitUsd = &value
+	if value, ok := _c.mutation.WeeklyLimitCny(); ok {
+		_spec.SetField(userplatformquota.FieldWeeklyLimitCny, field.TypeFloat64, value)
+		_node.WeeklyLimitCny = &value
 	}
-	if value, ok := _c.mutation.MonthlyLimitUsd(); ok {
-		_spec.SetField(userplatformquota.FieldMonthlyLimitUsd, field.TypeFloat64, value)
-		_node.MonthlyLimitUsd = &value
+	if value, ok := _c.mutation.MonthlyLimitCny(); ok {
+		_spec.SetField(userplatformquota.FieldMonthlyLimitCny, field.TypeFloat64, value)
+		_node.MonthlyLimitCny = &value
 	}
-	if value, ok := _c.mutation.DailyUsageUsd(); ok {
-		_spec.SetField(userplatformquota.FieldDailyUsageUsd, field.TypeFloat64, value)
-		_node.DailyUsageUsd = value
+	if value, ok := _c.mutation.DailyUsageCny(); ok {
+		_spec.SetField(userplatformquota.FieldDailyUsageCny, field.TypeFloat64, value)
+		_node.DailyUsageCny = value
 	}
-	if value, ok := _c.mutation.WeeklyUsageUsd(); ok {
-		_spec.SetField(userplatformquota.FieldWeeklyUsageUsd, field.TypeFloat64, value)
-		_node.WeeklyUsageUsd = value
+	if value, ok := _c.mutation.WeeklyUsageCny(); ok {
+		_spec.SetField(userplatformquota.FieldWeeklyUsageCny, field.TypeFloat64, value)
+		_node.WeeklyUsageCny = value
 	}
-	if value, ok := _c.mutation.MonthlyUsageUsd(); ok {
-		_spec.SetField(userplatformquota.FieldMonthlyUsageUsd, field.TypeFloat64, value)
-		_node.MonthlyUsageUsd = value
+	if value, ok := _c.mutation.MonthlyUsageCny(); ok {
+		_spec.SetField(userplatformquota.FieldMonthlyUsageCny, field.TypeFloat64, value)
+		_node.MonthlyUsageCny = value
 	}
 	if value, ok := _c.mutation.DailyWindowStart(); ok {
 		_spec.SetField(userplatformquota.FieldDailyWindowStart, field.TypeTime, value)
@@ -507,129 +507,129 @@ func (u *UserPlatformQuotaUpsert) UpdatePlatform() *UserPlatformQuotaUpsert {
 	return u
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (u *UserPlatformQuotaUpsert) SetDailyLimitUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Set(userplatformquota.FieldDailyLimitUsd, v)
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (u *UserPlatformQuotaUpsert) SetDailyLimitCny(v float64) *UserPlatformQuotaUpsert {
+	u.Set(userplatformquota.FieldDailyLimitCny, v)
 	return u
 }
 
-// UpdateDailyLimitUsd sets the "daily_limit_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsert) UpdateDailyLimitUsd() *UserPlatformQuotaUpsert {
-	u.SetExcluded(userplatformquota.FieldDailyLimitUsd)
+// UpdateDailyLimitCny sets the "daily_limit_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsert) UpdateDailyLimitCny() *UserPlatformQuotaUpsert {
+	u.SetExcluded(userplatformquota.FieldDailyLimitCny)
 	return u
 }
 
-// AddDailyLimitUsd adds v to the "daily_limit_usd" field.
-func (u *UserPlatformQuotaUpsert) AddDailyLimitUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Add(userplatformquota.FieldDailyLimitUsd, v)
+// AddDailyLimitCny adds v to the "daily_limit_cny" field.
+func (u *UserPlatformQuotaUpsert) AddDailyLimitCny(v float64) *UserPlatformQuotaUpsert {
+	u.Add(userplatformquota.FieldDailyLimitCny, v)
 	return u
 }
 
-// ClearDailyLimitUsd clears the value of the "daily_limit_usd" field.
-func (u *UserPlatformQuotaUpsert) ClearDailyLimitUsd() *UserPlatformQuotaUpsert {
-	u.SetNull(userplatformquota.FieldDailyLimitUsd)
+// ClearDailyLimitCny clears the value of the "daily_limit_cny" field.
+func (u *UserPlatformQuotaUpsert) ClearDailyLimitCny() *UserPlatformQuotaUpsert {
+	u.SetNull(userplatformquota.FieldDailyLimitCny)
 	return u
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (u *UserPlatformQuotaUpsert) SetWeeklyLimitUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Set(userplatformquota.FieldWeeklyLimitUsd, v)
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (u *UserPlatformQuotaUpsert) SetWeeklyLimitCny(v float64) *UserPlatformQuotaUpsert {
+	u.Set(userplatformquota.FieldWeeklyLimitCny, v)
 	return u
 }
 
-// UpdateWeeklyLimitUsd sets the "weekly_limit_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsert) UpdateWeeklyLimitUsd() *UserPlatformQuotaUpsert {
-	u.SetExcluded(userplatformquota.FieldWeeklyLimitUsd)
+// UpdateWeeklyLimitCny sets the "weekly_limit_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsert) UpdateWeeklyLimitCny() *UserPlatformQuotaUpsert {
+	u.SetExcluded(userplatformquota.FieldWeeklyLimitCny)
 	return u
 }
 
-// AddWeeklyLimitUsd adds v to the "weekly_limit_usd" field.
-func (u *UserPlatformQuotaUpsert) AddWeeklyLimitUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Add(userplatformquota.FieldWeeklyLimitUsd, v)
+// AddWeeklyLimitCny adds v to the "weekly_limit_cny" field.
+func (u *UserPlatformQuotaUpsert) AddWeeklyLimitCny(v float64) *UserPlatformQuotaUpsert {
+	u.Add(userplatformquota.FieldWeeklyLimitCny, v)
 	return u
 }
 
-// ClearWeeklyLimitUsd clears the value of the "weekly_limit_usd" field.
-func (u *UserPlatformQuotaUpsert) ClearWeeklyLimitUsd() *UserPlatformQuotaUpsert {
-	u.SetNull(userplatformquota.FieldWeeklyLimitUsd)
+// ClearWeeklyLimitCny clears the value of the "weekly_limit_cny" field.
+func (u *UserPlatformQuotaUpsert) ClearWeeklyLimitCny() *UserPlatformQuotaUpsert {
+	u.SetNull(userplatformquota.FieldWeeklyLimitCny)
 	return u
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (u *UserPlatformQuotaUpsert) SetMonthlyLimitUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Set(userplatformquota.FieldMonthlyLimitUsd, v)
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (u *UserPlatformQuotaUpsert) SetMonthlyLimitCny(v float64) *UserPlatformQuotaUpsert {
+	u.Set(userplatformquota.FieldMonthlyLimitCny, v)
 	return u
 }
 
-// UpdateMonthlyLimitUsd sets the "monthly_limit_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsert) UpdateMonthlyLimitUsd() *UserPlatformQuotaUpsert {
-	u.SetExcluded(userplatformquota.FieldMonthlyLimitUsd)
+// UpdateMonthlyLimitCny sets the "monthly_limit_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsert) UpdateMonthlyLimitCny() *UserPlatformQuotaUpsert {
+	u.SetExcluded(userplatformquota.FieldMonthlyLimitCny)
 	return u
 }
 
-// AddMonthlyLimitUsd adds v to the "monthly_limit_usd" field.
-func (u *UserPlatformQuotaUpsert) AddMonthlyLimitUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Add(userplatformquota.FieldMonthlyLimitUsd, v)
+// AddMonthlyLimitCny adds v to the "monthly_limit_cny" field.
+func (u *UserPlatformQuotaUpsert) AddMonthlyLimitCny(v float64) *UserPlatformQuotaUpsert {
+	u.Add(userplatformquota.FieldMonthlyLimitCny, v)
 	return u
 }
 
-// ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
-func (u *UserPlatformQuotaUpsert) ClearMonthlyLimitUsd() *UserPlatformQuotaUpsert {
-	u.SetNull(userplatformquota.FieldMonthlyLimitUsd)
+// ClearMonthlyLimitCny clears the value of the "monthly_limit_cny" field.
+func (u *UserPlatformQuotaUpsert) ClearMonthlyLimitCny() *UserPlatformQuotaUpsert {
+	u.SetNull(userplatformquota.FieldMonthlyLimitCny)
 	return u
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (u *UserPlatformQuotaUpsert) SetDailyUsageUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Set(userplatformquota.FieldDailyUsageUsd, v)
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (u *UserPlatformQuotaUpsert) SetDailyUsageCny(v float64) *UserPlatformQuotaUpsert {
+	u.Set(userplatformquota.FieldDailyUsageCny, v)
 	return u
 }
 
-// UpdateDailyUsageUsd sets the "daily_usage_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsert) UpdateDailyUsageUsd() *UserPlatformQuotaUpsert {
-	u.SetExcluded(userplatformquota.FieldDailyUsageUsd)
+// UpdateDailyUsageCny sets the "daily_usage_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsert) UpdateDailyUsageCny() *UserPlatformQuotaUpsert {
+	u.SetExcluded(userplatformquota.FieldDailyUsageCny)
 	return u
 }
 
-// AddDailyUsageUsd adds v to the "daily_usage_usd" field.
-func (u *UserPlatformQuotaUpsert) AddDailyUsageUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Add(userplatformquota.FieldDailyUsageUsd, v)
+// AddDailyUsageCny adds v to the "daily_usage_cny" field.
+func (u *UserPlatformQuotaUpsert) AddDailyUsageCny(v float64) *UserPlatformQuotaUpsert {
+	u.Add(userplatformquota.FieldDailyUsageCny, v)
 	return u
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (u *UserPlatformQuotaUpsert) SetWeeklyUsageUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Set(userplatformquota.FieldWeeklyUsageUsd, v)
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (u *UserPlatformQuotaUpsert) SetWeeklyUsageCny(v float64) *UserPlatformQuotaUpsert {
+	u.Set(userplatformquota.FieldWeeklyUsageCny, v)
 	return u
 }
 
-// UpdateWeeklyUsageUsd sets the "weekly_usage_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsert) UpdateWeeklyUsageUsd() *UserPlatformQuotaUpsert {
-	u.SetExcluded(userplatformquota.FieldWeeklyUsageUsd)
+// UpdateWeeklyUsageCny sets the "weekly_usage_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsert) UpdateWeeklyUsageCny() *UserPlatformQuotaUpsert {
+	u.SetExcluded(userplatformquota.FieldWeeklyUsageCny)
 	return u
 }
 
-// AddWeeklyUsageUsd adds v to the "weekly_usage_usd" field.
-func (u *UserPlatformQuotaUpsert) AddWeeklyUsageUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Add(userplatformquota.FieldWeeklyUsageUsd, v)
+// AddWeeklyUsageCny adds v to the "weekly_usage_cny" field.
+func (u *UserPlatformQuotaUpsert) AddWeeklyUsageCny(v float64) *UserPlatformQuotaUpsert {
+	u.Add(userplatformquota.FieldWeeklyUsageCny, v)
 	return u
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (u *UserPlatformQuotaUpsert) SetMonthlyUsageUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Set(userplatformquota.FieldMonthlyUsageUsd, v)
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (u *UserPlatformQuotaUpsert) SetMonthlyUsageCny(v float64) *UserPlatformQuotaUpsert {
+	u.Set(userplatformquota.FieldMonthlyUsageCny, v)
 	return u
 }
 
-// UpdateMonthlyUsageUsd sets the "monthly_usage_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsert) UpdateMonthlyUsageUsd() *UserPlatformQuotaUpsert {
-	u.SetExcluded(userplatformquota.FieldMonthlyUsageUsd)
+// UpdateMonthlyUsageCny sets the "monthly_usage_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsert) UpdateMonthlyUsageCny() *UserPlatformQuotaUpsert {
+	u.SetExcluded(userplatformquota.FieldMonthlyUsageCny)
 	return u
 }
 
-// AddMonthlyUsageUsd adds v to the "monthly_usage_usd" field.
-func (u *UserPlatformQuotaUpsert) AddMonthlyUsageUsd(v float64) *UserPlatformQuotaUpsert {
-	u.Add(userplatformquota.FieldMonthlyUsageUsd, v)
+// AddMonthlyUsageCny adds v to the "monthly_usage_cny" field.
+func (u *UserPlatformQuotaUpsert) AddMonthlyUsageCny(v float64) *UserPlatformQuotaUpsert {
+	u.Add(userplatformquota.FieldMonthlyUsageCny, v)
 	return u
 }
 
@@ -795,150 +795,150 @@ func (u *UserPlatformQuotaUpsertOne) UpdatePlatform() *UserPlatformQuotaUpsertOn
 	})
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (u *UserPlatformQuotaUpsertOne) SetDailyLimitUsd(v float64) *UserPlatformQuotaUpsertOne {
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (u *UserPlatformQuotaUpsertOne) SetDailyLimitCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetDailyLimitUsd(v)
+		s.SetDailyLimitCny(v)
 	})
 }
 
-// AddDailyLimitUsd adds v to the "daily_limit_usd" field.
-func (u *UserPlatformQuotaUpsertOne) AddDailyLimitUsd(v float64) *UserPlatformQuotaUpsertOne {
+// AddDailyLimitCny adds v to the "daily_limit_cny" field.
+func (u *UserPlatformQuotaUpsertOne) AddDailyLimitCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddDailyLimitUsd(v)
+		s.AddDailyLimitCny(v)
 	})
 }
 
-// UpdateDailyLimitUsd sets the "daily_limit_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertOne) UpdateDailyLimitUsd() *UserPlatformQuotaUpsertOne {
+// UpdateDailyLimitCny sets the "daily_limit_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertOne) UpdateDailyLimitCny() *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateDailyLimitUsd()
+		s.UpdateDailyLimitCny()
 	})
 }
 
-// ClearDailyLimitUsd clears the value of the "daily_limit_usd" field.
-func (u *UserPlatformQuotaUpsertOne) ClearDailyLimitUsd() *UserPlatformQuotaUpsertOne {
+// ClearDailyLimitCny clears the value of the "daily_limit_cny" field.
+func (u *UserPlatformQuotaUpsertOne) ClearDailyLimitCny() *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.ClearDailyLimitUsd()
+		s.ClearDailyLimitCny()
 	})
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertOne) SetWeeklyLimitUsd(v float64) *UserPlatformQuotaUpsertOne {
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertOne) SetWeeklyLimitCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetWeeklyLimitUsd(v)
+		s.SetWeeklyLimitCny(v)
 	})
 }
 
-// AddWeeklyLimitUsd adds v to the "weekly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertOne) AddWeeklyLimitUsd(v float64) *UserPlatformQuotaUpsertOne {
+// AddWeeklyLimitCny adds v to the "weekly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertOne) AddWeeklyLimitCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddWeeklyLimitUsd(v)
+		s.AddWeeklyLimitCny(v)
 	})
 }
 
-// UpdateWeeklyLimitUsd sets the "weekly_limit_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertOne) UpdateWeeklyLimitUsd() *UserPlatformQuotaUpsertOne {
+// UpdateWeeklyLimitCny sets the "weekly_limit_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertOne) UpdateWeeklyLimitCny() *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateWeeklyLimitUsd()
+		s.UpdateWeeklyLimitCny()
 	})
 }
 
-// ClearWeeklyLimitUsd clears the value of the "weekly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertOne) ClearWeeklyLimitUsd() *UserPlatformQuotaUpsertOne {
+// ClearWeeklyLimitCny clears the value of the "weekly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertOne) ClearWeeklyLimitCny() *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.ClearWeeklyLimitUsd()
+		s.ClearWeeklyLimitCny()
 	})
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertOne) SetMonthlyLimitUsd(v float64) *UserPlatformQuotaUpsertOne {
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertOne) SetMonthlyLimitCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetMonthlyLimitUsd(v)
+		s.SetMonthlyLimitCny(v)
 	})
 }
 
-// AddMonthlyLimitUsd adds v to the "monthly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertOne) AddMonthlyLimitUsd(v float64) *UserPlatformQuotaUpsertOne {
+// AddMonthlyLimitCny adds v to the "monthly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertOne) AddMonthlyLimitCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddMonthlyLimitUsd(v)
+		s.AddMonthlyLimitCny(v)
 	})
 }
 
-// UpdateMonthlyLimitUsd sets the "monthly_limit_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertOne) UpdateMonthlyLimitUsd() *UserPlatformQuotaUpsertOne {
+// UpdateMonthlyLimitCny sets the "monthly_limit_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertOne) UpdateMonthlyLimitCny() *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateMonthlyLimitUsd()
+		s.UpdateMonthlyLimitCny()
 	})
 }
 
-// ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertOne) ClearMonthlyLimitUsd() *UserPlatformQuotaUpsertOne {
+// ClearMonthlyLimitCny clears the value of the "monthly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertOne) ClearMonthlyLimitCny() *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.ClearMonthlyLimitUsd()
+		s.ClearMonthlyLimitCny()
 	})
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (u *UserPlatformQuotaUpsertOne) SetDailyUsageUsd(v float64) *UserPlatformQuotaUpsertOne {
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (u *UserPlatformQuotaUpsertOne) SetDailyUsageCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetDailyUsageUsd(v)
+		s.SetDailyUsageCny(v)
 	})
 }
 
-// AddDailyUsageUsd adds v to the "daily_usage_usd" field.
-func (u *UserPlatformQuotaUpsertOne) AddDailyUsageUsd(v float64) *UserPlatformQuotaUpsertOne {
+// AddDailyUsageCny adds v to the "daily_usage_cny" field.
+func (u *UserPlatformQuotaUpsertOne) AddDailyUsageCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddDailyUsageUsd(v)
+		s.AddDailyUsageCny(v)
 	})
 }
 
-// UpdateDailyUsageUsd sets the "daily_usage_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertOne) UpdateDailyUsageUsd() *UserPlatformQuotaUpsertOne {
+// UpdateDailyUsageCny sets the "daily_usage_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertOne) UpdateDailyUsageCny() *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateDailyUsageUsd()
+		s.UpdateDailyUsageCny()
 	})
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (u *UserPlatformQuotaUpsertOne) SetWeeklyUsageUsd(v float64) *UserPlatformQuotaUpsertOne {
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (u *UserPlatformQuotaUpsertOne) SetWeeklyUsageCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetWeeklyUsageUsd(v)
+		s.SetWeeklyUsageCny(v)
 	})
 }
 
-// AddWeeklyUsageUsd adds v to the "weekly_usage_usd" field.
-func (u *UserPlatformQuotaUpsertOne) AddWeeklyUsageUsd(v float64) *UserPlatformQuotaUpsertOne {
+// AddWeeklyUsageCny adds v to the "weekly_usage_cny" field.
+func (u *UserPlatformQuotaUpsertOne) AddWeeklyUsageCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddWeeklyUsageUsd(v)
+		s.AddWeeklyUsageCny(v)
 	})
 }
 
-// UpdateWeeklyUsageUsd sets the "weekly_usage_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertOne) UpdateWeeklyUsageUsd() *UserPlatformQuotaUpsertOne {
+// UpdateWeeklyUsageCny sets the "weekly_usage_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertOne) UpdateWeeklyUsageCny() *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateWeeklyUsageUsd()
+		s.UpdateWeeklyUsageCny()
 	})
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (u *UserPlatformQuotaUpsertOne) SetMonthlyUsageUsd(v float64) *UserPlatformQuotaUpsertOne {
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (u *UserPlatformQuotaUpsertOne) SetMonthlyUsageCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetMonthlyUsageUsd(v)
+		s.SetMonthlyUsageCny(v)
 	})
 }
 
-// AddMonthlyUsageUsd adds v to the "monthly_usage_usd" field.
-func (u *UserPlatformQuotaUpsertOne) AddMonthlyUsageUsd(v float64) *UserPlatformQuotaUpsertOne {
+// AddMonthlyUsageCny adds v to the "monthly_usage_cny" field.
+func (u *UserPlatformQuotaUpsertOne) AddMonthlyUsageCny(v float64) *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddMonthlyUsageUsd(v)
+		s.AddMonthlyUsageCny(v)
 	})
 }
 
-// UpdateMonthlyUsageUsd sets the "monthly_usage_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertOne) UpdateMonthlyUsageUsd() *UserPlatformQuotaUpsertOne {
+// UpdateMonthlyUsageCny sets the "monthly_usage_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertOne) UpdateMonthlyUsageCny() *UserPlatformQuotaUpsertOne {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateMonthlyUsageUsd()
+		s.UpdateMonthlyUsageCny()
 	})
 }
 
@@ -1279,150 +1279,150 @@ func (u *UserPlatformQuotaUpsertBulk) UpdatePlatform() *UserPlatformQuotaUpsertB
 	})
 }
 
-// SetDailyLimitUsd sets the "daily_limit_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) SetDailyLimitUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// SetDailyLimitCny sets the "daily_limit_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) SetDailyLimitCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetDailyLimitUsd(v)
+		s.SetDailyLimitCny(v)
 	})
 }
 
-// AddDailyLimitUsd adds v to the "daily_limit_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) AddDailyLimitUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// AddDailyLimitCny adds v to the "daily_limit_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) AddDailyLimitCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddDailyLimitUsd(v)
+		s.AddDailyLimitCny(v)
 	})
 }
 
-// UpdateDailyLimitUsd sets the "daily_limit_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertBulk) UpdateDailyLimitUsd() *UserPlatformQuotaUpsertBulk {
+// UpdateDailyLimitCny sets the "daily_limit_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertBulk) UpdateDailyLimitCny() *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateDailyLimitUsd()
+		s.UpdateDailyLimitCny()
 	})
 }
 
-// ClearDailyLimitUsd clears the value of the "daily_limit_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) ClearDailyLimitUsd() *UserPlatformQuotaUpsertBulk {
+// ClearDailyLimitCny clears the value of the "daily_limit_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) ClearDailyLimitCny() *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.ClearDailyLimitUsd()
+		s.ClearDailyLimitCny()
 	})
 }
 
-// SetWeeklyLimitUsd sets the "weekly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) SetWeeklyLimitUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// SetWeeklyLimitCny sets the "weekly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) SetWeeklyLimitCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetWeeklyLimitUsd(v)
+		s.SetWeeklyLimitCny(v)
 	})
 }
 
-// AddWeeklyLimitUsd adds v to the "weekly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) AddWeeklyLimitUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// AddWeeklyLimitCny adds v to the "weekly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) AddWeeklyLimitCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddWeeklyLimitUsd(v)
+		s.AddWeeklyLimitCny(v)
 	})
 }
 
-// UpdateWeeklyLimitUsd sets the "weekly_limit_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertBulk) UpdateWeeklyLimitUsd() *UserPlatformQuotaUpsertBulk {
+// UpdateWeeklyLimitCny sets the "weekly_limit_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertBulk) UpdateWeeklyLimitCny() *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateWeeklyLimitUsd()
+		s.UpdateWeeklyLimitCny()
 	})
 }
 
-// ClearWeeklyLimitUsd clears the value of the "weekly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) ClearWeeklyLimitUsd() *UserPlatformQuotaUpsertBulk {
+// ClearWeeklyLimitCny clears the value of the "weekly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) ClearWeeklyLimitCny() *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.ClearWeeklyLimitUsd()
+		s.ClearWeeklyLimitCny()
 	})
 }
 
-// SetMonthlyLimitUsd sets the "monthly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) SetMonthlyLimitUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// SetMonthlyLimitCny sets the "monthly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) SetMonthlyLimitCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetMonthlyLimitUsd(v)
+		s.SetMonthlyLimitCny(v)
 	})
 }
 
-// AddMonthlyLimitUsd adds v to the "monthly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) AddMonthlyLimitUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// AddMonthlyLimitCny adds v to the "monthly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) AddMonthlyLimitCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddMonthlyLimitUsd(v)
+		s.AddMonthlyLimitCny(v)
 	})
 }
 
-// UpdateMonthlyLimitUsd sets the "monthly_limit_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertBulk) UpdateMonthlyLimitUsd() *UserPlatformQuotaUpsertBulk {
+// UpdateMonthlyLimitCny sets the "monthly_limit_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertBulk) UpdateMonthlyLimitCny() *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateMonthlyLimitUsd()
+		s.UpdateMonthlyLimitCny()
 	})
 }
 
-// ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) ClearMonthlyLimitUsd() *UserPlatformQuotaUpsertBulk {
+// ClearMonthlyLimitCny clears the value of the "monthly_limit_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) ClearMonthlyLimitCny() *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.ClearMonthlyLimitUsd()
+		s.ClearMonthlyLimitCny()
 	})
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) SetDailyUsageUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) SetDailyUsageCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetDailyUsageUsd(v)
+		s.SetDailyUsageCny(v)
 	})
 }
 
-// AddDailyUsageUsd adds v to the "daily_usage_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) AddDailyUsageUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// AddDailyUsageCny adds v to the "daily_usage_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) AddDailyUsageCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddDailyUsageUsd(v)
+		s.AddDailyUsageCny(v)
 	})
 }
 
-// UpdateDailyUsageUsd sets the "daily_usage_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertBulk) UpdateDailyUsageUsd() *UserPlatformQuotaUpsertBulk {
+// UpdateDailyUsageCny sets the "daily_usage_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertBulk) UpdateDailyUsageCny() *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateDailyUsageUsd()
+		s.UpdateDailyUsageCny()
 	})
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) SetWeeklyUsageUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) SetWeeklyUsageCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetWeeklyUsageUsd(v)
+		s.SetWeeklyUsageCny(v)
 	})
 }
 
-// AddWeeklyUsageUsd adds v to the "weekly_usage_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) AddWeeklyUsageUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// AddWeeklyUsageCny adds v to the "weekly_usage_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) AddWeeklyUsageCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddWeeklyUsageUsd(v)
+		s.AddWeeklyUsageCny(v)
 	})
 }
 
-// UpdateWeeklyUsageUsd sets the "weekly_usage_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertBulk) UpdateWeeklyUsageUsd() *UserPlatformQuotaUpsertBulk {
+// UpdateWeeklyUsageCny sets the "weekly_usage_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertBulk) UpdateWeeklyUsageCny() *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateWeeklyUsageUsd()
+		s.UpdateWeeklyUsageCny()
 	})
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) SetMonthlyUsageUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) SetMonthlyUsageCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.SetMonthlyUsageUsd(v)
+		s.SetMonthlyUsageCny(v)
 	})
 }
 
-// AddMonthlyUsageUsd adds v to the "monthly_usage_usd" field.
-func (u *UserPlatformQuotaUpsertBulk) AddMonthlyUsageUsd(v float64) *UserPlatformQuotaUpsertBulk {
+// AddMonthlyUsageCny adds v to the "monthly_usage_cny" field.
+func (u *UserPlatformQuotaUpsertBulk) AddMonthlyUsageCny(v float64) *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.AddMonthlyUsageUsd(v)
+		s.AddMonthlyUsageCny(v)
 	})
 }
 
-// UpdateMonthlyUsageUsd sets the "monthly_usage_usd" field to the value that was provided on create.
-func (u *UserPlatformQuotaUpsertBulk) UpdateMonthlyUsageUsd() *UserPlatformQuotaUpsertBulk {
+// UpdateMonthlyUsageCny sets the "monthly_usage_cny" field to the value that was provided on create.
+func (u *UserPlatformQuotaUpsertBulk) UpdateMonthlyUsageCny() *UserPlatformQuotaUpsertBulk {
 	return u.Update(func(s *UserPlatformQuotaUpsert) {
-		s.UpdateMonthlyUsageUsd()
+		s.UpdateMonthlyUsageCny()
 	})
 }
 

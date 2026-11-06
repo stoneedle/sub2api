@@ -75,8 +75,6 @@ func TestNativeImportedGiftHTTPRedemptionPreservesMoneyWithoutRechargeRebate(t *
 	require.NoError(t, err)
 	m.BundleSHA256 = hash
 	userMap.BundleSHA256 = m.BundleSHA256
-	m.USDPerCNY = "1"
-	userMap.USDPerCNY = "1" // fictional fixture units, not approved FX
 	users, err := ImportUsers(ctx, db, b, userMap, true)
 	require.NoError(t, err)
 	for _, id := range users.UserIDs {

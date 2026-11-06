@@ -13,14 +13,13 @@ import (
 
 type GiftMapping struct {
 	BundleSHA256 string `json:"bundle_sha256"`
-	USDPerCNY    string `json:"usd_per_cny"`
 }
 type PlannedGift struct {
 	SourceID      int64      `json:"source_redemption_id"`
 	CreatorID     int64      `json:"source_creator_user_id"`
 	SourceQuota   string     `json:"source_quota"`
 	SourceGiftCNY string     `json:"source_gift_cny"`
-	Amount        string     `json:"native_gift_value"`
+	Amount        string     `json:"native_gift_value_cny"`
 	Status        string     `json:"native_status"`
 	CreatedAt     time.Time  `json:"created_at"`
 	ExpiresAt     *time.Time `json:"expires_at,omitempty"`
@@ -29,10 +28,9 @@ type PlannedGift struct {
 }
 type GiftPlan struct {
 	BundleSHA256    string           `json:"bundle_sha256"`
-	USDPerCNY       string           `json:"usd_per_cny"`
 	Gifts           []PlannedGift    `json:"gifts"`
 	Archived        map[int64]string `json:"archived_source_redemptions"`
-	AvailableAmount string           `json:"native_available_gift_total"`
+	AvailableAmount string           `json:"native_available_gift_total_cny"`
 	Findings        []Finding        `json:"requires_resolution"`
 	Ready           bool             `json:"ready_for_native_gift_import"`
 }
@@ -63,22 +61,18 @@ func PlanGifts(b Bundle, m GiftMapping) (*GiftPlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	per, err := strconv.ParseInt(wallet.QuotaPerCredit, 10, 64)
+	perCNY, err := strconv.ParseInt(wallet.QuotaPerCNY, 10, 64)
 	if err != nil {
 		return nil, err
 	}
-	p := &GiftPlan{BundleSHA256: hash, USDPerCNY: m.USDPerCNY, Gifts: []PlannedGift{}, Archived: map[int64]string{}, Findings: []Finding{}}
-	factor, err := decimal.NewFromString(m.USDPerCNY)
-	validFX := err == nil && factor.IsPositive() && factor.Exponent() >= -8 && factor.Exponent() <= 8
-	if !validFX {
-		p.Findings = append(p.Findings, Finding{Code: "EXPLICIT_FX_REQUIRED", Detail: "gift currency conversion requires reviewed usd_per_cny; no default or rounding"})
-	} else if _, err := targetAmount(1, per, factor); err != nil {
+	p := &GiftPlan{BundleSHA256: hash, Gifts: []PlannedGift{}, Archived: map[int64]string{}, Findings: []Finding{}}
+	if _, err := targetAmount(1, perCNY); err != nil {
 		return nil, err
 	}
 	// Classification is shared with the outstanding-rights owner, not recreated
 	// by an importer with different expiry/used/deleted semantics.
 	obligations := &ObligationPlan{ObservedAt: observed, HistoricalCounts: map[string]int{}}
-	if err := planRedemptionObligations(b, obligations, per); err != nil {
+	if err := planRedemptionObligations(b, obligations, perCNY); err != nil {
 		return nil, err
 	}
 	for _, f := range obligations.Findings {
@@ -103,11 +97,8 @@ func PlanGifts(b Bundle, m GiftMapping) (*GiftPlan, error) {
 		if r.Status != 1 && r.Status != 2 {
 			continue
 		}
-		if !validFX {
-			continue
-		}
 		raw := source[r.SourceID]
-		amount, err := targetAmount(raw.Quota, per, factor)
+		amount, err := targetAmount(raw.Quota, perCNY)
 		if err != nil || !amount.IsPositive() {
 			p.Findings = append(p.Findings, Finding{Code: "GIFT_VALUE_CONVERSION_REQUIRED", Detail: fmt.Sprintf("gift row %d needs a positive exact native ledger amount", r.SourceID)})
 			continue
@@ -134,7 +125,7 @@ func PlanGifts(b Bundle, m GiftMapping) (*GiftPlan, error) {
 			status = service.StatusDisabled
 		}
 		value, _ := amount.Float64()
-		native := service.RedeemCode{Code: raw.Key, Type: service.RedeemTypeBalanceGift, Value: value, Status: status, CreatedAt: time.Unix(raw.CreatedAt, 0).UTC(), ExpiresAt: expires, Notes: fmt.Sprintf("newapi gift source=%s row=%d issuer=%d fx=%s", hash, r.SourceID, r.CreatorID, factor.String())}
+		native := service.RedeemCode{Code: raw.Key, Type: service.RedeemTypeBalanceGift, Value: value, Status: status, CreatedAt: time.Unix(raw.CreatedAt, 0).UTC(), ExpiresAt: expires, Notes: fmt.Sprintf("newapi gift source=%s row=%d issuer=%d quota_per_cny=%d", hash, r.SourceID, r.CreatorID, perCNY)}
 		p.Gifts = append(p.Gifts, PlannedGift{SourceID: r.SourceID, CreatorID: r.CreatorID, SourceQuota: r.Quota, SourceGiftCNY: r.GiftCNY, Amount: amount.StringFixed(8), Status: status, CreatedAt: native.CreatedAt, ExpiresAt: expires, Native: native})
 		if status == service.StatusUnused {
 			total = total.Add(amount)

@@ -240,9 +240,9 @@ type CreateGroupInput struct {
 	RateMultiplier            float64
 	IsExclusive               bool
 	SubscriptionType          string   // standard/subscription
-	DailyLimitUSD             *float64 // 日限额 (USD)
-	WeeklyLimitUSD            *float64 // 周限额 (USD)
-	MonthlyLimitUSD           *float64 // 月限额 (USD)
+	DailyLimitCNY             *float64 // 日限额 (CNY)
+	WeeklyLimitCNY            *float64 // 周限额 (CNY)
+	MonthlyLimitCNY           *float64 // 月限额 (CNY)
 	LongContextPricingEnabled bool
 	ModelPricing              []ChannelModelPricing
 	// 图片生成计费配置（仅 antigravity 平台使用）
@@ -267,7 +267,7 @@ type CreateGroupInput struct {
 	VideoPrice1080P    *float64
 	// VideoModelPrices 可选按模型族×分辨率覆盖视频每秒单价。
 	VideoModelPrices map[string]map[string]float64
-	// Codex alpha/search 网页搜索单次价格（USD/次，仅 openai 平台使用）；nil/负数按默认价 0.01 处理
+	// Codex alpha/search 网页搜索单次价格（CNY/次，仅 openai 平台使用）；nil/负数按默认价 0.01 处理
 	WebSearchPricePerCall *float64
 	// 搜索工具单价 per 1k
 	SearchPricePer1k *float64
@@ -322,9 +322,9 @@ type UpdateGroupInput struct {
 	IsExclusive               *bool
 	Status                    string
 	SubscriptionType          string   // standard/subscription
-	DailyLimitUSD             *float64 // 日限额 (USD)
-	WeeklyLimitUSD            *float64 // 周限额 (USD)
-	MonthlyLimitUSD           *float64 // 月限额 (USD)
+	DailyLimitCNY             *float64 // 日限额 (CNY)
+	WeeklyLimitCNY            *float64 // 周限额 (CNY)
+	MonthlyLimitCNY           *float64 // 月限额 (CNY)
 	LongContextPricingEnabled *bool
 	ModelPricing              *[]ChannelModelPricing
 	// 图片生成计费配置（仅 antigravity 平台使用）
@@ -349,7 +349,7 @@ type UpdateGroupInput struct {
 	VideoPrice1080P    *float64
 	// VideoModelPrices 可选按模型族×分辨率覆盖；nil 表示不修改，空 map 表示清除。
 	VideoModelPrices map[string]map[string]float64
-	// Codex alpha/search 网页搜索单次价格（USD/次）；nil 表示不修改，负数表示清除回默认价 0.01
+	// Codex alpha/search 网页搜索单次价格（CNY/次）；nil 表示不修改，负数表示清除回默认价 0.01
 	WebSearchPricePerCall *float64
 	// 搜索工具单价；nil 不修改，负数清除
 	SearchPricePer1k *float64

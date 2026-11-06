@@ -45,11 +45,9 @@ func accessBundleFixture(t *testing.T) (Bundle, UserMapping, AccessMapping) {
 	b.Inventory.RowCounts["options"] = int64(len(options))
 	users, err := UserMappingTemplate(b)
 	require.NoError(t, err)
-	users.USDPerCNY = "0.14"
 	users.LegacyRights = "archive-for-separate-settlement"
 	m, err := AccessMappingTemplate(b)
 	require.NoError(t, err)
-	m.USDPerCNY = users.USDPerCNY
 	m.UserIDs = map[int64]int64{1: 901, 2: 902}
 	m.GroupIDs = map[string]int64{"default": 101, "vip": 102, "blocked": 103, "pro": 104}
 	return b, users, m
@@ -64,8 +62,8 @@ func TestAccessPlanPreservesGrantsOverridesClientCredentialAndQuota(t *testing.T
 	assert.Equal(t, map[string]float64{"vip": 0.08, "pro": 0}, p.Users[0].Rates, "user-class overrides are absolute rates, including free rates")
 	assert.Equal(t, "sk-contract-key-one", p.Keys[0].Native.Key)
 	assert.Equal(t, "default", p.Keys[0].Group)
-	assert.Equal(t, "0.28000000", p.Keys[0].Quota, "native limit is used + remaining, not just remaining")
-	assert.Equal(t, "0.03500000", p.Keys[0].QuotaUsed)
+	assert.Equal(t, "2.00000000", p.Keys[0].Quota, "native limit is used + remaining, not just remaining")
+	assert.Equal(t, "0.25000000", p.Keys[0].QuotaUsed)
 	assert.Equal(t, []string{"127.0.0.1", "192.0.2.0/24"}, p.Keys[0].Native.IPWhitelist)
 	assert.True(t, p.Keys[3].Native.IsExpired())
 	assert.Equal(t, service.StatusAPIKeyQuotaExhausted, p.Keys[4].Native.Status)
@@ -121,7 +119,6 @@ func TestAccessRefusesAmbiguousPolicyUnmappedRightsAndUnlimitedConversion(t *tes
 			b.Tables["tokens"].rows[0] = raw
 		}, false},
 		{"unknown-disposition", func(b *Bundle, m *AccessMapping) { m.ArchiveKeys[999] = "not present" }, true},
-		{"missing-fx", func(b *Bundle, m *AccessMapping) { m.USDPerCNY = "" }, false},
 		{"ambiguous-prefix", func(b *Bundle, m *AccessMapping) { m.ClientKeyFormat = "both" }, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

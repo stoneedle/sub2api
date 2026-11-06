@@ -81,10 +81,10 @@ func TestPlanWalletReconcilesEveryOwnerIncludingDeletedAndNegative(t *testing.T)
 		_, err := PlanWallet(bad)
 		require.ErrorContains(t, err, "do not match")
 	})
-	t.Run("no implicit currency conversion", func(t *testing.T) {
-		bad := inv
-		bad.MonetaryOptions = map[string]string{"QuotaPerUnit": "500000", "USDExchangeRate": "7.3"}
-		_, err := PlanWallet(bad)
-		require.ErrorContains(t, err, "R=1")
+	t.Run("a foreign source denomination is not silently relabeled CNY", func(t *testing.T) {
+		withSourceRate := inv
+		withSourceRate.MonetaryOptions = map[string]string{"QuotaPerUnit": "500000", "USDExchangeRate": "7.3"}
+		_, err := PlanWallet(withSourceRate)
+		require.ErrorContains(t, err, "CNY-denominated")
 	})
 }

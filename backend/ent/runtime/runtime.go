@@ -2447,18 +2447,18 @@ func init() {
 			return nil
 		}
 	}()
-	// userplatformquotaDescDailyUsageUsd is the schema descriptor for daily_usage_usd field.
-	userplatformquotaDescDailyUsageUsd := userplatformquotaFields[5].Descriptor()
-	// userplatformquota.DefaultDailyUsageUsd holds the default value on creation for the daily_usage_usd field.
-	userplatformquota.DefaultDailyUsageUsd = userplatformquotaDescDailyUsageUsd.Default.(float64)
-	// userplatformquotaDescWeeklyUsageUsd is the schema descriptor for weekly_usage_usd field.
-	userplatformquotaDescWeeklyUsageUsd := userplatformquotaFields[6].Descriptor()
-	// userplatformquota.DefaultWeeklyUsageUsd holds the default value on creation for the weekly_usage_usd field.
-	userplatformquota.DefaultWeeklyUsageUsd = userplatformquotaDescWeeklyUsageUsd.Default.(float64)
-	// userplatformquotaDescMonthlyUsageUsd is the schema descriptor for monthly_usage_usd field.
-	userplatformquotaDescMonthlyUsageUsd := userplatformquotaFields[7].Descriptor()
-	// userplatformquota.DefaultMonthlyUsageUsd holds the default value on creation for the monthly_usage_usd field.
-	userplatformquota.DefaultMonthlyUsageUsd = userplatformquotaDescMonthlyUsageUsd.Default.(float64)
+	// userplatformquotaDescDailyUsageCny is the schema descriptor for daily_usage_cny field.
+	userplatformquotaDescDailyUsageCny := userplatformquotaFields[5].Descriptor()
+	// userplatformquota.DefaultDailyUsageCny holds the default value on creation for the daily_usage_cny field.
+	userplatformquota.DefaultDailyUsageCny = userplatformquotaDescDailyUsageCny.Default.(float64)
+	// userplatformquotaDescWeeklyUsageCny is the schema descriptor for weekly_usage_cny field.
+	userplatformquotaDescWeeklyUsageCny := userplatformquotaFields[6].Descriptor()
+	// userplatformquota.DefaultWeeklyUsageCny holds the default value on creation for the weekly_usage_cny field.
+	userplatformquota.DefaultWeeklyUsageCny = userplatformquotaDescWeeklyUsageCny.Default.(float64)
+	// userplatformquotaDescMonthlyUsageCny is the schema descriptor for monthly_usage_cny field.
+	userplatformquotaDescMonthlyUsageCny := userplatformquotaFields[7].Descriptor()
+	// userplatformquota.DefaultMonthlyUsageCny holds the default value on creation for the monthly_usage_cny field.
+	userplatformquota.DefaultMonthlyUsageCny = userplatformquotaDescMonthlyUsageCny.Default.(float64)
 	usersubscriptionMixin := schema.UserSubscription{}.Mixin()
 	usersubscriptionMixinHooks1 := usersubscriptionMixin[1].Hooks()
 	usersubscription.Hooks[0] = usersubscriptionMixinHooks1[0]
@@ -2484,18 +2484,18 @@ func init() {
 	usersubscription.DefaultStatus = usersubscriptionDescStatus.Default.(string)
 	// usersubscription.StatusValidator is a validator for the "status" field. It is called by the builders before save.
 	usersubscription.StatusValidator = usersubscriptionDescStatus.Validators[0].(func(string) error)
-	// usersubscriptionDescDailyUsageUsd is the schema descriptor for daily_usage_usd field.
-	usersubscriptionDescDailyUsageUsd := usersubscriptionFields[8].Descriptor()
-	// usersubscription.DefaultDailyUsageUsd holds the default value on creation for the daily_usage_usd field.
-	usersubscription.DefaultDailyUsageUsd = usersubscriptionDescDailyUsageUsd.Default.(float64)
-	// usersubscriptionDescWeeklyUsageUsd is the schema descriptor for weekly_usage_usd field.
-	usersubscriptionDescWeeklyUsageUsd := usersubscriptionFields[9].Descriptor()
-	// usersubscription.DefaultWeeklyUsageUsd holds the default value on creation for the weekly_usage_usd field.
-	usersubscription.DefaultWeeklyUsageUsd = usersubscriptionDescWeeklyUsageUsd.Default.(float64)
-	// usersubscriptionDescMonthlyUsageUsd is the schema descriptor for monthly_usage_usd field.
-	usersubscriptionDescMonthlyUsageUsd := usersubscriptionFields[10].Descriptor()
-	// usersubscription.DefaultMonthlyUsageUsd holds the default value on creation for the monthly_usage_usd field.
-	usersubscription.DefaultMonthlyUsageUsd = usersubscriptionDescMonthlyUsageUsd.Default.(float64)
+	// usersubscriptionDescDailyUsageCny is the schema descriptor for daily_usage_cny field.
+	usersubscriptionDescDailyUsageCny := usersubscriptionFields[8].Descriptor()
+	// usersubscription.DefaultDailyUsageCny holds the default value on creation for the daily_usage_cny field.
+	usersubscription.DefaultDailyUsageCny = usersubscriptionDescDailyUsageCny.Default.(float64)
+	// usersubscriptionDescWeeklyUsageCny is the schema descriptor for weekly_usage_cny field.
+	usersubscriptionDescWeeklyUsageCny := usersubscriptionFields[9].Descriptor()
+	// usersubscription.DefaultWeeklyUsageCny holds the default value on creation for the weekly_usage_cny field.
+	usersubscription.DefaultWeeklyUsageCny = usersubscriptionDescWeeklyUsageCny.Default.(float64)
+	// usersubscriptionDescMonthlyUsageCny is the schema descriptor for monthly_usage_cny field.
+	usersubscriptionDescMonthlyUsageCny := usersubscriptionFields[10].Descriptor()
+	// usersubscription.DefaultMonthlyUsageCny holds the default value on creation for the monthly_usage_cny field.
+	usersubscription.DefaultMonthlyUsageCny = usersubscriptionDescMonthlyUsageCny.Default.(float64)
 	// usersubscriptionDescAssignedAt is the schema descriptor for assigned_at field.
 	usersubscriptionDescAssignedAt := usersubscriptionFields[12].Descriptor()
 	// usersubscription.DefaultAssignedAt holds the default value on creation for the assigned_at field.

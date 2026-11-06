@@ -40,7 +40,6 @@ export interface PaymentConfig {
   order_timeout_minutes: number
   balance_disabled: boolean
   balance_recharge_multiplier: number
-  subscription_usd_to_cny_rate: number
   enabled_payment_types: PaymentType[]
   help_image_url: string
   help_text: string
@@ -74,8 +73,6 @@ export interface CheckoutInfoResponse {
   plans: SubscriptionPlan[]
   balance_disabled: boolean
   balance_recharge_multiplier: number
-  /** Subscription CNY conversion rate (1 USD = X CNY); 0 = disabled, plan price is charged as-is */
-  subscription_usd_to_cny_rate: number
   recharge_fee_rate: number
   /** 充值赠送阶梯（按 min_amount 升序）；缺失/空数组 = 不赠送 */
   recharge_bonus_tiers?: RechargeBonusTier[]
@@ -101,7 +98,7 @@ export interface PaymentOrder {
   pay_amount: number
   currency?: string
   fee_rate: number
-  /** 充值赠送额度（USD），已计入 amount */
+  /** 充值赠送余额（CNY），已计入 amount */
   bonus_amount?: number
   payment_type: string
   out_trade_no: string
@@ -132,16 +129,16 @@ export interface SubscriptionPlan {
   peak_start?: string
   peak_end?: string
   peak_rate_multiplier?: number
-  daily_limit_usd?: number | null
-  weekly_limit_usd?: number | null
-  monthly_limit_usd?: number | null
+  daily_limit_cny?: number | null
+  weekly_limit_cny?: number | null
+  monthly_limit_cny?: number | null
   supported_model_scopes?: string[]
   name: string
   description: string
   price: number
   original_price?: number
-  /** Display-only ISO 4217 currency label (e.g. "NZD"); empty means no label */
-  currency?: string
+  /** Subscription plans are priced in CNY. */
+  currency?: 'CNY'
   validity_days: number
   validity_unit: string
   /** Stored as JSON string in backend; API layer should parse before use */

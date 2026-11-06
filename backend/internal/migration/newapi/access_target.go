@@ -224,17 +224,16 @@ func accessOwner(ctx context.Context, c *ent.Client, u PlannedAccessUser, m Acce
 	if native.Username != u.Source.Username || native.PasswordHash != u.Source.Password || native.Status != expectedStatus || !native.RestrictPublicGroups || (native.Role == service.RoleAdmin && u.Source.Role != 100) {
 		return nil, fmt.Errorf("native ownership/permission mismatch for source user %d", u.SourceID)
 	}
-	per, err := strconv.ParseInt(b.Inventory.MonetaryOptions["QuotaPerUnit"], 10, 64)
+	perCNY, err := strconv.ParseInt(b.Inventory.MonetaryOptions["QuotaPerUnit"], 10, 64)
 	if err != nil {
 		return nil, err
 	}
-	fx, _ := decimal.NewFromString(m.USDPerCNY)
-	balance, err := targetAmount(u.Source.Quota, per, fx)
+	balance, err := targetAmount(u.Source.Quota, perCNY)
 	if err != nil {
 		return nil, err
 	}
 	if !decimal.NewFromFloat(native.Balance).Equal(balance) {
-		return nil, errors.New("access FX/initial wallet differs from the imported user wallet; this is an offline pre-activation operation")
+		return nil, errors.New("access CNY wallet amount differs from the imported user wallet; this is an offline pre-activation operation")
 	}
 	return native, nil
 }

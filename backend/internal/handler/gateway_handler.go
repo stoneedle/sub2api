@@ -1715,10 +1715,10 @@ func (h *GatewayHandler) usageQuotaLimited(c *gin.Context, ctx context.Context, 
 			"limit":     apiKey.Quota,
 			"used":      apiKey.QuotaUsed,
 			"remaining": remaining,
-			"unit":      "USD",
+			"unit":      "CNY",
 		}
 		resp["remaining"] = remaining
-		resp["unit"] = "USD"
+		resp["unit"] = "CNY"
 	}
 
 	// 速率限制信息（从 DB 获取实时用量）
@@ -1801,7 +1801,7 @@ func (h *GatewayHandler) usageUnrestricted(c *gin.Context, ctx context.Context, 
 			"mode":     "unrestricted",
 			"isValid":  true,
 			"planName": apiKey.Group.Name,
-			"unit":     "USD",
+			"unit":     "CNY",
 		}
 
 		// 订阅信息可能不在 context 中（/v1/usage 路径跳过了中间件的计费检查）
@@ -1810,12 +1810,12 @@ func (h *GatewayHandler) usageUnrestricted(c *gin.Context, ctx context.Context, 
 			remaining := h.calculateSubscriptionRemaining(apiKey.Group, subscription)
 			resp["remaining"] = remaining
 			resp["subscription"] = gin.H{
-				"daily_usage_usd":     subscription.DailyUsageUSD,
-				"weekly_usage_usd":    subscription.WeeklyUsageUSD,
-				"monthly_usage_usd":   subscription.MonthlyUsageUSD,
-				"daily_limit_usd":     apiKey.Group.DailyLimitUSD,
-				"weekly_limit_usd":    apiKey.Group.WeeklyLimitUSD,
-				"monthly_limit_usd":   apiKey.Group.MonthlyLimitUSD,
+				"daily_usage_cny":     subscription.DailyUsageCNY,
+				"weekly_usage_cny":    subscription.WeeklyUsageCNY,
+				"monthly_usage_cny":   subscription.MonthlyUsageCNY,
+				"daily_limit_cny":     apiKey.Group.DailyLimitCNY,
+				"weekly_limit_cny":    apiKey.Group.WeeklyLimitCNY,
+				"monthly_limit_cny":   apiKey.Group.MonthlyLimitCNY,
 				"weekly_window_start": subscription.WeeklyWindowStart,
 				"expires_at":          subscription.ExpiresAt,
 			}
@@ -1846,7 +1846,7 @@ func (h *GatewayHandler) usageUnrestricted(c *gin.Context, ctx context.Context, 
 		"isValid":   true,
 		"planName":  "钱包余额",
 		"remaining": latestUser.Balance,
-		"unit":      "USD",
+		"unit":      "CNY",
 		"balance":   latestUser.Balance,
 	}
 	if usageData != nil {
@@ -1870,7 +1870,7 @@ func (h *GatewayHandler) calculateSubscriptionRemaining(group *service.Group, su
 
 	// 检查日限额
 	if group.HasDailyLimit() {
-		remaining := *group.DailyLimitUSD - sub.DailyUsageUSD
+		remaining := *group.DailyLimitCNY - sub.DailyUsageCNY
 		if remaining <= 0 {
 			return 0
 		}
@@ -1879,7 +1879,7 @@ func (h *GatewayHandler) calculateSubscriptionRemaining(group *service.Group, su
 
 	// 检查周限额
 	if group.HasWeeklyLimit() {
-		remaining := *group.WeeklyLimitUSD - sub.WeeklyUsageUSD
+		remaining := *group.WeeklyLimitCNY - sub.WeeklyUsageCNY
 		if remaining <= 0 {
 			return 0
 		}
@@ -1888,7 +1888,7 @@ func (h *GatewayHandler) calculateSubscriptionRemaining(group *service.Group, su
 
 	// 检查月限额
 	if group.HasMonthlyLimit() {
-		remaining := *group.MonthlyLimitUSD - sub.MonthlyUsageUSD
+		remaining := *group.MonthlyLimitCNY - sub.MonthlyUsageCNY
 		if remaining <= 0 {
 			return 0
 		}

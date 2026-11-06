@@ -48,20 +48,20 @@ func TestCalculateProgress_DailyUsage(t *testing.T) {
 	sub := &UserSubscription{
 		ID:               1,
 		ExpiresAt:        now.Add(10 * 24 * time.Hour),
-		DailyUsageUSD:    3.0,
+		DailyUsageCNY:    3.0,
 		DailyWindowStart: ptrTime(dailyStart),
 	}
 	group := &Group{
 		Name:          "Pro",
-		DailyLimitUSD: ptrFloat64(10.0),
+		DailyLimitCNY: ptrFloat64(10.0),
 	}
 
 	progress := svc.calculateProgress(sub, group)
 
 	require.NotNil(t, progress.Daily, "有日限额和窗口时 Daily 不应为 nil")
-	assert.Equal(t, 10.0, progress.Daily.LimitUSD)
-	assert.Equal(t, 3.0, progress.Daily.UsedUSD)
-	assert.Equal(t, 7.0, progress.Daily.RemainingUSD)
+	assert.Equal(t, 10.0, progress.Daily.LimitCNY)
+	assert.Equal(t, 3.0, progress.Daily.UsedCNY)
+	assert.Equal(t, 7.0, progress.Daily.RemainingCNY)
 	assert.Equal(t, 30.0, progress.Daily.Percentage)
 	assert.Equal(t, dailyStart, progress.Daily.WindowStart)
 }
@@ -76,12 +76,12 @@ func TestCalculateProgress_DailyCardUsesExpiryAsDailyResetTime(t *testing.T) {
 		ID:               1,
 		StartsAt:         startsAt,
 		ExpiresAt:        expiresAt,
-		DailyUsageUSD:    3.0,
+		DailyUsageCNY:    3.0,
 		DailyWindowStart: ptrTime(dailyStart),
 	}
 	group := &Group{
 		Name:          "Daily",
-		DailyLimitUSD: ptrFloat64(10.0),
+		DailyLimitCNY: ptrFloat64(10.0),
 	}
 
 	progress := svc.calculateProgress(sub, group)
@@ -98,20 +98,20 @@ func TestCalculateProgress_WeeklyUsage(t *testing.T) {
 	sub := &UserSubscription{
 		ID:                1,
 		ExpiresAt:         now.Add(10 * 24 * time.Hour),
-		WeeklyUsageUSD:    25.0,
+		WeeklyUsageCNY:    25.0,
 		WeeklyWindowStart: ptrTime(weeklyStart),
 	}
 	group := &Group{
 		Name:           "Pro",
-		WeeklyLimitUSD: ptrFloat64(50.0),
+		WeeklyLimitCNY: ptrFloat64(50.0),
 	}
 
 	progress := svc.calculateProgress(sub, group)
 
 	require.NotNil(t, progress.Weekly, "有周限额和窗口时 Weekly 不应为 nil")
-	assert.Equal(t, 50.0, progress.Weekly.LimitUSD)
-	assert.Equal(t, 25.0, progress.Weekly.UsedUSD)
-	assert.Equal(t, 25.0, progress.Weekly.RemainingUSD)
+	assert.Equal(t, 50.0, progress.Weekly.LimitCNY)
+	assert.Equal(t, 25.0, progress.Weekly.UsedCNY)
+	assert.Equal(t, 25.0, progress.Weekly.RemainingCNY)
 	assert.Equal(t, 50.0, progress.Weekly.Percentage)
 }
 
@@ -126,12 +126,12 @@ func TestCalculateProgress_WeeklyResetsAt_LegacyMidnightAnchor(t *testing.T) {
 		ID:                1,
 		StartsAt:          startsAt,
 		ExpiresAt:         startsAt.AddDate(0, 0, 30),
-		WeeklyUsageUSD:    2000.18,
+		WeeklyUsageCNY:    2000.18,
 		WeeklyWindowStart: ptrTime(weeklyStart),
 	}
 	group := &Group{
 		Name:           "Pro",
-		WeeklyLimitUSD: ptrFloat64(2000.0),
+		WeeklyLimitCNY: ptrFloat64(2000.0),
 	}
 
 	progress := svc.calculateProgress(sub, group)
@@ -149,20 +149,20 @@ func TestCalculateProgress_MonthlyUsage(t *testing.T) {
 	sub := &UserSubscription{
 		ID:                 1,
 		ExpiresAt:          now.Add(10 * 24 * time.Hour),
-		MonthlyUsageUSD:    80.0,
+		MonthlyUsageCNY:    80.0,
 		MonthlyWindowStart: ptrTime(monthlyStart),
 	}
 	group := &Group{
 		Name:            "Enterprise",
-		MonthlyLimitUSD: ptrFloat64(100.0),
+		MonthlyLimitCNY: ptrFloat64(100.0),
 	}
 
 	progress := svc.calculateProgress(sub, group)
 
 	require.NotNil(t, progress.Monthly, "有月限额和窗口时 Monthly 不应为 nil")
-	assert.Equal(t, 100.0, progress.Monthly.LimitUSD)
-	assert.Equal(t, 80.0, progress.Monthly.UsedUSD)
-	assert.Equal(t, 20.0, progress.Monthly.RemainingUSD)
+	assert.Equal(t, 100.0, progress.Monthly.LimitCNY)
+	assert.Equal(t, 80.0, progress.Monthly.UsedCNY)
+	assert.Equal(t, 20.0, progress.Monthly.RemainingCNY)
 	assert.Equal(t, 80.0, progress.Monthly.Percentage)
 }
 
@@ -173,19 +173,19 @@ func TestCalculateProgress_OverLimit_ClampedTo100Percent(t *testing.T) {
 	sub := &UserSubscription{
 		ID:               1,
 		ExpiresAt:        now.Add(10 * 24 * time.Hour),
-		DailyUsageUSD:    15.0, // 超过限额
+		DailyUsageCNY:    15.0, // 超过限额
 		DailyWindowStart: ptrTime(now.Add(-1 * time.Hour)),
 	}
 	group := &Group{
 		Name:          "Pro",
-		DailyLimitUSD: ptrFloat64(10.0),
+		DailyLimitCNY: ptrFloat64(10.0),
 	}
 
 	progress := svc.calculateProgress(sub, group)
 
 	require.NotNil(t, progress.Daily)
 	assert.Equal(t, 100.0, progress.Daily.Percentage, "超额使用应被截断为 100%")
-	assert.Equal(t, 0.0, progress.Daily.RemainingUSD, "超额使用时剩余应为 0")
+	assert.Equal(t, 0.0, progress.Daily.RemainingCNY, "超额使用时剩余应为 0")
 }
 
 func TestCalculateProgress_NoWindowStart_NoProgress(t *testing.T) {
@@ -196,13 +196,13 @@ func TestCalculateProgress_NoWindowStart_NoProgress(t *testing.T) {
 	sub := &UserSubscription{
 		ID:             1,
 		ExpiresAt:      now.Add(10 * 24 * time.Hour),
-		DailyUsageUSD:  0,
-		WeeklyUsageUSD: 0,
+		DailyUsageCNY:  0,
+		WeeklyUsageCNY: 0,
 	}
 	group := &Group{
 		Name:           "Pro",
-		DailyLimitUSD:  ptrFloat64(10.0),
-		WeeklyLimitUSD: ptrFloat64(50.0),
+		DailyLimitCNY:  ptrFloat64(10.0),
+		WeeklyLimitCNY: ptrFloat64(50.0),
 	}
 
 	progress := svc.calculateProgress(sub, group)
@@ -218,18 +218,18 @@ func TestCalculateProgress_AllLimits(t *testing.T) {
 	sub := &UserSubscription{
 		ID:                 1,
 		ExpiresAt:          now.Add(10 * 24 * time.Hour),
-		DailyUsageUSD:      5.0,
-		WeeklyUsageUSD:     20.0,
-		MonthlyUsageUSD:    60.0,
+		DailyUsageCNY:      5.0,
+		WeeklyUsageCNY:     20.0,
+		MonthlyUsageCNY:    60.0,
 		DailyWindowStart:   ptrTime(now.Add(-6 * time.Hour)),
 		WeeklyWindowStart:  ptrTime(now.Add(-3 * 24 * time.Hour)),
 		MonthlyWindowStart: ptrTime(now.Add(-15 * 24 * time.Hour)),
 	}
 	group := &Group{
 		Name:            "Full",
-		DailyLimitUSD:   ptrFloat64(10.0),
-		WeeklyLimitUSD:  ptrFloat64(50.0),
-		MonthlyLimitUSD: ptrFloat64(100.0),
+		DailyLimitCNY:   ptrFloat64(10.0),
+		WeeklyLimitCNY:  ptrFloat64(50.0),
+		MonthlyLimitCNY: ptrFloat64(100.0),
 	}
 
 	progress := svc.calculateProgress(sub, group)
@@ -265,12 +265,12 @@ func TestCalculateProgress_ResetsInSeconds_NotNegative(t *testing.T) {
 	sub := &UserSubscription{
 		ID:               1,
 		ExpiresAt:        time.Now().Add(10 * 24 * time.Hour),
-		DailyUsageUSD:    1.0,
+		DailyUsageCNY:    1.0,
 		DailyWindowStart: ptrTime(pastStart),
 	}
 	group := &Group{
 		Name:          "Test",
-		DailyLimitUSD: ptrFloat64(10.0),
+		DailyLimitCNY: ptrFloat64(10.0),
 	}
 
 	progress := svc.calculateProgress(sub, group)

@@ -100,14 +100,14 @@ func mustCreateGroup(t *testing.T, client *dbent.Client, g *service.Group) *serv
 	if g.Description != "" {
 		create.SetDescription(g.Description)
 	}
-	if g.DailyLimitUSD != nil {
-		create.SetDailyLimitUsd(*g.DailyLimitUSD)
+	if g.DailyLimitCNY != nil {
+		create.SetDailyLimitCny(*g.DailyLimitCNY)
 	}
-	if g.WeeklyLimitUSD != nil {
-		create.SetWeeklyLimitUsd(*g.WeeklyLimitUSD)
+	if g.WeeklyLimitCNY != nil {
+		create.SetWeeklyLimitCny(*g.WeeklyLimitCNY)
 	}
-	if g.MonthlyLimitUSD != nil {
-		create.SetMonthlyLimitUsd(*g.MonthlyLimitUSD)
+	if g.MonthlyLimitCNY != nil {
+		create.SetMonthlyLimitCny(*g.MonthlyLimitCNY)
 	}
 	if !g.CreatedAt.IsZero() {
 		create.SetCreatedAt(g.CreatedAt)
@@ -405,9 +405,9 @@ func mustCreateSubscription(t *testing.T, client *dbent.Client, s *service.UserS
 		SetStatus(s.Status).
 		SetAssignedAt(s.AssignedAt).
 		SetNotes(s.Notes).
-		SetDailyUsageUsd(s.DailyUsageUSD).
-		SetWeeklyUsageUsd(s.WeeklyUsageUSD).
-		SetMonthlyUsageUsd(s.MonthlyUsageUSD)
+		SetDailyUsageCny(s.DailyUsageCNY).
+		SetWeeklyUsageCny(s.WeeklyUsageCNY).
+		SetMonthlyUsageCny(s.MonthlyUsageCNY)
 
 	if s.AssignedBy != nil {
 		create.SetAssignedBy(*s.AssignedBy)

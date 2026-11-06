@@ -27,9 +27,9 @@ type PaymentOrder struct {
 	UserName string `json:"user_name,omitempty"`
 	// UserNotes holds the value of the "user_notes" field.
 	UserNotes *string `json:"user_notes,omitempty"`
-	// Amount holds the value of the "amount" field.
+	// Station-owned order value in CNY
 	Amount float64 `json:"amount,omitempty"`
-	// PayAmount holds the value of the "pay_amount" field.
+	// External provider charge amount; currency is recorded in provider_snapshot
 	PayAmount float64 `json:"pay_amount,omitempty"`
 	// FeeRate holds the value of the "fee_rate" field.
 	FeeRate float64 `json:"fee_rate,omitempty"`
@@ -65,7 +65,7 @@ type PaymentOrder struct {
 	ProviderSnapshot map[string]interface{} `json:"provider_snapshot,omitempty"`
 	// Status holds the value of the "status" field.
 	Status string `json:"status,omitempty"`
-	// RefundAmount holds the value of the "refund_amount" field.
+	// Station-owned refunded order value in CNY
 	RefundAmount float64 `json:"refund_amount,omitempty"`
 	// RefundReason holds the value of the "refund_reason" field.
 	RefundReason *string `json:"refund_reason,omitempty"`

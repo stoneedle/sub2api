@@ -187,66 +187,66 @@ func (_u *UserSubscriptionUpdate) ClearMonthlyWindowStart() *UserSubscriptionUpd
 	return _u
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (_u *UserSubscriptionUpdate) SetDailyUsageUsd(v float64) *UserSubscriptionUpdate {
-	_u.mutation.ResetDailyUsageUsd()
-	_u.mutation.SetDailyUsageUsd(v)
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (_u *UserSubscriptionUpdate) SetDailyUsageCny(v float64) *UserSubscriptionUpdate {
+	_u.mutation.ResetDailyUsageCny()
+	_u.mutation.SetDailyUsageCny(v)
 	return _u
 }
 
-// SetNillableDailyUsageUsd sets the "daily_usage_usd" field if the given value is not nil.
-func (_u *UserSubscriptionUpdate) SetNillableDailyUsageUsd(v *float64) *UserSubscriptionUpdate {
+// SetNillableDailyUsageCny sets the "daily_usage_cny" field if the given value is not nil.
+func (_u *UserSubscriptionUpdate) SetNillableDailyUsageCny(v *float64) *UserSubscriptionUpdate {
 	if v != nil {
-		_u.SetDailyUsageUsd(*v)
+		_u.SetDailyUsageCny(*v)
 	}
 	return _u
 }
 
-// AddDailyUsageUsd adds value to the "daily_usage_usd" field.
-func (_u *UserSubscriptionUpdate) AddDailyUsageUsd(v float64) *UserSubscriptionUpdate {
-	_u.mutation.AddDailyUsageUsd(v)
+// AddDailyUsageCny adds value to the "daily_usage_cny" field.
+func (_u *UserSubscriptionUpdate) AddDailyUsageCny(v float64) *UserSubscriptionUpdate {
+	_u.mutation.AddDailyUsageCny(v)
 	return _u
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (_u *UserSubscriptionUpdate) SetWeeklyUsageUsd(v float64) *UserSubscriptionUpdate {
-	_u.mutation.ResetWeeklyUsageUsd()
-	_u.mutation.SetWeeklyUsageUsd(v)
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (_u *UserSubscriptionUpdate) SetWeeklyUsageCny(v float64) *UserSubscriptionUpdate {
+	_u.mutation.ResetWeeklyUsageCny()
+	_u.mutation.SetWeeklyUsageCny(v)
 	return _u
 }
 
-// SetNillableWeeklyUsageUsd sets the "weekly_usage_usd" field if the given value is not nil.
-func (_u *UserSubscriptionUpdate) SetNillableWeeklyUsageUsd(v *float64) *UserSubscriptionUpdate {
+// SetNillableWeeklyUsageCny sets the "weekly_usage_cny" field if the given value is not nil.
+func (_u *UserSubscriptionUpdate) SetNillableWeeklyUsageCny(v *float64) *UserSubscriptionUpdate {
 	if v != nil {
-		_u.SetWeeklyUsageUsd(*v)
+		_u.SetWeeklyUsageCny(*v)
 	}
 	return _u
 }
 
-// AddWeeklyUsageUsd adds value to the "weekly_usage_usd" field.
-func (_u *UserSubscriptionUpdate) AddWeeklyUsageUsd(v float64) *UserSubscriptionUpdate {
-	_u.mutation.AddWeeklyUsageUsd(v)
+// AddWeeklyUsageCny adds value to the "weekly_usage_cny" field.
+func (_u *UserSubscriptionUpdate) AddWeeklyUsageCny(v float64) *UserSubscriptionUpdate {
+	_u.mutation.AddWeeklyUsageCny(v)
 	return _u
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (_u *UserSubscriptionUpdate) SetMonthlyUsageUsd(v float64) *UserSubscriptionUpdate {
-	_u.mutation.ResetMonthlyUsageUsd()
-	_u.mutation.SetMonthlyUsageUsd(v)
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (_u *UserSubscriptionUpdate) SetMonthlyUsageCny(v float64) *UserSubscriptionUpdate {
+	_u.mutation.ResetMonthlyUsageCny()
+	_u.mutation.SetMonthlyUsageCny(v)
 	return _u
 }
 
-// SetNillableMonthlyUsageUsd sets the "monthly_usage_usd" field if the given value is not nil.
-func (_u *UserSubscriptionUpdate) SetNillableMonthlyUsageUsd(v *float64) *UserSubscriptionUpdate {
+// SetNillableMonthlyUsageCny sets the "monthly_usage_cny" field if the given value is not nil.
+func (_u *UserSubscriptionUpdate) SetNillableMonthlyUsageCny(v *float64) *UserSubscriptionUpdate {
 	if v != nil {
-		_u.SetMonthlyUsageUsd(*v)
+		_u.SetMonthlyUsageCny(*v)
 	}
 	return _u
 }
 
-// AddMonthlyUsageUsd adds value to the "monthly_usage_usd" field.
-func (_u *UserSubscriptionUpdate) AddMonthlyUsageUsd(v float64) *UserSubscriptionUpdate {
-	_u.mutation.AddMonthlyUsageUsd(v)
+// AddMonthlyUsageCny adds value to the "monthly_usage_cny" field.
+func (_u *UserSubscriptionUpdate) AddMonthlyUsageCny(v float64) *UserSubscriptionUpdate {
+	_u.mutation.AddMonthlyUsageCny(v)
 	return _u
 }
 
@@ -498,23 +498,23 @@ func (_u *UserSubscriptionUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if _u.mutation.MonthlyWindowStartCleared() {
 		_spec.ClearField(usersubscription.FieldMonthlyWindowStart, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DailyUsageUsd(); ok {
-		_spec.SetField(usersubscription.FieldDailyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.DailyUsageCny(); ok {
+		_spec.SetField(usersubscription.FieldDailyUsageCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedDailyUsageUsd(); ok {
-		_spec.AddField(usersubscription.FieldDailyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedDailyUsageCny(); ok {
+		_spec.AddField(usersubscription.FieldDailyUsageCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.WeeklyUsageUsd(); ok {
-		_spec.SetField(usersubscription.FieldWeeklyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.WeeklyUsageCny(); ok {
+		_spec.SetField(usersubscription.FieldWeeklyUsageCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedWeeklyUsageUsd(); ok {
-		_spec.AddField(usersubscription.FieldWeeklyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedWeeklyUsageCny(); ok {
+		_spec.AddField(usersubscription.FieldWeeklyUsageCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.MonthlyUsageUsd(); ok {
-		_spec.SetField(usersubscription.FieldMonthlyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.MonthlyUsageCny(); ok {
+		_spec.SetField(usersubscription.FieldMonthlyUsageCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedMonthlyUsageUsd(); ok {
-		_spec.AddField(usersubscription.FieldMonthlyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedMonthlyUsageCny(); ok {
+		_spec.AddField(usersubscription.FieldMonthlyUsageCny, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.AssignedAt(); ok {
 		_spec.SetField(usersubscription.FieldAssignedAt, field.TypeTime, value)
@@ -833,66 +833,66 @@ func (_u *UserSubscriptionUpdateOne) ClearMonthlyWindowStart() *UserSubscription
 	return _u
 }
 
-// SetDailyUsageUsd sets the "daily_usage_usd" field.
-func (_u *UserSubscriptionUpdateOne) SetDailyUsageUsd(v float64) *UserSubscriptionUpdateOne {
-	_u.mutation.ResetDailyUsageUsd()
-	_u.mutation.SetDailyUsageUsd(v)
+// SetDailyUsageCny sets the "daily_usage_cny" field.
+func (_u *UserSubscriptionUpdateOne) SetDailyUsageCny(v float64) *UserSubscriptionUpdateOne {
+	_u.mutation.ResetDailyUsageCny()
+	_u.mutation.SetDailyUsageCny(v)
 	return _u
 }
 
-// SetNillableDailyUsageUsd sets the "daily_usage_usd" field if the given value is not nil.
-func (_u *UserSubscriptionUpdateOne) SetNillableDailyUsageUsd(v *float64) *UserSubscriptionUpdateOne {
+// SetNillableDailyUsageCny sets the "daily_usage_cny" field if the given value is not nil.
+func (_u *UserSubscriptionUpdateOne) SetNillableDailyUsageCny(v *float64) *UserSubscriptionUpdateOne {
 	if v != nil {
-		_u.SetDailyUsageUsd(*v)
+		_u.SetDailyUsageCny(*v)
 	}
 	return _u
 }
 
-// AddDailyUsageUsd adds value to the "daily_usage_usd" field.
-func (_u *UserSubscriptionUpdateOne) AddDailyUsageUsd(v float64) *UserSubscriptionUpdateOne {
-	_u.mutation.AddDailyUsageUsd(v)
+// AddDailyUsageCny adds value to the "daily_usage_cny" field.
+func (_u *UserSubscriptionUpdateOne) AddDailyUsageCny(v float64) *UserSubscriptionUpdateOne {
+	_u.mutation.AddDailyUsageCny(v)
 	return _u
 }
 
-// SetWeeklyUsageUsd sets the "weekly_usage_usd" field.
-func (_u *UserSubscriptionUpdateOne) SetWeeklyUsageUsd(v float64) *UserSubscriptionUpdateOne {
-	_u.mutation.ResetWeeklyUsageUsd()
-	_u.mutation.SetWeeklyUsageUsd(v)
+// SetWeeklyUsageCny sets the "weekly_usage_cny" field.
+func (_u *UserSubscriptionUpdateOne) SetWeeklyUsageCny(v float64) *UserSubscriptionUpdateOne {
+	_u.mutation.ResetWeeklyUsageCny()
+	_u.mutation.SetWeeklyUsageCny(v)
 	return _u
 }
 
-// SetNillableWeeklyUsageUsd sets the "weekly_usage_usd" field if the given value is not nil.
-func (_u *UserSubscriptionUpdateOne) SetNillableWeeklyUsageUsd(v *float64) *UserSubscriptionUpdateOne {
+// SetNillableWeeklyUsageCny sets the "weekly_usage_cny" field if the given value is not nil.
+func (_u *UserSubscriptionUpdateOne) SetNillableWeeklyUsageCny(v *float64) *UserSubscriptionUpdateOne {
 	if v != nil {
-		_u.SetWeeklyUsageUsd(*v)
+		_u.SetWeeklyUsageCny(*v)
 	}
 	return _u
 }
 
-// AddWeeklyUsageUsd adds value to the "weekly_usage_usd" field.
-func (_u *UserSubscriptionUpdateOne) AddWeeklyUsageUsd(v float64) *UserSubscriptionUpdateOne {
-	_u.mutation.AddWeeklyUsageUsd(v)
+// AddWeeklyUsageCny adds value to the "weekly_usage_cny" field.
+func (_u *UserSubscriptionUpdateOne) AddWeeklyUsageCny(v float64) *UserSubscriptionUpdateOne {
+	_u.mutation.AddWeeklyUsageCny(v)
 	return _u
 }
 
-// SetMonthlyUsageUsd sets the "monthly_usage_usd" field.
-func (_u *UserSubscriptionUpdateOne) SetMonthlyUsageUsd(v float64) *UserSubscriptionUpdateOne {
-	_u.mutation.ResetMonthlyUsageUsd()
-	_u.mutation.SetMonthlyUsageUsd(v)
+// SetMonthlyUsageCny sets the "monthly_usage_cny" field.
+func (_u *UserSubscriptionUpdateOne) SetMonthlyUsageCny(v float64) *UserSubscriptionUpdateOne {
+	_u.mutation.ResetMonthlyUsageCny()
+	_u.mutation.SetMonthlyUsageCny(v)
 	return _u
 }
 
-// SetNillableMonthlyUsageUsd sets the "monthly_usage_usd" field if the given value is not nil.
-func (_u *UserSubscriptionUpdateOne) SetNillableMonthlyUsageUsd(v *float64) *UserSubscriptionUpdateOne {
+// SetNillableMonthlyUsageCny sets the "monthly_usage_cny" field if the given value is not nil.
+func (_u *UserSubscriptionUpdateOne) SetNillableMonthlyUsageCny(v *float64) *UserSubscriptionUpdateOne {
 	if v != nil {
-		_u.SetMonthlyUsageUsd(*v)
+		_u.SetMonthlyUsageCny(*v)
 	}
 	return _u
 }
 
-// AddMonthlyUsageUsd adds value to the "monthly_usage_usd" field.
-func (_u *UserSubscriptionUpdateOne) AddMonthlyUsageUsd(v float64) *UserSubscriptionUpdateOne {
-	_u.mutation.AddMonthlyUsageUsd(v)
+// AddMonthlyUsageCny adds value to the "monthly_usage_cny" field.
+func (_u *UserSubscriptionUpdateOne) AddMonthlyUsageCny(v float64) *UserSubscriptionUpdateOne {
+	_u.mutation.AddMonthlyUsageCny(v)
 	return _u
 }
 
@@ -1174,23 +1174,23 @@ func (_u *UserSubscriptionUpdateOne) sqlSave(ctx context.Context) (_node *UserSu
 	if _u.mutation.MonthlyWindowStartCleared() {
 		_spec.ClearField(usersubscription.FieldMonthlyWindowStart, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DailyUsageUsd(); ok {
-		_spec.SetField(usersubscription.FieldDailyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.DailyUsageCny(); ok {
+		_spec.SetField(usersubscription.FieldDailyUsageCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedDailyUsageUsd(); ok {
-		_spec.AddField(usersubscription.FieldDailyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedDailyUsageCny(); ok {
+		_spec.AddField(usersubscription.FieldDailyUsageCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.WeeklyUsageUsd(); ok {
-		_spec.SetField(usersubscription.FieldWeeklyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.WeeklyUsageCny(); ok {
+		_spec.SetField(usersubscription.FieldWeeklyUsageCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedWeeklyUsageUsd(); ok {
-		_spec.AddField(usersubscription.FieldWeeklyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedWeeklyUsageCny(); ok {
+		_spec.AddField(usersubscription.FieldWeeklyUsageCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.MonthlyUsageUsd(); ok {
-		_spec.SetField(usersubscription.FieldMonthlyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.MonthlyUsageCny(); ok {
+		_spec.SetField(usersubscription.FieldMonthlyUsageCny, field.TypeFloat64, value)
 	}
-	if value, ok := _u.mutation.AddedMonthlyUsageUsd(); ok {
-		_spec.AddField(usersubscription.FieldMonthlyUsageUsd, field.TypeFloat64, value)
+	if value, ok := _u.mutation.AddedMonthlyUsageCny(); ok {
+		_spec.AddField(usersubscription.FieldMonthlyUsageCny, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.AssignedAt(); ok {
 		_spec.SetField(usersubscription.FieldAssignedAt, field.TypeTime, value)

@@ -190,13 +190,13 @@
               >
                 <div
                   v-if="
-                    row.daily_limit_usd ||
-                    row.weekly_limit_usd ||
-                    row.monthly_limit_usd
+                    row.daily_limit_cny ||
+                    row.weekly_limit_cny ||
+                    row.monthly_limit_cny
                   "
                   class="flex flex-wrap items-center gap-x-1 gap-y-0.5"
                 >
-                  <span v-if="row.daily_limit_usd" class="whitespace-nowrap">
+                  <span v-if="row.daily_limit_cny" class="whitespace-nowrap">
                     <span
                       v-if="usageLoading"
                       class="font-medium text-gray-400 dark:text-gray-500"
@@ -207,39 +207,39 @@
                       :class="
                         getQuotaUsageClass(
                           usageMap.get(row.id)?.today_cost ?? 0,
-                          row.daily_limit_usd
+                          row.daily_limit_cny
                         )
                       "
                       >{{
-                        formatUsd(usageMap.get(row.id)?.today_cost ?? 0)
+                        formatCny(usageMap.get(row.id)?.today_cost ?? 0)
                       }}</span
                     >
                     <span class="text-gray-400 dark:text-gray-500">
-                      / {{ formatUsd(row.daily_limit_usd) }}/{{
+                      / {{ formatCny(row.daily_limit_cny) }}/{{
                         t("admin.groups.limitDay")
                       }}</span
                     >
                   </span>
                   <span
                     v-if="
-                      row.daily_limit_usd &&
-                      (row.weekly_limit_usd || row.monthly_limit_usd)
+                      row.daily_limit_cny &&
+                      (row.weekly_limit_cny || row.monthly_limit_cny)
                     "
                     class="mx-1 text-gray-300 dark:text-gray-600"
                     >·</span
                   >
-                  <span v-if="row.weekly_limit_usd" class="whitespace-nowrap"
-                    >{{ formatUsd(row.weekly_limit_usd) }}/{{
+                  <span v-if="row.weekly_limit_cny" class="whitespace-nowrap"
+                    >{{ formatCny(row.weekly_limit_cny) }}/{{
                       t("admin.groups.limitWeek")
                     }}</span
                   >
                   <span
-                    v-if="row.weekly_limit_usd && row.monthly_limit_usd"
+                    v-if="row.weekly_limit_cny && row.monthly_limit_cny"
                     class="mx-1 text-gray-300 dark:text-gray-600"
                     >·</span
                   >
-                  <span v-if="row.monthly_limit_usd" class="whitespace-nowrap"
-                    >{{ formatUsd(row.monthly_limit_usd) }}/{{
+                  <span v-if="row.monthly_limit_cny" class="whitespace-nowrap"
+                    >{{ formatCny(row.monthly_limit_cny) }}/{{
                       t("admin.groups.limitMonth")
                     }}</span
                   >
@@ -253,7 +253,7 @@
                     >{{
                       usageLoading
                         ? "—"
-                        : formatUsd(usageMap.get(row.id)?.total_cost ?? 0)
+                        : formatCny(usageMap.get(row.id)?.total_cost ?? 0)
                     }}</span
                   >
                 </div>
@@ -340,7 +340,7 @@
                   t("admin.groups.usageToday")
                 }}</span>
                 <span class="ml-1 font-medium text-gray-700 dark:text-gray-300"
-                  >${{
+                  >¥{{
                     formatCost(usageMap.get(row.id)?.today_cost ?? 0)
                   }}</span
                 >
@@ -350,7 +350,7 @@
                   t("admin.groups.usageYesterday")
                 }}</span>
                 <span class="ml-1 font-medium text-gray-700 dark:text-gray-300"
-                  >${{
+                  >¥{{
                     formatCost(usageMap.get(row.id)?.yesterday_cost ?? 0)
                   }}</span
                 >
@@ -360,7 +360,7 @@
                   t("admin.groups.usageTotal")
                 }}</span>
                 <span class="ml-1 font-medium text-gray-700 dark:text-gray-300"
-                  >${{
+                  >¥{{
                     formatCost(usageMap.get(row.id)?.total_cost ?? 0)
                   }}</span
                 >
@@ -731,7 +731,7 @@
                 t("admin.groups.subscription.dailyLimit")
               }}</label>
               <input
-                v-model.number="createForm.daily_limit_usd"
+                v-model.number="createForm.daily_limit_cny"
                 type="number"
                 step="0.01"
                 min="0"
@@ -744,7 +744,7 @@
                 t("admin.groups.subscription.weeklyLimit")
               }}</label>
               <input
-                v-model.number="createForm.weekly_limit_usd"
+                v-model.number="createForm.weekly_limit_cny"
                 type="number"
                 step="0.01"
                 min="0"
@@ -757,7 +757,7 @@
                 t("admin.groups.subscription.monthlyLimit")
               }}</label>
               <input
-                v-model.number="createForm.monthly_limit_usd"
+                v-model.number="createForm.monthly_limit_cny"
                 type="number"
                 step="0.01"
                 min="0"
@@ -938,7 +938,7 @@
           </div>
           <div class="grid grid-cols-3 gap-3">
             <div>
-              <label class="input-label">1K ($)</label>
+              <label class="input-label">1K (¥)</label>
               <input
                 v-model.number="createForm.image_price_1k"
                 type="number"
@@ -949,7 +949,7 @@
               />
             </div>
             <div>
-              <label class="input-label">2K ($)</label>
+              <label class="input-label">2K (¥)</label>
               <input
                 v-model.number="createForm.image_price_2k"
                 type="number"
@@ -960,7 +960,7 @@
               />
             </div>
             <div>
-              <label class="input-label">4K ($)</label>
+              <label class="input-label">4K (¥)</label>
               <input
                 v-model.number="createForm.image_price_4k"
                 type="number"
@@ -1082,7 +1082,7 @@
           </div>
           <div class="grid grid-cols-3 gap-3">
             <div>
-              <label class="input-label">480p ($/s)</label>
+              <label class="input-label">480p (¥/s)</label>
               <input
                 v-model.number="createForm.video_price_480p"
                 type="number"
@@ -1093,7 +1093,7 @@
               />
             </div>
             <div>
-              <label class="input-label">720p ($/s)</label>
+              <label class="input-label">720p (¥/s)</label>
               <input
                 v-model.number="createForm.video_price_720p"
                 type="number"
@@ -1104,7 +1104,7 @@
               />
             </div>
             <div>
-              <label class="input-label">1080p ($/s)</label>
+              <label class="input-label">1080p (¥/s)</label>
               <input
                 v-model.number="createForm.video_price_1080p"
                 type="number"
@@ -1140,7 +1140,7 @@
                   class="block"
                 >
                   <span class="mb-1 block text-xs text-gray-500 dark:text-gray-400">
-                    {{ resolution.label }} ($/s)
+                    {{ resolution.label }} (¥/s)
                   </span>
                   <input
                     v-model.number="createForm.video_model_prices[family.key][resolution.key]"
@@ -2371,7 +2371,7 @@
                 t("admin.groups.subscription.dailyLimit")
               }}</label>
               <input
-                v-model.number="editForm.daily_limit_usd"
+                v-model.number="editForm.daily_limit_cny"
                 type="number"
                 step="0.01"
                 min="0"
@@ -2384,7 +2384,7 @@
                 t("admin.groups.subscription.weeklyLimit")
               }}</label>
               <input
-                v-model.number="editForm.weekly_limit_usd"
+                v-model.number="editForm.weekly_limit_cny"
                 type="number"
                 step="0.01"
                 min="0"
@@ -2397,7 +2397,7 @@
                 t("admin.groups.subscription.monthlyLimit")
               }}</label>
               <input
-                v-model.number="editForm.monthly_limit_usd"
+                v-model.number="editForm.monthly_limit_cny"
                 type="number"
                 step="0.01"
                 min="0"
@@ -2578,7 +2578,7 @@
           </div>
           <div class="grid grid-cols-3 gap-3">
             <div>
-              <label class="input-label">1K ($)</label>
+              <label class="input-label">1K (¥)</label>
               <input
                 v-model.number="editForm.image_price_1k"
                 type="number"
@@ -2589,7 +2589,7 @@
               />
             </div>
             <div>
-              <label class="input-label">2K ($)</label>
+              <label class="input-label">2K (¥)</label>
               <input
                 v-model.number="editForm.image_price_2k"
                 type="number"
@@ -2600,7 +2600,7 @@
               />
             </div>
             <div>
-              <label class="input-label">4K ($)</label>
+              <label class="input-label">4K (¥)</label>
               <input
                 v-model.number="editForm.image_price_4k"
                 type="number"
@@ -2722,7 +2722,7 @@
           </div>
           <div class="grid grid-cols-3 gap-3">
             <div>
-              <label class="input-label">480p ($/s)</label>
+              <label class="input-label">480p (¥/s)</label>
               <input
                 v-model.number="editForm.video_price_480p"
                 type="number"
@@ -2733,7 +2733,7 @@
               />
             </div>
             <div>
-              <label class="input-label">720p ($/s)</label>
+              <label class="input-label">720p (¥/s)</label>
               <input
                 v-model.number="editForm.video_price_720p"
                 type="number"
@@ -2744,7 +2744,7 @@
               />
             </div>
             <div>
-              <label class="input-label">1080p ($/s)</label>
+              <label class="input-label">1080p (¥/s)</label>
               <input
                 v-model.number="editForm.video_price_1080p"
                 type="number"
@@ -2780,7 +2780,7 @@
                   class="block"
                 >
                   <span class="mb-1 block text-xs text-gray-500 dark:text-gray-400">
-                    {{ resolution.label }} ($/s)
+                    {{ resolution.label }} (¥/s)
                   </span>
                   <input
                     v-model.number="editForm.video_model_prices[family.key][resolution.key]"
@@ -4949,9 +4949,9 @@ const createForm = reactive({
   rate_multiplier: 1.0,
   is_exclusive: false,
   subscription_type: "standard" as SubscriptionType,
-  daily_limit_usd: null as number | null,
-  weekly_limit_usd: null as number | null,
-  monthly_limit_usd: null as number | null,
+  daily_limit_cny: null as number | null,
+  weekly_limit_cny: null as number | null,
+  monthly_limit_cny: null as number | null,
   long_context_pricing_enabled: true,
   force_openai_fast: false,
   free_openai_fast: false,
@@ -5315,9 +5315,9 @@ const editForm = reactive({
   is_exclusive: false,
   status: "active" as "active" | "inactive",
   subscription_type: "standard" as SubscriptionType,
-  daily_limit_usd: null as number | null,
-  weekly_limit_usd: null as number | null,
-  monthly_limit_usd: null as number | null,
+  daily_limit_cny: null as number | null,
+  weekly_limit_cny: null as number | null,
+  monthly_limit_cny: null as number | null,
   long_context_pricing_enabled: true,
   force_openai_fast: false,
   free_openai_fast: false,
@@ -5448,7 +5448,7 @@ const formatImagePricePreview = (value: number | string | null | undefined) => {
   if (!Number.isFinite(price) || price < 0) {
     return t("admin.groups.imagePricing.notConfigured");
   }
-  return `$${price.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")}`;
+  return `¥${price.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")}`;
 };
 
 const formatVideoPricePreview = (value: number | string | null | undefined) => {
@@ -5459,7 +5459,7 @@ const formatVideoPricePreview = (value: number | string | null | undefined) => {
   if (!Number.isFinite(price) || price < 0) {
     return t("admin.groups.videoPricing.notConfigured");
   }
-  return `$${price.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")}`;
+  return `¥${price.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")}`;
 };
 
 const buildImageFinalPricePreview = (form: ImagePricingFormState) => {
@@ -5656,8 +5656,8 @@ const formatCost = (cost: number): string => {
   return cost.toFixed(2);
 };
 
-const formatUsd = (cost: number | null | undefined): string =>
-  `$${formatCost(cost ?? 0)}`;
+const formatCny = (cost: number | null | undefined): string =>
+  `¥${formatCost(cost ?? 0)}`;
 
 const getQuotaUsageClass = (
   used: number,
@@ -5778,9 +5778,9 @@ const closeCreateModal = () => {
   createForm.rate_multiplier = 1.0;
   createForm.is_exclusive = false;
   createForm.subscription_type = "standard";
-  createForm.daily_limit_usd = null;
-  createForm.weekly_limit_usd = null;
-  createForm.monthly_limit_usd = null;
+  createForm.daily_limit_cny = null;
+  createForm.weekly_limit_cny = null;
+  createForm.monthly_limit_cny = null;
   createForm.allow_image_generation = false;
   createForm.allow_batch_image_generation = false;
   createForm.image_rate_independent = false;
@@ -5932,14 +5932,14 @@ const handleCreateGroup = async () => {
         createForm.model_pricing,
         createForm.platform,
       ),
-      daily_limit_usd: normalizeOptionalLimit(
-        createForm.daily_limit_usd as number | string | null,
+      daily_limit_cny: normalizeOptionalLimit(
+        createForm.daily_limit_cny as number | string | null,
       ),
-      weekly_limit_usd: normalizeOptionalLimit(
-        createForm.weekly_limit_usd as number | string | null,
+      weekly_limit_cny: normalizeOptionalLimit(
+        createForm.weekly_limit_cny as number | string | null,
       ),
-      monthly_limit_usd: normalizeOptionalLimit(
-        createForm.monthly_limit_usd as number | string | null,
+      monthly_limit_cny: normalizeOptionalLimit(
+        createForm.monthly_limit_cny as number | string | null,
       ),
       ...(Object.keys(videoModelPrices).length > 0
         ? { video_model_prices: videoModelPrices }
@@ -5980,9 +5980,9 @@ const handleCreateGroup = async () => {
     delete (requestData as Record<string, unknown>).profit_safety_buffer_percent;
     // v-model.number 清空输入框时产生 ""，转为 null 让后端设为无限制
     const emptyToNull = (v: any) => (v === "" ? null : v);
-    requestData.daily_limit_usd = emptyToNull(requestData.daily_limit_usd);
-    requestData.weekly_limit_usd = emptyToNull(requestData.weekly_limit_usd);
-    requestData.monthly_limit_usd = emptyToNull(requestData.monthly_limit_usd);
+    requestData.daily_limit_cny = emptyToNull(requestData.daily_limit_cny);
+    requestData.weekly_limit_cny = emptyToNull(requestData.weekly_limit_cny);
+    requestData.monthly_limit_cny = emptyToNull(requestData.monthly_limit_cny);
     requestData.image_rate_multiplier = normalizeRateMultiplier(
       requestData.image_rate_multiplier,
     );
@@ -6067,9 +6067,9 @@ const handleEdit = async (group: AdminGroup) => {
   editForm.is_exclusive = group.is_exclusive;
   editForm.status = group.status;
   editForm.subscription_type = group.subscription_type || "standard";
-  editForm.daily_limit_usd = group.daily_limit_usd;
-  editForm.weekly_limit_usd = group.weekly_limit_usd;
-  editForm.monthly_limit_usd = group.monthly_limit_usd;
+  editForm.daily_limit_cny = group.daily_limit_cny;
+  editForm.weekly_limit_cny = group.weekly_limit_cny;
+  editForm.monthly_limit_cny = group.monthly_limit_cny;
   editForm.long_context_pricing_enabled =
     group.long_context_pricing_enabled ?? true;
   editForm.force_openai_fast = group.force_openai_fast ?? false;
@@ -6275,14 +6275,14 @@ const handleUpdateGroup = async () => {
         editForm.model_pricing,
         editForm.platform,
       ),
-      daily_limit_usd: normalizeOptionalLimit(
-        editForm.daily_limit_usd as number | string | null,
+      daily_limit_cny: normalizeOptionalLimit(
+        editForm.daily_limit_cny as number | string | null,
       ),
-      weekly_limit_usd: normalizeOptionalLimit(
-        editForm.weekly_limit_usd as number | string | null,
+      weekly_limit_cny: normalizeOptionalLimit(
+        editForm.weekly_limit_cny as number | string | null,
       ),
-      monthly_limit_usd: normalizeOptionalLimit(
-        editForm.monthly_limit_usd as number | string | null,
+      monthly_limit_cny: normalizeOptionalLimit(
+        editForm.monthly_limit_cny as number | string | null,
       ),
       video_model_prices: serializeVideoModelPrices(
         editForm.video_model_prices,
@@ -6336,9 +6336,9 @@ const handleUpdateGroup = async () => {
     delete (payload as Record<string, unknown>).profit_safety_buffer_percent;
     // v-model.number 清空输入框时产生 ""，转为 null 让后端设为无限制
     const emptyToNull = (v: any) => (v === "" ? null : v);
-    payload.daily_limit_usd = emptyToNull(payload.daily_limit_usd);
-    payload.weekly_limit_usd = emptyToNull(payload.weekly_limit_usd);
-    payload.monthly_limit_usd = emptyToNull(payload.monthly_limit_usd);
+    payload.daily_limit_cny = emptyToNull(payload.daily_limit_cny);
+    payload.weekly_limit_cny = emptyToNull(payload.weekly_limit_cny);
+    payload.monthly_limit_cny = emptyToNull(payload.monthly_limit_cny);
     payload.image_rate_multiplier = normalizeRateMultiplier(
       payload.image_rate_multiplier,
     );

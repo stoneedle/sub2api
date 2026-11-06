@@ -28,18 +28,18 @@ type UserPlatformQuota struct {
 	UserID int64 `json:"user_id,omitempty"`
 	// Platform holds the value of the "platform" field.
 	Platform string `json:"platform,omitempty"`
-	// DailyLimitUsd holds the value of the "daily_limit_usd" field.
-	DailyLimitUsd *float64 `json:"daily_limit_usd,omitempty"`
-	// WeeklyLimitUsd holds the value of the "weekly_limit_usd" field.
-	WeeklyLimitUsd *float64 `json:"weekly_limit_usd,omitempty"`
-	// MonthlyLimitUsd holds the value of the "monthly_limit_usd" field.
-	MonthlyLimitUsd *float64 `json:"monthly_limit_usd,omitempty"`
-	// DailyUsageUsd holds the value of the "daily_usage_usd" field.
-	DailyUsageUsd float64 `json:"daily_usage_usd,omitempty"`
-	// WeeklyUsageUsd holds the value of the "weekly_usage_usd" field.
-	WeeklyUsageUsd float64 `json:"weekly_usage_usd,omitempty"`
-	// MonthlyUsageUsd holds the value of the "monthly_usage_usd" field.
-	MonthlyUsageUsd float64 `json:"monthly_usage_usd,omitempty"`
+	// Daily per-platform usage limit in CNY
+	DailyLimitCny *float64 `json:"daily_limit_cny,omitempty"`
+	// Weekly per-platform usage limit in CNY
+	WeeklyLimitCny *float64 `json:"weekly_limit_cny,omitempty"`
+	// Monthly per-platform usage limit in CNY
+	MonthlyLimitCny *float64 `json:"monthly_limit_cny,omitempty"`
+	// Daily per-platform usage in CNY
+	DailyUsageCny float64 `json:"daily_usage_cny,omitempty"`
+	// Weekly per-platform usage in CNY
+	WeeklyUsageCny float64 `json:"weekly_usage_cny,omitempty"`
+	// Monthly per-platform usage in CNY
+	MonthlyUsageCny float64 `json:"monthly_usage_cny,omitempty"`
 	// DailyWindowStart holds the value of the "daily_window_start" field.
 	DailyWindowStart *time.Time `json:"daily_window_start,omitempty"`
 	// WeeklyWindowStart holds the value of the "weekly_window_start" field.
@@ -77,7 +77,7 @@ func (*UserPlatformQuota) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case userplatformquota.FieldDailyLimitUsd, userplatformquota.FieldWeeklyLimitUsd, userplatformquota.FieldMonthlyLimitUsd, userplatformquota.FieldDailyUsageUsd, userplatformquota.FieldWeeklyUsageUsd, userplatformquota.FieldMonthlyUsageUsd:
+		case userplatformquota.FieldDailyLimitCny, userplatformquota.FieldWeeklyLimitCny, userplatformquota.FieldMonthlyLimitCny, userplatformquota.FieldDailyUsageCny, userplatformquota.FieldWeeklyUsageCny, userplatformquota.FieldMonthlyUsageCny:
 			values[i] = new(sql.NullFloat64)
 		case userplatformquota.FieldID, userplatformquota.FieldUserID:
 			values[i] = new(sql.NullInt64)
@@ -137,44 +137,44 @@ func (_m *UserPlatformQuota) assignValues(columns []string, values []any) error 
 			} else if value.Valid {
 				_m.Platform = value.String
 			}
-		case userplatformquota.FieldDailyLimitUsd:
+		case userplatformquota.FieldDailyLimitCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field daily_limit_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field daily_limit_cny", values[i])
 			} else if value.Valid {
-				_m.DailyLimitUsd = new(float64)
-				*_m.DailyLimitUsd = value.Float64
+				_m.DailyLimitCny = new(float64)
+				*_m.DailyLimitCny = value.Float64
 			}
-		case userplatformquota.FieldWeeklyLimitUsd:
+		case userplatformquota.FieldWeeklyLimitCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field weekly_limit_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field weekly_limit_cny", values[i])
 			} else if value.Valid {
-				_m.WeeklyLimitUsd = new(float64)
-				*_m.WeeklyLimitUsd = value.Float64
+				_m.WeeklyLimitCny = new(float64)
+				*_m.WeeklyLimitCny = value.Float64
 			}
-		case userplatformquota.FieldMonthlyLimitUsd:
+		case userplatformquota.FieldMonthlyLimitCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field monthly_limit_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field monthly_limit_cny", values[i])
 			} else if value.Valid {
-				_m.MonthlyLimitUsd = new(float64)
-				*_m.MonthlyLimitUsd = value.Float64
+				_m.MonthlyLimitCny = new(float64)
+				*_m.MonthlyLimitCny = value.Float64
 			}
-		case userplatformquota.FieldDailyUsageUsd:
+		case userplatformquota.FieldDailyUsageCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field daily_usage_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field daily_usage_cny", values[i])
 			} else if value.Valid {
-				_m.DailyUsageUsd = value.Float64
+				_m.DailyUsageCny = value.Float64
 			}
-		case userplatformquota.FieldWeeklyUsageUsd:
+		case userplatformquota.FieldWeeklyUsageCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field weekly_usage_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field weekly_usage_cny", values[i])
 			} else if value.Valid {
-				_m.WeeklyUsageUsd = value.Float64
+				_m.WeeklyUsageCny = value.Float64
 			}
-		case userplatformquota.FieldMonthlyUsageUsd:
+		case userplatformquota.FieldMonthlyUsageCny:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
-				return fmt.Errorf("unexpected type %T for field monthly_usage_usd", values[i])
+				return fmt.Errorf("unexpected type %T for field monthly_usage_cny", values[i])
 			} else if value.Valid {
-				_m.MonthlyUsageUsd = value.Float64
+				_m.MonthlyUsageCny = value.Float64
 			}
 		case userplatformquota.FieldDailyWindowStart:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -255,29 +255,29 @@ func (_m *UserPlatformQuota) String() string {
 	builder.WriteString("platform=")
 	builder.WriteString(_m.Platform)
 	builder.WriteString(", ")
-	if v := _m.DailyLimitUsd; v != nil {
-		builder.WriteString("daily_limit_usd=")
+	if v := _m.DailyLimitCny; v != nil {
+		builder.WriteString("daily_limit_cny=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	if v := _m.WeeklyLimitUsd; v != nil {
-		builder.WriteString("weekly_limit_usd=")
+	if v := _m.WeeklyLimitCny; v != nil {
+		builder.WriteString("weekly_limit_cny=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	if v := _m.MonthlyLimitUsd; v != nil {
-		builder.WriteString("monthly_limit_usd=")
+	if v := _m.MonthlyLimitCny; v != nil {
+		builder.WriteString("monthly_limit_cny=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	builder.WriteString("daily_usage_usd=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DailyUsageUsd))
+	builder.WriteString("daily_usage_cny=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DailyUsageCny))
 	builder.WriteString(", ")
-	builder.WriteString("weekly_usage_usd=")
-	builder.WriteString(fmt.Sprintf("%v", _m.WeeklyUsageUsd))
+	builder.WriteString("weekly_usage_cny=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WeeklyUsageCny))
 	builder.WriteString(", ")
-	builder.WriteString("monthly_usage_usd=")
-	builder.WriteString(fmt.Sprintf("%v", _m.MonthlyUsageUsd))
+	builder.WriteString("monthly_usage_cny=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MonthlyUsageCny))
 	builder.WriteString(", ")
 	if v := _m.DailyWindowStart; v != nil {
 		builder.WriteString("daily_window_start=")

@@ -53,7 +53,7 @@ func PlanAuth(b Bundle, m AuthMapping) (*AuthPlan, error) {
 	p := &AuthPlan{BundleSHA256: hash, NativeConcurrency: m.NativeConcurrency, EmailDomains: []string{}, Findings: []Finding{}, Differences: []string{
 		"native accounts require email, use native alias uniqueness and do not retain username login aliases",
 		"manual native Key creation replaces source automatic signup Key creation if that environment feature was enabled; the bundle does not prove its environment flag",
-		"native signup promotions/invitation gating are disabled; zero signup balance and no subscription/platform grants are required, not a recharge or FX approval",
+		"native signup promotions/invitation gating are disabled; zero signup balance and no subscription/platform grants are required, not a wallet assignment",
 		"native password reset requires email verification; source reset is a separate email endpoint even when signup verification is disabled",
 		"native domain policy normalizes email case and trailing domain dots; exact suffixes do not claim legacy wire-level validation equivalence",
 		"SMTP configuration checks are not provider authentication, verification-mail or password-reset delivery evidence",
@@ -116,7 +116,7 @@ func PlanAuth(b Bundle, m AuthMapping) (*AuthPlan, error) {
 	for _, key := range []string{"QuotaForNewUser", "QuotaForInvitee"} {
 		quota, err := strconv.ParseInt(defaults[key], 10, 64)
 		if err != nil || quota != 0 {
-			p.Findings = append(p.Findings, Finding{Code: "SOURCE_SIGNUP_CREDIT_MAPPING_REQUIRED", Detail: key + " is nonzero/invalid and needs an explicit financial mapping; this local auth import never invents FX or credits"})
+			p.Findings = append(p.Findings, Finding{Code: "SOURCE_SIGNUP_CREDIT_MAPPING_REQUIRED", Detail: key + " is nonzero/invalid and needs an explicit financial mapping; this local auth import never assigns balances or credits"})
 		}
 	}
 	if defaults["EmailDomainRestrictionEnabled"] == "true" {

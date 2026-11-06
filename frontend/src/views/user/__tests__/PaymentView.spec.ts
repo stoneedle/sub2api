@@ -125,7 +125,6 @@ function checkoutInfoFixture(overrides: Partial<CheckoutInfoResponse> = {}) {
     plans: [],
     balance_disabled: false,
     balance_recharge_multiplier: 1,
-    subscription_usd_to_cny_rate: 0,
     recharge_fee_rate: 0,
     help_text: '',
     help_image_url: '',
@@ -153,9 +152,9 @@ function checkoutInfoWithPlansFixture(options: {
     validity_days: 30,
     validity_unit: 'day',
     rate_multiplier: 1,
-    daily_limit_usd: null,
-    weekly_limit_usd: null,
-    monthly_limit_usd: null,
+    daily_limit_cny: null,
+    weekly_limit_cny: null,
+    monthly_limit_cny: null,
     features: [],
     group_platform: 'openai',
     sort_order: 1,
@@ -374,8 +373,8 @@ describe('PaymentView subscription plan grid', () => {
   })
 })
 
-describe('PaymentView recharge rate preview', () => {
-  it('uses the selected payment method currency in both locale templates', async () => {
+describe('PaymentView recharge multiplier preview', () => {
+  it('keeps new recharge in CNY and describes the balance multiplier without an exchange rate', async () => {
     translate.mockClear()
     routeState.path = '/purchase'
     routeState.query = {}
@@ -384,7 +383,7 @@ describe('PaymentView recharge rate preview', () => {
       methods: {
         stripe: {
           ...checkoutInfoFixture().data.methods.wxpay,
-          currency: 'USD',
+          currency: 'CNY',
         },
       },
     }))
@@ -402,101 +401,48 @@ describe('PaymentView recharge rate preview', () => {
     wrapper.getComponent(AmountInput).vm.$emit('update:modelValue', 10)
     await flushPromises()
 
-    expect(translate).toHaveBeenCalledWith('payment.rechargeRatePreview', {
-      currency: 'USD',
-      usd: '0.50',
-    })
-    expect(en.payment.rechargeRatePreview).toBe('Current rate: 1 {currency} = {usd} USD')
-    expect(zh.payment.rechargeRatePreview).toBe('当前倍率：1 {currency} = {usd} USD')
+    expect(wrapper.text()).toContain(formatPaymentAmount(10, 'CNY'))
+    expect(translate).toHaveBeenCalledWith('payment.rechargeMultiplierPreview', { multiplier: '0.50' })
+    expect(en.payment.rechargeMultiplierPreview).toBe('CNY balance credited at {multiplier}×')
+    expect(zh.payment.rechargeMultiplierPreview).toBe('CNY 余额到账倍率：{multiplier}×')
   })
 })
 
 describe('PaymentView subscription confirmation amounts', () => {
-  it('shows converted CNY pay amount using the subscription rate, not the balance multiplier', async () => {
+  it('uses the plan CNY price directly, independently of the recharge multiplier', async () => {
     const wrapper = await mountSubscriptionConfirm({
-      checkout: {
-        balance_recharge_multiplier: 0.14,
-        subscription_usd_to_cny_rate: 7.15,
-      },
-      method: {
-        currency: 'CNY',
-      },
-      plan: {
-        price: 9.99,
-        original_price: 12.99,
-      },
+      checkout: { balance_recharge_multiplier: 0.14 },
+      method: { currency: 'CNY' },
+      plan: { price: 9.99, original_price: 12.99 },
     })
 
     const text = wrapper.text()
-    const convertedPrice = formatPaymentAmount(71.43, 'CNY')
-    const convertedOriginalPrice = formatPaymentAmount(92.88, 'CNY')
+    const price = formatPaymentAmount(9.99, 'CNY')
+    const originalPrice = formatPaymentAmount(12.99, 'CNY')
 
-    expect(text).toContain(convertedPrice)
-    expect(text).toContain(convertedOriginalPrice)
-    expect(text).not.toContain(formatPaymentAmount(9.99, 'CNY'))
-    // 换算必须使用订阅汇率（×7.15），而不是余额倍率（÷0.14 = 71.36）
-    expect(text).not.toContain(formatPaymentAmount(71.36, 'CNY'))
-    expect(wrapper.findAll('button').some(button => button.text().includes(convertedPrice))).toBe(true)
+    expect(text).toContain(price)
+    expect(text).toContain(originalPrice)
+    expect(text).not.toContain(formatPaymentAmount(71.43, 'CNY'))
+    expect(text).not.toContain(formatPaymentAmount(9.99, 'USD'))
+    expect(wrapper.findAll('button').some(button => button.text().includes(price))).toBe(true)
   })
 
-  it('keeps plan price when the subscription rate is not configured or payment currency is not CNY', async () => {
-    // opt-in 回归锁：即使余额倍率已配置，未配置订阅汇率时 CNY 订阅仍按 price 直付
-    const cnyWrapper = await mountSubscriptionConfirm({
-      checkout: {
-        balance_recharge_multiplier: 0.14,
-        subscription_usd_to_cny_rate: 0,
-      },
-      method: {
-        currency: 'CNY',
-      },
-      plan: {
-        price: 7.99,
-      },
-    })
-
-    expect(cnyWrapper.text()).toContain(formatPaymentAmount(7.99, 'CNY'))
-    expect(cnyWrapper.text()).not.toContain(formatPaymentAmount(57.07, 'CNY'))
-    expect(cnyWrapper.text()).not.toContain(formatPaymentAmount(57.13, 'CNY'))
-
-    const usdWrapper = await mountSubscriptionConfirm({
-      checkout: {
-        subscription_usd_to_cny_rate: 7.15,
-      },
-      method: {
-        currency: 'USD',
-      },
-      plan: {
-        price: 7.99,
-        original_price: 9.99,
-      },
-    })
-
-    expect(usdWrapper.text()).toContain(formatPaymentAmount(7.99, 'USD'))
-    expect(usdWrapper.text()).toContain(formatPaymentAmount(9.99, 'USD'))
-  })
-
-  it('adds fee rate after CNY rate conversion to match backend pay_amount', async () => {
+  it('adds the CNY payment fee to the unchanged plan price', async () => {
     const wrapper = await mountSubscriptionConfirm({
-      checkout: {
-        subscription_usd_to_cny_rate: 7.15,
-        recharge_fee_rate: 2.5,
-      },
-      method: {
-        currency: 'CNY',
-      },
-      plan: {
-        price: 9.99,
-      },
+      checkout: { recharge_fee_rate: 2.5 },
+      method: { currency: 'CNY' },
+      plan: { price: 9.99 },
     })
 
     const text = wrapper.text()
-    const convertedPrice = formatPaymentAmount(71.43, 'CNY')
-    const fee = formatPaymentAmount(1.79, 'CNY')
-    const total = formatPaymentAmount(73.22, 'CNY')
+    const price = formatPaymentAmount(9.99, 'CNY')
+    const fee = formatPaymentAmount(0.25, 'CNY')
+    const total = formatPaymentAmount(10.24, 'CNY')
 
-    expect(text).toContain(convertedPrice)
+    expect(text).toContain(price)
     expect(text).toContain(fee)
     expect(text).toContain(total)
+    expect(text).not.toContain(formatPaymentAmount(71.43, 'CNY'))
     expect(wrapper.findAll('button').some(button => button.text().includes(total))).toBe(true)
   })
 })

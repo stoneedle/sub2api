@@ -69,7 +69,7 @@ func (f nativeSettlementFixture) upstreamAccounts() []*service.Account {
 }
 
 // Shared native migration fixture; scoped cleanup owns only these exact IDs.
-// Fixture FX=1 is NOT approval of a production currency/rounding contract.
+// Source quota is mapped directly through quota_per_cny; this fixture defines no FX policy.
 func newNativeSettlementFixture(t *testing.T) nativeSettlementFixture {
 	t.Helper()
 	ctx, db := nativeMigrationTarget(t)
@@ -117,7 +117,6 @@ func newNativeSettlementFixture(t *testing.T) nativeSettlementFixture {
 		}
 	})
 	b, m := userBundleFixture(t)
-	m.USDPerCNY = "1"
 	imported, err := ImportUsers(ctx, db, b, m, true)
 	require.NoError(t, err)
 	for _, id := range imported.UserIDs {
@@ -172,7 +171,7 @@ func newNativeSettlementFixture(t *testing.T) nativeSettlementFixture {
 	rates := repository.NewUserGroupRateRepository(db)
 	require.NoError(t, rates.SyncUserGroupRates(ctx, owner.ID, map[int64]*float64{groupID: floatPointer(1.25)}))
 	imagePrice := "0.1"
-	book := PricingBook{Name: "offline settlement fixture", USDPerCNY: "1", ExpectedModels: 2, BaseGroupIDs: []int64{groupID}, Models: []PricingContract{{Model: "migration-settlement-token", Platforms: []string{service.PlatformOpenAI, service.PlatformAnthropic}, Expression: `tier("base", p * 1.25 + c * 10 + cr * 0.1 + cc * 1.5 + cc1h * 2.5)`}, {Model: "gpt-image-1", Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &imagePrice}}}
+	book := PricingBook{Name: "offline settlement fixture", ExpectedModels: 2, BaseGroupIDs: []int64{groupID}, Models: []PricingContract{{Model: "migration-settlement-token", Platforms: []string{service.PlatformOpenAI, service.PlatformAnthropic}, Expression: `tier("base", p * 1.25 + c * 10 + cr * 0.1 + cc * 1.5 + cc1h * 2.5)`}, {Model: "gpt-image-1", Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &imagePrice}}}
 	for _, model := range []string{migrationSizedImage, migrationAliasedImage} {
 		book.Models = append(book.Models, PricingContract{Model: model, Platforms: []string{service.PlatformOpenAI}, ImagePriceCNY: &imagePrice})
 	}
@@ -232,7 +231,7 @@ func TestNativeMigratedWalletKeyAndPriceBookSettlement(t *testing.T) {
 	assert.True(t, decimal.RequireFromString(quota).Sub(decimal.RequireFromString("0.00001")).Equal(debit))
 	assert.True(t, decimal.RequireFromString(window).Equal(debit))
 	assert.True(t, decimal.RequireFromString(logged).Equal(debit), "usage actual_cost must equal the actual wallet/Key charge")
-	t.Logf("raw=0.000078125 native_debit=%s source_quota_rounded_debit=0.000078 (FX=1 fixture only)", debit)
+	t.Logf("raw=0.000078125 native_debit=%s source_quota_rounded_debit=0.000078 (direct CNY quota fixture)", debit)
 	// Bypass the hot duplicate cache: even a fresh repository must not let
 	// later best-effort input rewrite a paid entry or turn it into a failure.
 	coldUsage := repository.NewUsageLogRepository(client, db)

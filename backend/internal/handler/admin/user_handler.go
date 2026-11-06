@@ -719,9 +719,9 @@ type UpdateUserPlatformQuotasRequest struct {
 // PlatformQuotaInput 单平台限额输入；limit 字段为 nil 表示不限制。
 type PlatformQuotaInput struct {
 	Platform        string   `json:"platform" binding:"required"`
-	DailyLimitUSD   *float64 `json:"daily_limit_usd"`
-	WeeklyLimitUSD  *float64 `json:"weekly_limit_usd"`
-	MonthlyLimitUSD *float64 `json:"monthly_limit_usd"`
+	DailyLimitCNY   *float64 `json:"daily_limit_cny"`
+	WeeklyLimitCNY  *float64 `json:"weekly_limit_cny"`
+	MonthlyLimitCNY *float64 `json:"monthly_limit_cny"`
 }
 
 // platform 合法性由 service.IsAllowedQuotaPlatform / service.AllowedQuotaPlatforms 统一判断（单一源）。
@@ -761,19 +761,19 @@ func (h *UserHandler) UpdateUserPlatformQuotas(c *gin.Context) {
 			return
 		}
 		seen[q.Platform] = struct{}{}
-		// daily_limit_usd / weekly_limit_usd / monthly_limit_usd 的语义：
+		// daily_limit_cny / weekly_limit_cny / monthly_limit_cny 的语义：
 		//   nil / not set → 无限额（完全放行）
 		//   0            → 完全禁用（任何请求都会被拒绝，因为 usage >= 0 恒成立）
-		//   > 0          → USD 限额上限
+		//   > 0          → CNY 限额上限
 		// 拦截 NaN / ±Inf：客户端可发送超大数（如 1e308 × 2）使 JSON 反序列化得到 +Inf，
 		// 进入 DB 后 cache check 中 usage >= limit 永不成立，limit 等同失效。
 		for _, f := range []struct {
 			name string
 			val  *float64
 		}{
-			{"daily_limit_usd", q.DailyLimitUSD},
-			{"weekly_limit_usd", q.WeeklyLimitUSD},
-			{"monthly_limit_usd", q.MonthlyLimitUSD},
+			{"daily_limit_cny", q.DailyLimitCNY},
+			{"weekly_limit_cny", q.WeeklyLimitCNY},
+			{"monthly_limit_cny", q.MonthlyLimitCNY},
 		} {
 			if f.val == nil {
 				continue
@@ -797,9 +797,9 @@ func (h *UserHandler) UpdateUserPlatformQuotas(c *gin.Context) {
 		rec := service.UserPlatformQuotaRecord{
 			UserID:          userID,
 			Platform:        q.Platform,
-			DailyLimitUSD:   q.DailyLimitUSD,
-			WeeklyLimitUSD:  q.WeeklyLimitUSD,
-			MonthlyLimitUSD: q.MonthlyLimitUSD,
+			DailyLimitCNY:   q.DailyLimitCNY,
+			WeeklyLimitCNY:  q.WeeklyLimitCNY,
+			MonthlyLimitCNY: q.MonthlyLimitCNY,
 		}
 		if !rec.HasAnyLimit() {
 			continue
@@ -836,14 +836,14 @@ func (h *UserHandler) UpdateUserPlatformQuotas(c *gin.Context) {
 	for _, r := range records {
 		entry := map[string]any{
 			"platform":          r.Platform,
-			"daily_limit_usd":   r.DailyLimitUSD,
-			"weekly_limit_usd":  r.WeeklyLimitUSD,
-			"monthly_limit_usd": r.MonthlyLimitUSD,
+			"daily_limit_cny":   r.DailyLimitCNY,
+			"weekly_limit_cny":  r.WeeklyLimitCNY,
+			"monthly_limit_cny": r.MonthlyLimitCNY,
 		}
 		if prev, ok := beforeByPlatform[r.Platform]; ok {
-			entry["before_daily_limit_usd"] = prev.DailyLimitUSD
-			entry["before_weekly_limit_usd"] = prev.WeeklyLimitUSD
-			entry["before_monthly_limit_usd"] = prev.MonthlyLimitUSD
+			entry["before_daily_limit_cny"] = prev.DailyLimitCNY
+			entry["before_weekly_limit_cny"] = prev.WeeklyLimitCNY
+			entry["before_monthly_limit_cny"] = prev.MonthlyLimitCNY
 		}
 		changes = append(changes, entry)
 	}
@@ -856,13 +856,13 @@ func (h *UserHandler) UpdateUserPlatformQuotas(c *gin.Context) {
 		changes = append(changes, map[string]any{
 			"platform":                 prev.Platform,
 			"removed":                  true,
-			"before_daily_limit_usd":   prev.DailyLimitUSD,
-			"before_weekly_limit_usd":  prev.WeeklyLimitUSD,
-			"before_monthly_limit_usd": prev.MonthlyLimitUSD,
+			"before_daily_limit_cny":   prev.DailyLimitCNY,
+			"before_weekly_limit_cny":  prev.WeeklyLimitCNY,
+			"before_monthly_limit_cny": prev.MonthlyLimitCNY,
 		})
 	}
 	// before_snapshot_available 让审计消费方能识别 changes 中是否带 before_* 字段；
-	// false 时所有 entry 都会缺失 before_*_limit_usd，仅有 after 视图。
+	// false 时所有 entry 都会缺失 before_*_limit_cny，仅有 after 视图。
 	slog.Info("admin.quota_updated",
 		"actor_admin_id", getAdminIDFromContext(c),
 		"target_user_id", userID,
