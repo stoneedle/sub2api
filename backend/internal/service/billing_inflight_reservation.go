@@ -580,8 +580,14 @@ func (d inflightEstimateDeps) estimateOne(ctx context.Context, apiKey *APIKey, m
 	var cost float64
 	perRequestMode := resolved != nil && (resolved.Mode == BillingModePerRequest || resolved.Mode == BillingModeImage || resolved.Mode == BillingModeVideo)
 	unitPrice, requestPriced := maxPerRequestPrice(resolved)
-	if perRequestMode && !requestPriced {
-		return 0, false
+	if perRequestMode {
+		applicable := d.resolver.GetRequestPrice(resolved, inputTokens, "")
+		if !requestPriced || applicable == nil || math.IsNaN(*applicable) || math.IsInf(*applicable, 0) || *applicable < 0 {
+			return 0, false
+		}
+		if *applicable == 0 {
+			unitPrice = 0
+		}
 	}
 	priced = perRequestMode && requestPriced
 	switch req.Kind {
@@ -670,17 +676,16 @@ func (d inflightEstimateDeps) estimate(ctx context.Context, apiKey *APIKey, req 
 		return 0, true
 	}
 	textRate, imageRate := d.rates(ctx, apiKey)
-	if textRate <= 0 && imageRate <= 0 {
-		// 免费分组：不计费，也无需预留。
-		return 0, true
-	}
 	primary, fallbacks, upstreamInput := inflightBillingModelCandidates(ctx, d, apiKey, req.Model)
-	priced := false
+	priced, invalidConfiguredTariff := false, false
 	bestOf := func(models []string) float64 {
 		best := 0.0
 		for _, m := range models {
 			cost, known := d.estimateOne(ctx, apiKey, m, req, textRate, imageRate)
 			if !known {
+				if d.resolver != nil && d.resolver.HasConfiguredPricing(ctx, PricingInput{Model: m, GroupID: apiKey.GroupID, Group: apiKey.Group}) {
+					invalidConfiguredTariff = true
+				}
 				continue
 			}
 			priced = true
@@ -691,6 +696,9 @@ func (d inflightEstimateDeps) estimate(ctx context.Context, apiKey *APIKey, req 
 		return best
 	}
 	best := bestOf(primary)
+	if invalidConfiguredTariff {
+		return 0, false
+	}
 	// composite 分组：计费侧除非别名有显式渠道价，否则按实际转发的具体模型计费；
 	// 别名本身可能命中家族模糊价（低估），因此与候选具体模型一起取最高。
 	composite := apiKey.Group != nil && apiKey.Group.Platform == PlatformComposite
@@ -705,6 +713,9 @@ func (d inflightEstimateDeps) estimate(ctx context.Context, apiKey *APIKey, req 
 				best = c
 			}
 		}
+	}
+	if invalidConfiguredTariff {
+		return 0, false
 	}
 	if best <= 0 {
 		if !priced {

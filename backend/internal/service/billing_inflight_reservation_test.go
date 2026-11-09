@@ -123,7 +123,7 @@ func TestInflightEstimate_GroupPerRequestPricing(t *testing.T) {
 
 	// Wildcard group token pricing is honored as well.
 	in, out := 1e-6, 2e-6
-	group.ModelPricing = []ChannelModelPricing{{Models: []string{"wild-*"}, BillingMode: BillingModeToken, InputPrice: &in, OutputPrice: &out}}
+	group.ModelPricing = []ChannelModelPricing{{Models: []string{"wild-*"}, BillingMode: BillingModeToken, InputPrice: &in, OutputPrice: &out, CacheWritePrice: new(float64), CacheReadPrice: new(float64)}}
 	est, priced = svc.EstimateInflightReservation(context.Background(), apiKey, InflightEstimateRequest{Model: "wild-x", BodyBytes: 4000, MaxTokens: 500})
 	require.True(t, priced)
 	require.InDelta(t, (1000*in+500*out)*2, est, 1e-12)

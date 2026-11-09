@@ -16,7 +16,7 @@ func TestInflightEstimateDistinguishesExplicitFreePriceFromMissingPrice(t *testi
 			groupID := int64(81)
 			group := &Group{ID: groupID, Platform: PlatformOpenAI, RateMultiplier: 1, ModelPricing: []ChannelModelPricing{{
 				Models: []string{"explicit-free-price"}, BillingMode: mode,
-				InputPrice: &zero, OutputPrice: &zero, PerRequestPrice: &zero,
+				InputPrice: &zero, OutputPrice: &zero, CacheWritePrice: &zero, CacheReadPrice: &zero, PerRequestPrice: &zero,
 			}}}
 			gateway := newInflightEstimateGateway(t, nil)
 			key := &APIKey{User: &User{ID: 1}, GroupID: &groupID, Group: group}
@@ -36,7 +36,10 @@ func TestEmptyOrInapplicableTariffIsNotExplicitlyFree(t *testing.T) {
 		entry ChannelModelPricing
 	}{
 		{"empty token card", ChannelModelPricing{BillingMode: BillingModeToken}},
+		{"partial input card", ChannelModelPricing{BillingMode: BillingModeToken, InputPrice: &one}},
+		{"undeclared cache prices", ChannelModelPricing{BillingMode: BillingModeToken, InputPrice: &one, OutputPrice: &one}},
 		{"empty per-request card", ChannelModelPricing{BillingMode: BillingModePerRequest}},
+		{"per-request tier outside configured range", ChannelModelPricing{BillingMode: BillingModePerRequest, Intervals: []PricingInterval{{MinTokens: 10000, PerRequestPrice: &one}}}},
 		{"per-request tier without request price", ChannelModelPricing{BillingMode: BillingModePerRequest, Intervals: []PricingInterval{{InputPrice: &zero}}}},
 		{"multiplier without base price", ChannelModelPricing{BillingMode: BillingModeToken, Intervals: []PricingInterval{{InputMultiplier: &one}}}},
 		{"token tier outside configured range", ChannelModelPricing{BillingMode: BillingModeToken, Intervals: []PricingInterval{{MinTokens: 10000, InputPrice: &zero}}}},
@@ -52,6 +55,29 @@ func TestEmptyOrInapplicableTariffIsNotExplicitlyFree(t *testing.T) {
 			require.Error(t, err, "an absent applicable tariff must not produce a successful zero-cost settlement")
 		})
 	}
+}
+
+func TestFreeGroupStillRequiresAnIdentifiableTariff(t *testing.T) {
+	gateway := newInflightEstimateGateway(t, nil)
+	group := &Group{ID: 85, Platform: PlatformOpenAI, RateMultiplier: 0}
+	key := &APIKey{User: &User{ID: 1}, GroupID: &group.ID, Group: group}
+	_, priced := gateway.EstimateInflightReservation(context.Background(), key, InflightEstimateRequest{Model: "unknown-free-group-model", BodyBytes: 100})
+	require.False(t, priced, "a zero group multiplier cannot invent the missing model tariff")
+}
+
+func TestInvalidConfiguredTariffCannotUseAccountModelFallback(t *testing.T) {
+	one := 1.0
+	group := &Group{ID: 84, Platform: PlatformOpenAI, RateMultiplier: 1, ModelPricing: []ChannelModelPricing{{
+		Models: []string{"partial-priced-alias"}, BillingMode: BillingModeToken, InputPrice: &one,
+	}}}
+	key := &APIKey{User: &User{ID: 1}, GroupID: &group.ID, Group: group}
+	gateway := newInflightEstimateGateway(t, nil)
+	deps := inflightEstimateDeps{
+		billing: gateway.billingService, resolver: gateway.resolver,
+		accountMappedModels: func(context.Context, *APIKey, string) []string { return []string{"claude-sonnet-4-5"} },
+	}
+	_, priced := deps.estimate(context.Background(), key, InflightEstimateRequest{Model: "partial-priced-alias", BodyBytes: 100, MaxTokens: 100})
+	require.False(t, priced, "an incomplete explicit tariff cannot borrow an unrelated catalog tariff")
 }
 
 func TestExplicitZeroRequestTierDoesNotFallBackToPaidDefault(t *testing.T) {

@@ -236,10 +236,9 @@ func (r *ModelPricingResolver) applyTokenOverrides(chPricing *ChannelModelPricin
 		}
 	}
 	if resolved.BasePricing == nil {
-		// Empty cards and multiplier-only rules do not create a zero tariff.
-		// Interval-only pricing must still fail outside its configured range.
-		if !hasExplicitPrice(chPricing.InputPrice, chPricing.OutputPrice, chPricing.CacheWritePrice,
-			chPricing.CacheWrite1hPrice, chPricing.CacheReadPrice, chPricing.ImageInputPrice, chPricing.ImageOutputPrice) {
+		// Without a catalog base, omitted components are missing prices, not free.
+		// A standalone card must declare ordinary input/output and cache tariffs.
+		if !hasCompleteTokenTariff(chPricing.InputPrice, chPricing.OutputPrice, chPricing.CacheWritePrice, chPricing.CacheReadPrice) {
 			return
 		}
 		resolved.BasePricing = &ModelPricing{}
@@ -253,13 +252,8 @@ func (r *ModelPricingResolver) applyTokenOverrides(chPricing *ChannelModelPricin
 	applyChannelImagePriceOverrides(chPricing, resolved.BasePricing)
 }
 
-func hasExplicitPrice(prices ...*float64) bool {
-	for _, price := range prices {
-		if price != nil {
-			return true
-		}
-	}
-	return false
+func hasCompleteTokenTariff(input, output, cacheWrite, cacheRead *float64) bool {
+	return input != nil && output != nil && cacheWrite != nil && cacheRead != nil
 }
 
 func applyChannelPricingMetadata(channel *ChannelModelPricing, pricing *ModelPricing) {
@@ -326,7 +320,7 @@ func (r *ModelPricingResolver) GetIntervalPricing(resolved *ResolvedPricing, tot
 		return resolved.BasePricing
 	}
 
-	if resolved.BasePricing == nil && !hasExplicitPrice(iv.InputPrice, iv.OutputPrice, iv.CacheWritePrice, iv.CacheWrite1hPrice, iv.CacheReadPrice) {
+	if resolved.BasePricing == nil && !hasCompleteTokenTariff(iv.InputPrice, iv.OutputPrice, iv.CacheWritePrice, iv.CacheReadPrice) {
 		return nil
 	}
 	pricing := intervalToModelPricing(iv, resolved.BasePricing, resolved.channelPricing)
@@ -393,6 +387,29 @@ func intervalToModelPricing(iv *PricingInterval, base *ModelPricing, chPricing *
 	// 区间不携带图片价，沿用渠道级配置；渠道留空时保留基础价里的目录图片价。
 	applyChannelImagePriceOverrides(chPricing, pricing)
 	return pricing
+}
+
+// HasConfiguredPricing distinguishes an invalid operator tariff from an absent alias price.
+// The former must fail closed instead of falling back to another model's tariff.
+func (r *ModelPricingResolver) HasConfiguredPricing(ctx context.Context, input PricingInput) bool {
+	resolved := r.Resolve(ctx, input)
+	return resolved != nil && (resolved.Source == PricingSourceChannel || resolved.Source == PricingSourceGroup)
+}
+
+// GetRequestPrice applies the same size/context/default precedence to admission and settlement.
+func (r *ModelPricingResolver) GetRequestPrice(resolved *ResolvedPricing, contextTokens int, sizeTier string) *float64 {
+	if resolved == nil {
+		return nil
+	}
+	if sizeTier != "" {
+		if price := r.GetRequestTierPrice(resolved, sizeTier); price != nil {
+			return price
+		}
+	}
+	if price := r.GetRequestTierPriceByContext(resolved, contextTokens); price != nil {
+		return price
+	}
+	return resolved.DefaultPerRequestPrice
 }
 
 // GetRequestTierPrice 根据层级标签获取按次价格

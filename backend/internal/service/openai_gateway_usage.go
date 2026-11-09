@@ -642,6 +642,9 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCost(
 				break
 			}
 			lastErr = err
+			if s.resolver != nil && s.resolver.HasConfiguredPricing(ctx, PricingInput{Model: candidate, GroupID: apiKey.GroupID, Group: apiKey.Group}) {
+				return nil, err
+			}
 		}
 	}
 	// Search surcharge is additive. Never let a zero/default search cost mask a

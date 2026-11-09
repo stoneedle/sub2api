@@ -327,11 +327,13 @@ func TestResolve_WithChannelOverride_TokenWithIntervals(t *testing.T) {
 func TestResolve_WithChannelOverride_TokenNilBasePricing(t *testing.T) {
 	// Base pricing is nil (unknown model), channel has flat prices → creates new BasePricing.
 	r := newResolverWithChannel(t, []ChannelModelPricing{{
-		Platform:    "anthropic",
-		Models:      []string{"unknown-model-xyz"},
-		BillingMode: BillingModeToken,
-		InputPrice:  testPtrFloat64(7e-6),
-		OutputPrice: testPtrFloat64(21e-6),
+		Platform:        "anthropic",
+		Models:          []string{"unknown-model-xyz"},
+		BillingMode:     BillingModeToken,
+		InputPrice:      testPtrFloat64(7e-6),
+		OutputPrice:     testPtrFloat64(21e-6),
+		CacheWritePrice: testPtrFloat64(0),
+		CacheReadPrice:  testPtrFloat64(0),
 	}})
 
 	resolved := r.Resolve(context.Background(), PricingInput{

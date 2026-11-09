@@ -56,13 +56,19 @@ cp -- "$out/source/deploy/cs/compose.yaml" "$out/source/deploy/cs/nginx.conf" \
   "$out/source/deploy/cs/env.example" "$out/source/deploy/cs/renew-certificate.sh" \
   "$out/release/"
 docker save "$image" postgres:18-alpine redis:8-alpine | gzip -3 > "$out/release/images.tar.gz"
-RELEASE_SHA="$sha" RELEASE_IMAGE="$image" python - <<'PY' > "$out/release/manifest.json"
-import json, os, subprocess
+RELEASE_SHA="$sha" RELEASE_IMAGE="$image" RELEASE_ARCHIVE="$out/release/images.tar.gz" python - <<'PY' > "$out/release/manifest.json"
+import hashlib, json, os, subprocess, tarfile
+config_ids = {}
+with tarfile.open(os.environ["RELEASE_ARCHIVE"], "r:gz") as archive:
+    for entry in json.load(archive.extractfile("manifest.json")):
+        config_id = "sha256:" + hashlib.sha256(archive.extractfile(entry["Config"]).read()).hexdigest()
+        for tag in entry["RepoTags"]:
+            config_ids[tag] = config_id
 names = {"sub2api": os.environ["RELEASE_IMAGE"], "postgres": "postgres:18-alpine", "redis": "redis:8-alpine"}
 images = {}
 for service, name in names.items():
     value = json.loads(subprocess.check_output(["docker", "image", "inspect", name]))[0]
-    images[service] = {"name": name, "id": value["Id"], "digests": value.get("RepoDigests", [])}
+    images[service] = {"name": name, "config_id": config_ids[name], "source_store_id": value["Id"], "digests": value.get("RepoDigests", [])}
 print(json.dumps({"commit": os.environ["RELEASE_SHA"], "images": images}, indent=2))
 PY
 (

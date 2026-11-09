@@ -232,7 +232,7 @@ func newNativeRecoveryFixture(t *testing.T) nativeSettlementFixture {
 	f.key = &service.APIKey{UserID: f.owner.ID, GroupID: &f.group.ID, Name: tag, Key: keyValue, Status: service.StatusActive, Quota: 1, QuotaUsed: 0.00001, RateLimit5h: 1, Group: f.group}
 	require.NoError(t, repository.NewAPIKeyRepository(client, db).Create(ctx, f.key))
 	inputPrice, outputPrice := 0.00000125, 0.00001
-	*channel = service.Channel{Name: tag, Status: service.StatusActive, GroupIDs: []int64{f.group.ID}, ModelPricing: []service.ChannelModelPricing{{Platform: service.PlatformOpenAI, Models: []string{"migration-settlement-token"}, InputPrice: &inputPrice, OutputPrice: &outputPrice}}}
+	*channel = service.Channel{Name: tag, Status: service.StatusActive, GroupIDs: []int64{f.group.ID}, ModelPricing: []service.ChannelModelPricing{{Platform: service.PlatformOpenAI, Models: []string{"migration-settlement-token"}, InputPrice: &inputPrice, OutputPrice: &outputPrice, CacheWritePrice: new(float64), CacheReadPrice: new(float64)}}}
 	require.NoError(t, channelRepo.Create(ctx, channel))
 	return f
 }

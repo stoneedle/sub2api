@@ -493,7 +493,7 @@ func TestGatewayServiceRecordUsage_DeepSeekAccountStatsUsesRequestPricingAtAndUp
 				group := &Group{ID: groupID, Platform: PlatformDeepseek, RateMultiplier: 0.8,
 					ModelPricing: []ChannelModelPricing{{
 						Models: []string{alias}, BillingMode: BillingModeToken,
-						InputPrice: &inputPrice, OutputPrice: &outputPrice, CacheReadPrice: &cachePrice,
+						InputPrice: &inputPrice, OutputPrice: &outputPrice, CacheReadPrice: &cachePrice, CacheWritePrice: new(float64),
 					}},
 				}
 				err := svc.RecordUsage(context.Background(), &RecordUsageInput{
