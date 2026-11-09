@@ -579,14 +579,12 @@ func (d inflightEstimateDeps) estimateOne(ctx context.Context, apiKey *APIKey, m
 
 	var cost float64
 	perRequestMode := resolved != nil && (resolved.Mode == BillingModePerRequest || resolved.Mode == BillingModeImage || resolved.Mode == BillingModeVideo)
+	// Applicability validates the tariff; the maximum still bounds unknown output sizes.
 	unitPrice, requestPriced := maxPerRequestPrice(resolved)
 	if perRequestMode {
 		applicable := d.resolver.GetRequestPrice(resolved, inputTokens, "")
 		if !requestPriced || applicable == nil || math.IsNaN(*applicable) || math.IsInf(*applicable, 0) || *applicable < 0 {
 			return 0, false
-		}
-		if *applicable == 0 {
-			unitPrice = 0
 		}
 	}
 	priced = perRequestMode && requestPriced

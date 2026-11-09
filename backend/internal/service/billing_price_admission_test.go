@@ -4,6 +4,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -78,6 +79,36 @@ func TestInvalidConfiguredTariffCannotUseAccountModelFallback(t *testing.T) {
 	}
 	_, priced := deps.estimate(context.Background(), key, InflightEstimateRequest{Model: "partial-priced-alias", BodyBytes: 100, MaxTokens: 100})
 	require.False(t, priced, "an incomplete explicit tariff cannot borrow an unrelated catalog tariff")
+}
+
+func TestInflightImageReservationCoversPaidSizesAlongsideFreeSizes(t *testing.T) {
+	for _, prices := range [][2]float64{{0, 2}, {2, 0}, {0, 0}} {
+		t.Run("1K="+fmt.Sprint(prices[0])+"/4K="+fmt.Sprint(prices[1]), func(t *testing.T) {
+			gateway := newInflightEstimateGateway(t, nil)
+			group := &Group{ID: 86, Platform: PlatformOpenAI, RateMultiplier: 1, ModelPricing: []ChannelModelPricing{{
+				Models: []string{"mixed-image-size-tariffs"}, BillingMode: BillingModeImage,
+				Intervals: []PricingInterval{
+					{TierLabel: "1K", PerRequestPrice: &prices[0]},
+					{TierLabel: "4K", PerRequestPrice: &prices[1]},
+				},
+			}}}
+			key := &APIKey{User: &User{ID: 1}, GroupID: &group.ID, Group: group}
+			estimate, priced := gateway.EstimateInflightReservation(context.Background(), key,
+				InflightEstimateRequest{Model: "mixed-image-size-tariffs", Kind: InflightEstimateImage, BodyBytes: 400, Units: 2})
+			require.True(t, priced)
+			for _, size := range []string{"1K", "4K"} {
+				cost, err := gateway.billingService.CalculateCostUnified(CostInput{
+					Ctx: context.Background(), Model: "mixed-image-size-tariffs", Group: group, GroupID: &group.ID,
+					SizeTier: size, RequestCount: 2, RateMultiplier: 1, Resolver: gateway.resolver,
+				})
+				require.NoError(t, err)
+				require.GreaterOrEqual(t, estimate, cost.ActualCost, "unknown output size cannot waive a paid size's reservation")
+			}
+			if prices == [2]float64{0, 0} {
+				require.Zero(t, estimate, "an entirely free card stays free")
+			}
+		})
+	}
 }
 
 func TestExplicitZeroRequestTierDoesNotFallBackToPaidDefault(t *testing.T) {
