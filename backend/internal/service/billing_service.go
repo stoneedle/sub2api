@@ -1834,23 +1834,26 @@ func (s *BillingService) calculatePerRequestCost(resolved *ResolvedPricing, inpu
 		units = float64(count)
 	}
 
-	var unitPrice float64
+	var unitPrice *float64
 
 	if input.SizeTier != "" {
 		unitPrice = input.Resolver.GetRequestTierPrice(resolved, input.SizeTier)
 	}
 
-	if unitPrice == 0 {
+	if unitPrice == nil {
 		totalContext := input.Tokens.InputTokens + input.Tokens.CacheCreationTokens + input.Tokens.CacheReadTokens
 		unitPrice = input.Resolver.GetRequestTierPriceByContext(resolved, totalContext)
 	}
 
 	// 回退到默认按次价格
-	if unitPrice == 0 {
+	if unitPrice == nil {
 		unitPrice = resolved.DefaultPerRequestPrice
 	}
+	if unitPrice == nil || math.IsNaN(*unitPrice) || math.IsInf(*unitPrice, 0) || *unitPrice < 0 {
+		return nil, fmt.Errorf("%w: no applicable per-request tariff for %s", ErrModelPricingUnavailable, input.Model)
+	}
 
-	totalCost := unitPrice * units
+	totalCost := *unitPrice * units
 	actualCost := totalCost * input.RateMultiplier
 
 	return &CostBreakdown{
@@ -2193,7 +2196,7 @@ func (s *BillingService) CalculateSearchCost(numCalls int, groupPricePer1k *floa
 		pricePer1k = *groupPricePer1k
 	}
 	if pricePer1k == 0 {
-		return &CostBreakdown{}
+		return &CostBreakdown{BillingMode: string(BillingModePerRequest)}
 	}
 	if rateMultiplier < 0 {
 		rateMultiplier = 0
@@ -2239,8 +2242,11 @@ func (s *BillingService) CalculateAudioCost(mode string, durationOrUnits float64
 	default:
 		return &CostBreakdown{}
 	}
-	if unitPrice <= 0 {
+	if unitPrice < 0 {
 		return &CostBreakdown{}
+	}
+	if unitPrice == 0 {
+		return &CostBreakdown{BillingMode: string(BillingModePerRequest)}
 	}
 	if rateMultiplier < 0 {
 		rateMultiplier = 0

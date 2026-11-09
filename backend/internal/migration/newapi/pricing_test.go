@@ -79,10 +79,14 @@ func TestTokenPriceConversionRejectsRulesNeedingDifferentNativePrimitives(t *tes
 	}
 	_, err := ConvertTextTokenPricing("model", `tier("base", p * 0.0000001)`, service.PlatformOpenAI)
 	require.ErrorContains(t, err, "positive source per-token price rounds to zero")
-	rounded, err := ConvertTextTokenPricing("model", `tier("base", p * 1.0000000000001)`, service.PlatformOpenAI)
-	require.NoError(t, err, "native per-token prices round source floating tails to 12 places")
-	require.NotNil(t, rounded.InputPrice)
-	assert.Equal(t, 0.000001, *rounded.InputPrice)
+	for _, coefficient := range []string{"1.0000000000001", "1.23456789", "1.23456749"} {
+		_, err := ConvertTextTokenPricing("model", `tier("base", p * `+coefficient+`)`, service.PlatformOpenAI)
+		require.ErrorContains(t, err, "cannot be exactly stored", "a nonzero rounded price is still a changed tariff")
+	}
+	exact, err := ConvertTextTokenPricing("model", `tier("base", p * 1.000001)`, service.PlatformOpenAI)
+	require.NoError(t, err)
+	require.NotNil(t, exact.InputPrice)
+	assert.Equal(t, 0.000001000001, *exact.InputPrice)
 }
 
 func TestOrdinaryRatioPricesUseNativeBillingAndApplyGroupRateOnce(t *testing.T) {

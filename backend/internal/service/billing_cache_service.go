@@ -113,6 +113,7 @@ type BillingCacheService struct {
 	userGroupRateRepo     UserGroupRateRepository
 	cfg                   *config.Config
 	circuitBreaker        *billingCircuitBreaker
+	settlementGuard       pendingUsageBillingGuard
 	userPlatformQuotaRepo UserPlatformQuotaRepository
 
 	cacheWriteChan     chan cacheWriteTask
@@ -737,11 +738,17 @@ func (s *BillingCacheService) IncrementUserPlatformQuotaUsage(userID int64, plat
 // 统一检查方法
 // ============================================
 
-// CheckBillingEligibility 检查用户是否有资格发起请求
-// 余额模式：检查缓存余额 > 0
-// 订阅模式：检查缓存用量未超过限额（Group限额从参数传入）
-// platform 为请求的目标平台（如 "anthropic"），传空串 "" 时跳过 user × platform quota 检查。
+// RequiresPricing includes simple-mode keys whose windows are CNY-denominated.
+func (s *BillingCacheService) RequiresPricing() bool {
+	return s == nil || !usageBillingDisabled(s.cfg)
+}
+
+// CheckBillingEligibility 检查用户是否有资格发起请求。
+// 余额模式检查余额，订阅模式检查 Group 限额，platform 为空时跳过平台额度。
 func (s *BillingCacheService) CheckBillingEligibility(ctx context.Context, user *User, apiKey *APIKey, group *Group, subscription *UserSubscription, platform string) error {
+	if s.RequiresPricing() && user != nil && s.settlementGuard != nil && s.settlementGuard.PendingUsageBilling(user.ID) {
+		return ErrBillingServiceUnavailable
+	}
 	// 简易模式默认跳过所有计费检查. An explicit key-window opt-in keeps
 	// balance/subscription/platform checks bypassed while enforcing the three
 	// API-key monetary windows from the database source of truth.

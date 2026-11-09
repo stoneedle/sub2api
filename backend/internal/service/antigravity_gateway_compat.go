@@ -370,10 +370,9 @@ func antigravityCompatProxyURL(account *Account) string {
 }
 
 func (s *AntigravityGatewayService) handleAntigravityCompatTransportError(c *gin.Context, err error) error {
-	if switchErr, ok := IsAntigravityAccountSwitchError(err); ok {
+	if _, ok := IsAntigravityAccountSwitchError(err); ok {
 		return &UpstreamFailoverError{
-			StatusCode:        http.StatusServiceUnavailable,
-			ForceCacheBilling: switchErr.IsStickySession,
+			StatusCode: http.StatusServiceUnavailable,
 		}
 	}
 	if c.Request.Context().Err() != nil {

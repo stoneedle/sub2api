@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"log"
 	"net/http"
 	"sync"
@@ -19,6 +20,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/server"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
+	"github.com/Wei-Shaw/sub2api/internal/setup"
 
 	"github.com/google/wire"
 	"github.com/redis/go-redis/v9"
@@ -53,6 +55,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 		// BuildInfo provider
 		provideServiceBuildInfo,
 		providePluginHostInfo,
+		provideUsageBillingRepository,
 
 		// Cleanup function provider
 		provideCleanup,
@@ -79,6 +82,15 @@ func providePluginHostInfo(buildInfo handler.BuildInfo) service.PluginHostInfo {
 		Version:   buildInfo.Version,
 		BuildType: buildInfo.BuildType,
 	}
+}
+
+func provideUsageBillingRepository(client *ent.Client, db *sql.DB, cache service.BillingCache) (service.UsageBillingRepository, error) {
+	repo, recovery, err := repository.NewDurableUsageBillingRepository(client, db, cache, setup.GetDataDir())
+	if err != nil {
+		return nil, err
+	}
+	recovery.Start()
+	return repo, nil
 }
 
 func provideCleanup(
@@ -111,6 +123,7 @@ func provideCleanup(
 	emailQueue *service.EmailQueueService,
 	billingCache *service.BillingCacheService,
 	usageRecordWorkerPool *service.UsageRecordWorkerPool,
+	usageBillingRepository service.UsageBillingRepository,
 	subscriptionService *service.SubscriptionService,
 	oauth *service.OAuthService,
 	openaiOAuth *service.OpenAIOAuthService,
@@ -445,6 +458,9 @@ func provideCleanup(
 		}
 
 		runParallel(parallelSteps)
+		if recovery, ok := usageBillingRepository.(interface{ Stop() }); ok {
+			recovery.Stop()
+		}
 		runSequential(infraSteps)
 
 		// Check if context timed out

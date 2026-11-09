@@ -298,7 +298,7 @@ func entQuotaToRecord(e *dbent.UserPlatformQuota) *UserPlatformQuotaRecord {
 // - 若 prevStart 为 nil 或与 currStart 不同，表示窗口已过期，返回 cost（重置）
 // - 否则返回 prevUsage + cost（累加）
 func maybeReset(prevUsage float64, prevStart *time.Time, currStart time.Time, cost float64) float64 {
-	if prevStart == nil || !prevStart.Equal(currStart) {
+	if quotaWindowChanged(prevStart, currStart) {
 		return cost
 	}
 	return prevUsage + cost
@@ -308,10 +308,18 @@ func maybeReset(prevUsage float64, prevStart *time.Time, currStart time.Time, co
 // 过期条件：prevStart 为 nil 或 now - prevStart >= 30×24h（与订阅模式 NeedsMonthlyReset 语义一致）。
 // 过期时重置为 cost，否则累加。返回 (newUsage, newWindowStart)。
 func monthlyMaybeReset(prevUsage float64, prevStart *time.Time, cost float64, now time.Time) (float64, time.Time) {
-	if prevStart == nil || now.Sub(*prevStart) >= 30*24*time.Hour {
+	if rollingMonthExpired(prevStart, now) {
 		return cost, now
 	}
 	return prevUsage + cost, *prevStart
+}
+
+func quotaWindowChanged(previous *time.Time, currentStart time.Time) bool {
+	return previous == nil || !previous.Equal(currentStart)
+}
+
+func rollingMonthExpired(previous *time.Time, now time.Time) bool {
+	return previous == nil || now.Sub(*previous) >= 30*24*time.Hour
 }
 
 // UpsertForUser 全量替换该用户的所有平台限额（事务内）：

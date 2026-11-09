@@ -179,21 +179,6 @@ func TestSanitizeCreatePaymentResponseDetailsRemovesNULBytes(t *testing.T) {
 	}
 }
 
-func TestValidateSelectedCreateOrderAmountCurrencyRejectsFractionalZeroDecimal(t *testing.T) {
-	t.Parallel()
-
-	err := validateSelectedCreateOrderAmountCurrency("100.50", &payment.InstanceSelection{
-		ProviderKey: payment.TypeStripe,
-		Config:      map[string]string{"currency": "JPY"},
-	})
-	if err == nil {
-		t.Fatal("expected fractional JPY amount to fail")
-	}
-	if appErr := infraerrors.FromError(err); appErr.Reason != "INVALID_AMOUNT" {
-		t.Fatalf("reason = %q, want INVALID_AMOUNT", appErr.Reason)
-	}
-}
-
 func TestCalculateCreateOrderPayAmountUsesCurrencyPrecision(t *testing.T) {
 	t.Parallel()
 
@@ -217,12 +202,14 @@ func TestCalculateCreateOrderPayAmountUsesCurrencyPrecision(t *testing.T) {
 func TestSelectedCreateOrderRejectsNonCNYProviderCurrency(t *testing.T) {
 	t.Parallel()
 
-	err := validateSelectedCreateOrderAmountCurrency("10.00", &payment.InstanceSelection{
-		ProviderKey: payment.TypeStripe,
-		Config:      map[string]string{"currency": "USD"},
-	})
-	if err == nil || infraerrors.Reason(err) != "PAYMENT_CURRENCY_UNSUPPORTED" {
-		t.Fatalf("non-CNY provider currency error = %v, want PAYMENT_CURRENCY_UNSUPPORTED", err)
+	for _, currency := range []string{"USD", "JPY"} {
+		err := validateSelectedCreateOrderAmountCurrency("100.50", &payment.InstanceSelection{
+			ProviderKey: payment.TypeStripe,
+			Config:      map[string]string{"currency": currency},
+		})
+		if err == nil || infraerrors.Reason(err) != "PAYMENT_CURRENCY_UNSUPPORTED" {
+			t.Fatalf("%s provider currency error = %v, want PAYMENT_CURRENCY_UNSUPPORTED", currency, err)
+		}
 	}
 }
 

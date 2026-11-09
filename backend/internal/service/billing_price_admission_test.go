@@ -1,0 +1,64 @@
+//go:build unit
+
+package service
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestInflightEstimateDistinguishesExplicitFreePriceFromMissingPrice(t *testing.T) {
+	for _, mode := range []BillingMode{BillingModeToken, BillingModePerRequest} {
+		t.Run(string(mode), func(t *testing.T) {
+			zero := 0.0
+			groupID := int64(81)
+			group := &Group{ID: groupID, Platform: PlatformOpenAI, RateMultiplier: 1, ModelPricing: []ChannelModelPricing{{
+				Models: []string{"explicit-free-price"}, BillingMode: mode,
+				InputPrice: &zero, OutputPrice: &zero, PerRequestPrice: &zero,
+			}}}
+			gateway := newInflightEstimateGateway(t, nil)
+			key := &APIKey{User: &User{ID: 1}, GroupID: &groupID, Group: group}
+			cost, priced := gateway.EstimateInflightReservation(context.Background(), key, InflightEstimateRequest{Model: "explicit-free-price", BodyBytes: 400, MaxTokens: 100})
+			require.True(t, priced, "zero is a valid configured tariff, not a lookup failure")
+			require.Zero(t, cost)
+			_, priced = gateway.EstimateInflightReservation(context.Background(), key, InflightEstimateRequest{Model: "missing-tariff"})
+			require.False(t, priced, "a missing tariff must not be treated as the configured free tariff")
+		})
+	}
+}
+
+func TestEmptyOrInapplicableTariffIsNotExplicitlyFree(t *testing.T) {
+	zero, one := 0.0, 1.0
+	for _, tc := range []struct {
+		name  string
+		entry ChannelModelPricing
+	}{
+		{"empty token card", ChannelModelPricing{BillingMode: BillingModeToken}},
+		{"empty per-request card", ChannelModelPricing{BillingMode: BillingModePerRequest}},
+		{"per-request tier without request price", ChannelModelPricing{BillingMode: BillingModePerRequest, Intervals: []PricingInterval{{InputPrice: &zero}}}},
+		{"multiplier without base price", ChannelModelPricing{BillingMode: BillingModeToken, Intervals: []PricingInterval{{InputMultiplier: &one}}}},
+		{"token tier outside configured range", ChannelModelPricing{BillingMode: BillingModeToken, Intervals: []PricingInterval{{MinTokens: 10000, InputPrice: &zero}}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.entry.Models = []string{"missing-applicable-tariff"}
+			group := &Group{ID: 82, Platform: PlatformOpenAI, RateMultiplier: 1, LongContextPricingEnabled: true, ModelPricing: []ChannelModelPricing{tc.entry}}
+			key := &APIKey{User: &User{ID: 1}, GroupID: &group.ID, Group: group}
+			gateway := newInflightEstimateGateway(t, nil)
+			_, priced := gateway.EstimateInflightReservation(context.Background(), key, InflightEstimateRequest{Model: tc.entry.Models[0], BodyBytes: 40, MaxTokens: 10})
+			require.False(t, priced)
+			_, err := gateway.billingService.CalculateCostUnified(CostInput{Ctx: context.Background(), Model: tc.entry.Models[0], Group: group, GroupID: &group.ID, Tokens: UsageTokens{InputTokens: 10, OutputTokens: 10}, RateMultiplier: 1, Resolver: gateway.resolver})
+			require.Error(t, err, "an absent applicable tariff must not produce a successful zero-cost settlement")
+		})
+	}
+}
+
+func TestExplicitZeroRequestTierDoesNotFallBackToPaidDefault(t *testing.T) {
+	zero, one := 0.0, 1.0
+	gateway := newInflightEstimateGateway(t, nil)
+	group := &Group{ID: 83, Platform: PlatformOpenAI, RateMultiplier: 1, ModelPricing: []ChannelModelPricing{{Models: []string{"free-image-tier"}, BillingMode: BillingModeImage, PerRequestPrice: &one, Intervals: []PricingInterval{{TierLabel: "1K", PerRequestPrice: &zero}}}}}
+	cost, err := gateway.billingService.CalculateCostUnified(CostInput{Ctx: context.Background(), Model: "free-image-tier", Group: group, GroupID: &group.ID, SizeTier: "1K", RateMultiplier: 1, Resolver: gateway.resolver})
+	require.NoError(t, err)
+	require.Zero(t, cost.ActualCost, "an explicit zero tier must not be replaced by a paid default")
+}

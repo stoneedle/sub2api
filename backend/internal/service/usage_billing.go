@@ -26,6 +26,7 @@ type UsageBillingCommand struct {
 	AccountID           int64
 	SubscriptionID      *int64
 	AccountType         string
+	QuotaPlatform       string // resolved concrete platform for wallet quota usage
 	Model               string
 	ServiceTier         string
 	ReasoningEffort     string
@@ -168,11 +169,15 @@ type AccountQuotaState struct {
 }
 
 type UsageBillingApplyResult struct {
-	Applied              bool
-	APIKeyQuotaExhausted bool
-	NewBalance           *float64           // post-deduction balance (nil = no balance deduction)
-	BalanceOverdrafted   bool               // true when the sufficient-balance guard missed and debt was still recorded
-	QuotaState           *AccountQuotaState // post-increment quota state (nil = no quota increment)
+	Applied bool
+	// CacheUpdatesHandled means the repository owns cache invalidation/recovery;
+	// callers must not apply a second balance, subscription or key-window delta.
+	CacheUpdatesHandled    bool
+	PlatformQuotaCommitted bool // platform usage was included in the accounting transaction
+	APIKeyQuotaExhausted   bool
+	NewBalance             *float64           // post-deduction balance (nil = no balance deduction)
+	BalanceOverdrafted     bool               // true when the sufficient-balance guard missed and debt was still recorded
+	QuotaState             *AccountQuotaState // post-increment quota state (nil = no quota increment)
 }
 
 // BatchImageBalanceHoldCommand describes an idempotent balance hold operation.
@@ -221,6 +226,16 @@ type BatchImageBalanceHoldResult struct {
 	Applied       bool
 	NewBalance    *float64
 	FrozenBalance *float64
+}
+
+// usageBillingLogRecorder is the native atomic accounting path for completed
+// requests. Batch holds still use UsageBillingRepository without a usage row.
+type usageBillingLogRecorder interface {
+	ApplyWithUsageLog(context.Context, *UsageBillingCommand, *UsageLog) (*UsageBillingApplyResult, error)
+}
+
+type pendingUsageBillingGuard interface {
+	PendingUsageBilling(userID int64) bool
 }
 
 type UsageBillingRepository interface {

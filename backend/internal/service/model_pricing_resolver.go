@@ -30,7 +30,7 @@ type ResolvedPricing struct {
 	RequestTiers []PricingInterval
 
 	// 按次/图片模式：默认价格（未命中层级时使用）
-	DefaultPerRequestPrice float64
+	DefaultPerRequestPrice *float64 // nil = absent; pointer to 0 = explicitly free
 
 	// 来源标识
 	Source string // "channel", "litellm", "fallback"
@@ -226,33 +226,49 @@ func (r *ModelPricingResolver) applyChannelOverrides(ctx context.Context, groupI
 
 // applyTokenOverrides 应用 token 模式的渠道覆盖
 func (r *ModelPricingResolver) applyTokenOverrides(chPricing *ChannelModelPricing, resolved *ResolvedPricing) {
+	resolved.Intervals = filterValidIntervals(chPricing.Intervals)
+	if chPricing.CacheWrite1hPrice != nil {
+		resolved.SupportsCacheBreakdown = true
+	}
+	for _, interval := range resolved.Intervals {
+		if interval.CacheWrite1hPrice != nil {
+			resolved.SupportsCacheBreakdown = true
+		}
+	}
 	if resolved.BasePricing == nil {
+		// Empty cards and multiplier-only rules do not create a zero tariff.
+		// Interval-only pricing must still fail outside its configured range.
+		if !hasExplicitPrice(chPricing.InputPrice, chPricing.OutputPrice, chPricing.CacheWritePrice,
+			chPricing.CacheWrite1hPrice, chPricing.CacheReadPrice, chPricing.ImageInputPrice, chPricing.ImageOutputPrice) {
+			return
+		}
 		resolved.BasePricing = &ModelPricing{}
 	} else {
-		// 防止修改 fallbackPrices 中的共享指针
 		cloned := *resolved.BasePricing
 		resolved.BasePricing = &cloned
 	}
-
 	applyChannelTokenPriceOverrides(resolved.BasePricing, chPricing)
-	if chPricing.CacheWrite1hPrice != nil {
-		resolved.SupportsCacheBreakdown = true
-		resolved.BasePricing.SupportsCacheBreakdown = true
-	}
-	for i := range chPricing.Intervals {
-		if chPricing.Intervals[i].CacheWrite1hPrice != nil {
-			resolved.SupportsCacheBreakdown = true
-			resolved.BasePricing.SupportsCacheBreakdown = true
-			break
+	resolved.BasePricing.SupportsCacheBreakdown = resolved.SupportsCacheBreakdown
+	applyChannelPricingMetadata(chPricing, resolved.BasePricing)
+	applyChannelImagePriceOverrides(chPricing, resolved.BasePricing)
+}
+
+func hasExplicitPrice(prices ...*float64) bool {
+	for _, price := range prices {
+		if price != nil {
+			return true
 		}
 	}
-	resolved.BasePricing.FastMultiplier = chPricing.FastMultiplier
-	resolved.BasePricing.FlexMultiplier = chPricing.FlexMultiplier
-	resolved.BasePricing.ReasoningEffortMultipliers = maps.Clone(chPricing.ReasoningEffortMultipliers)
-	applyChannelImagePriceOverrides(chPricing, resolved.BasePricing)
+	return false
+}
 
-	// 区间未命中时回退到上面已经应用渠道覆盖的基础价。
-	resolved.Intervals = filterValidIntervals(chPricing.Intervals)
+func applyChannelPricingMetadata(channel *ChannelModelPricing, pricing *ModelPricing) {
+	if channel == nil || pricing == nil {
+		return
+	}
+	pricing.FastMultiplier = channel.FastMultiplier
+	pricing.FlexMultiplier = channel.FlexMultiplier
+	pricing.ReasoningEffortMultipliers = maps.Clone(channel.ReasoningEffortMultipliers)
 }
 
 // applyChannelImagePriceOverrides 应用渠道图片输入/输出价，规则与其他 token 字段一致：
@@ -279,9 +295,7 @@ func applyChannelImagePriceOverrides(chPricing *ChannelModelPricing, pricing *Mo
 // applyRequestTierOverrides 应用按次/图片模式的渠道覆盖
 func (r *ModelPricingResolver) applyRequestTierOverrides(chPricing *ChannelModelPricing, resolved *ResolvedPricing) {
 	resolved.RequestTiers = filterValidIntervals(chPricing.Intervals)
-	if chPricing.PerRequestPrice != nil {
-		resolved.DefaultPerRequestPrice = *chPricing.PerRequestPrice
-	}
+	resolved.DefaultPerRequestPrice = chPricing.PerRequestPrice
 }
 
 // filterValidIntervals 过滤掉所有价格字段都为空的无效 interval。
@@ -312,6 +326,9 @@ func (r *ModelPricingResolver) GetIntervalPricing(resolved *ResolvedPricing, tot
 		return resolved.BasePricing
 	}
 
+	if resolved.BasePricing == nil && !hasExplicitPrice(iv.InputPrice, iv.OutputPrice, iv.CacheWritePrice, iv.CacheWrite1hPrice, iv.CacheReadPrice) {
+		return nil
+	}
 	pricing := intervalToModelPricing(iv, resolved.BasePricing, resolved.channelPricing)
 	// BasePricing 为 nil（仅配置区间）时拷贝不到该标志，从 resolved 回填，
 	// 保证 computeCacheCreationCost 的 5m/1h 分档判断不被区间路径吞掉。
@@ -370,26 +387,29 @@ func intervalToModelPricing(iv *PricingInterval, base *ModelPricing, chPricing *
 		pricing.CacheReadPricePerToken = applyMultiplier(pricing.CacheReadPricePerToken, iv.CacheReadMultiplier)
 		pricing.CacheReadPricePerTokenPriority = applyMultiplier(pricing.CacheReadPricePerTokenPriority, iv.CacheReadMultiplier)
 	}
+	if base == nil {
+		applyChannelPricingMetadata(chPricing, pricing)
+	}
 	// 区间不携带图片价，沿用渠道级配置；渠道留空时保留基础价里的目录图片价。
 	applyChannelImagePriceOverrides(chPricing, pricing)
 	return pricing
 }
 
 // GetRequestTierPrice 根据层级标签获取按次价格
-func (r *ModelPricingResolver) GetRequestTierPrice(resolved *ResolvedPricing, tierLabel string) float64 {
+func (r *ModelPricingResolver) GetRequestTierPrice(resolved *ResolvedPricing, tierLabel string) *float64 {
 	for _, tier := range resolved.RequestTiers {
 		if tier.TierLabel == tierLabel && tier.PerRequestPrice != nil {
-			return *tier.PerRequestPrice
+			return tier.PerRequestPrice
 		}
 	}
-	return 0
+	return nil
 }
 
 // GetRequestTierPriceByContext 根据 context token 数获取按次价格
-func (r *ModelPricingResolver) GetRequestTierPriceByContext(resolved *ResolvedPricing, totalContextTokens int) float64 {
+func (r *ModelPricingResolver) GetRequestTierPriceByContext(resolved *ResolvedPricing, totalContextTokens int) *float64 {
 	iv := FindMatchingInterval(resolved.RequestTiers, totalContextTokens)
 	if iv != nil && iv.PerRequestPrice != nil {
-		return *iv.PerRequestPrice
+		return iv.PerRequestPrice
 	}
-	return 0
+	return nil
 }

@@ -40,8 +40,8 @@ func (r *BatchImageModelPricingResolver) BatchImageUnitPrice(ctx context.Context
 	}
 	switch resolved.Mode {
 	case BillingModeImage, BillingModePerRequest:
-		if resolved.DefaultPerRequestPrice > 0 {
-			return resolved.DefaultPerRequestPrice, nil
+		if resolved.DefaultPerRequestPrice != nil && *resolved.DefaultPerRequestPrice >= 0 {
+			return *resolved.DefaultPerRequestPrice, nil
 		}
 		if len(resolved.RequestTiers) == 1 && resolved.RequestTiers[0].PerRequestPrice != nil && *resolved.RequestTiers[0].PerRequestPrice >= 0 {
 			return *resolved.RequestTiers[0].PerRequestPrice, nil

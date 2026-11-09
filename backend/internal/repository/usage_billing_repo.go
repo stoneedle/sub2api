@@ -5,21 +5,28 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+	"time"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/timezone"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
 type usageBillingRepository struct {
-	db *sql.DB
+	db       *sql.DB
+	recovery *UsageBillingRecovery
 }
 
 func NewUsageBillingRepository(_ *dbent.Client, sqlDB *sql.DB) service.UsageBillingRepository {
 	return &usageBillingRepository{db: sqlDB}
 }
 
-func (r *usageBillingRepository) Apply(ctx context.Context, cmd *service.UsageBillingCommand) (_ *service.UsageBillingApplyResult, err error) {
+func (r *usageBillingRepository) Apply(ctx context.Context, cmd *service.UsageBillingCommand) (*service.UsageBillingApplyResult, error) {
+	return r.apply(ctx, cmd, nil)
+}
+
+func (r *usageBillingRepository) apply(ctx context.Context, cmd *service.UsageBillingCommand, usage *service.UsageLog) (_ *service.UsageBillingApplyResult, err error) {
 	if cmd == nil {
 		return &service.UsageBillingApplyResult{}, nil
 	}
@@ -46,13 +53,20 @@ func (r *usageBillingRepository) Apply(ctx context.Context, cmd *service.UsageBi
 	if err != nil {
 		return nil, err
 	}
-	if !applied {
+	if !applied && usage == nil {
 		return &service.UsageBillingApplyResult{Applied: false}, nil
 	}
 
-	result := &service.UsageBillingApplyResult{Applied: true}
-	if err := r.applyUsageBillingEffects(ctx, tx, cmd, result); err != nil {
-		return nil, err
+	result := &service.UsageBillingApplyResult{Applied: applied}
+	if applied {
+		if err := r.applyUsageBillingEffects(ctx, tx, cmd, result); err != nil {
+			return nil, err
+		}
+	}
+	if usage != nil {
+		if err := execUsageLogInsertNoResult(ctx, tx, prepareUsageLogInsert(usage)); err != nil {
+			return nil, err
+		}
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -185,6 +199,12 @@ func (r *usageBillingRepository) applyUsageBillingEffects(ctx context.Context, t
 		}
 		result.NewBalance = &newBalance
 		result.BalanceOverdrafted = !sufficient
+		if cmd.QuotaPlatform != "" {
+			if err := incrementUsageBillingPlatformQuota(ctx, tx, cmd.UserID, cmd.QuotaPlatform, cmd.BalanceCost, time.Now().UTC()); err != nil {
+				return err
+			}
+			result.PlatformQuotaCommitted = true
+		}
 	}
 
 	// Key 已不存在时跳过其自身的额度/限速计数，其余结算项不受影响。
@@ -212,6 +232,49 @@ func (r *usageBillingRepository) applyUsageBillingEffects(ctx context.Context, t
 	}
 
 	return nil
+}
+
+// Use the platform-quota owner's window rules while participating in the SAME
+// transaction as the wallet/dedup. No Redis snapshot or async delta is a ledger.
+func incrementUsageBillingPlatformQuota(ctx context.Context, tx *sql.Tx, userID int64, platform string, cost float64, now time.Time) error {
+	var dailyStart, weeklyStart, monthlyStart sql.NullTime
+	err := tx.QueryRowContext(ctx, `
+		SELECT daily_window_start, weekly_window_start, monthly_window_start
+		FROM user_platform_quotas
+		WHERE user_id = $1 AND platform = $2 AND deleted_at IS NULL
+		FOR UPDATE
+	`, userID, platform).Scan(&dailyStart, &weeklyStart, &monthlyStart)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	asPointer := func(value sql.NullTime) *time.Time {
+		if !value.Valid {
+			return nil
+		}
+		return &value.Time
+	}
+	day, week := timezone.StartOfDay(now), timezone.StartOfWeek(now)
+	resetMonth := rollingMonthExpired(asPointer(monthlyStart), now)
+	month := monthlyStart.Time
+	if resetMonth {
+		month = now
+	}
+	// Keep accumulated NUMERIC values in PostgreSQL: converting the previous
+	// total to float64 would lose 8dp increments once that total is large.
+	_, err = tx.ExecContext(ctx, `
+		UPDATE user_platform_quotas SET
+			daily_usage_cny = CASE WHEN $4 THEN $3 ELSE daily_usage_cny + $3 END,
+			weekly_usage_cny = CASE WHEN $5 THEN $3 ELSE weekly_usage_cny + $3 END,
+			monthly_usage_cny = CASE WHEN $6 THEN $3 ELSE monthly_usage_cny + $3 END,
+			daily_window_start = $7, weekly_window_start = $8, monthly_window_start = $9,
+			updated_at = $10
+		WHERE user_id = $1 AND platform = $2 AND deleted_at IS NULL
+	`, userID, platform, cost, quotaWindowChanged(asPointer(dailyStart), day),
+		quotaWindowChanged(asPointer(weeklyStart), week), resetMonth, day, week, month, now)
+	return err
 }
 
 func incrementUsageBillingSubscription(ctx context.Context, tx *sql.Tx, subscriptionID int64, costCNY float64) error {

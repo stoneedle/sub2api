@@ -172,9 +172,9 @@ func TestGetRequestTierPrice(t *testing.T) {
 		},
 	}
 
-	require.InDelta(t, 0.04, r.GetRequestTierPrice(resolved, "1K"), 1e-12)
-	require.InDelta(t, 0.08, r.GetRequestTierPrice(resolved, "2K"), 1e-12)
-	require.InDelta(t, 0.0, r.GetRequestTierPrice(resolved, "4K"), 1e-12)
+	require.InDelta(t, 0.04, *r.GetRequestTierPrice(resolved, "1K"), 1e-12)
+	require.InDelta(t, 0.08, *r.GetRequestTierPrice(resolved, "2K"), 1e-12)
+	require.Nil(t, r.GetRequestTierPrice(resolved, "4K"))
 }
 
 func TestGetRequestTierPriceByContext(t *testing.T) {
@@ -189,8 +189,8 @@ func TestGetRequestTierPriceByContext(t *testing.T) {
 		},
 	}
 
-	require.InDelta(t, 0.05, r.GetRequestTierPriceByContext(resolved, 50000), 1e-12)
-	require.InDelta(t, 0.10, r.GetRequestTierPriceByContext(resolved, 200000), 1e-12)
+	require.InDelta(t, 0.05, *r.GetRequestTierPriceByContext(resolved, 50000), 1e-12)
+	require.InDelta(t, 0.10, *r.GetRequestTierPriceByContext(resolved, 200000), 1e-12)
 }
 
 func TestGetRequestTierPrice_NilPerRequestPrice(t *testing.T) {
@@ -204,7 +204,7 @@ func TestGetRequestTierPrice_NilPerRequestPrice(t *testing.T) {
 		},
 	}
 
-	require.InDelta(t, 0.0, r.GetRequestTierPrice(resolved, "1K"), 1e-12)
+	require.Nil(t, r.GetRequestTierPrice(resolved, "1K"))
 }
 
 // ===========================================================================
@@ -371,16 +371,16 @@ func TestResolve_WithChannelOverride_PerRequest(t *testing.T) {
 	require.NotNil(t, resolved)
 	require.Equal(t, BillingModePerRequest, resolved.Mode)
 	require.Equal(t, "channel", resolved.Source)
-	require.InDelta(t, 0.05, resolved.DefaultPerRequestPrice, 1e-12)
+	require.InDelta(t, 0.05, *resolved.DefaultPerRequestPrice, 1e-12)
 	require.Len(t, resolved.RequestTiers, 2)
 
 	// Verify tier lookups
-	require.InDelta(t, 0.03, r.GetRequestTierPriceByContext(resolved, 50000), 1e-12)
-	require.InDelta(t, 0.10, r.GetRequestTierPriceByContext(resolved, 200000), 1e-12)
+	require.InDelta(t, 0.03, *r.GetRequestTierPriceByContext(resolved, 50000), 1e-12)
+	require.InDelta(t, 0.10, *r.GetRequestTierPriceByContext(resolved, 200000), 1e-12)
 }
 
 func TestResolve_WithChannelOverride_PerRequestNilPrice(t *testing.T) {
-	// PerRequestPrice nil → DefaultPerRequestPrice stays 0.
+	// PerRequestPrice nil means no default tariff, not a configured zero price.
 	r := newResolverWithChannel(t, []ChannelModelPricing{{
 		Platform:    "anthropic",
 		Models:      []string{"claude-sonnet-4"},
@@ -398,7 +398,7 @@ func TestResolve_WithChannelOverride_PerRequestNilPrice(t *testing.T) {
 
 	require.NotNil(t, resolved)
 	require.Equal(t, BillingModePerRequest, resolved.Mode)
-	require.InDelta(t, 0.0, resolved.DefaultPerRequestPrice, 1e-12)
+	require.Nil(t, resolved.DefaultPerRequestPrice)
 	require.Len(t, resolved.RequestTiers, 1)
 }
 
@@ -427,7 +427,7 @@ func TestResolve_WithChannelOverride_Image(t *testing.T) {
 	require.NotNil(t, resolved)
 	require.Equal(t, BillingModeImage, resolved.Mode)
 	require.Equal(t, "channel", resolved.Source)
-	require.InDelta(t, 0.08, resolved.DefaultPerRequestPrice, 1e-12)
+	require.InDelta(t, 0.08, *resolved.DefaultPerRequestPrice, 1e-12)
 	require.Len(t, resolved.RequestTiers, 3)
 }
 
@@ -448,10 +448,10 @@ func TestResolve_WithChannelOverride_ImageTierLabels(t *testing.T) {
 		GroupID: groupIDPtr(),
 	})
 
-	require.InDelta(t, 0.04, r.GetRequestTierPrice(resolved, "1K"), 1e-12)
-	require.InDelta(t, 0.08, r.GetRequestTierPrice(resolved, "2K"), 1e-12)
-	require.InDelta(t, 0.16, r.GetRequestTierPrice(resolved, "4K"), 1e-12)
-	require.InDelta(t, 0.0, r.GetRequestTierPrice(resolved, "8K"), 1e-12) // not found
+	require.InDelta(t, 0.04, *r.GetRequestTierPrice(resolved, "1K"), 1e-12)
+	require.InDelta(t, 0.08, *r.GetRequestTierPrice(resolved, "2K"), 1e-12)
+	require.InDelta(t, 0.16, *r.GetRequestTierPrice(resolved, "4K"), 1e-12)
+	require.Nil(t, r.GetRequestTierPrice(resolved, "8K")) // not found
 }
 
 // ---------------------------------------------------------------------------
@@ -598,7 +598,7 @@ func TestGetRequestTierPriceByContext_EmptyTiers(t *testing.T) {
 	}
 
 	price := r.GetRequestTierPriceByContext(resolved, 50000)
-	require.InDelta(t, 0.0, price, 1e-12)
+	require.Nil(t, price)
 
 	// Also test with explicit empty slice
 	resolved2 := &ResolvedPricing{
@@ -607,7 +607,7 @@ func TestGetRequestTierPriceByContext_EmptyTiers(t *testing.T) {
 	}
 
 	price2 := r.GetRequestTierPriceByContext(resolved2, 50000)
-	require.InDelta(t, 0.0, price2, 1e-12)
+	require.Nil(t, price2)
 }
 
 func TestGetRequestTierPriceByContext_ExactBoundary(t *testing.T) {
@@ -626,13 +626,13 @@ func TestGetRequestTierPriceByContext_ExactBoundary(t *testing.T) {
 	// FindMatchingInterval checks: totalTokens > MinTokens && totalTokens <= MaxTokens
 	// For first interval: 128000 > 0 (true) && 128000 <= 128000 (true) → matches first interval
 	price := r.GetRequestTierPriceByContext(resolved, 128000)
-	require.InDelta(t, 0.05, price, 1e-12)
+	require.InDelta(t, 0.05, *price, 1e-12)
 
 	// totalContextTokens = 128001 should match second interval
 	// For first interval: 128001 > 0 (true) && 128001 <= 128000 (false) → no match
 	// For second interval: 128001 > 128000 (true) && MaxTokens == nil → matches
 	price2 := r.GetRequestTierPriceByContext(resolved, 128001)
-	require.InDelta(t, 0.10, price2, 1e-12)
+	require.InDelta(t, 0.10, *price2, 1e-12)
 }
 
 // ===========================================================================

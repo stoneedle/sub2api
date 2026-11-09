@@ -43,42 +43,46 @@ func newInflightTestGinContext() *gin.Context {
 	return c
 }
 
-func TestReserveInflightBalance_SkipsWhenDisabledOrSubscription(t *testing.T) {
-	cfg := &config.Config{}
-	billing := service.NewBillingCacheService(nil, nil, nil, nil, nil, nil, cfg, nil)
-	t.Cleanup(billing.Stop)
-	est := &countingEstimator{cost: 1, priced: true}
-	apiKey := &service.APIKey{User: &service.User{ID: 1}}
-
-	done, err := reserveInflightBalance(newInflightTestGinContext(), billing, est, apiKey, nil, tokenInflightEstimate("m", []byte(`{}`)))
-	require.NoError(t, err)
-	done()
-	require.Equal(t, 0, est.calls, "disabled switch must not even estimate")
-
-	cfg.Billing.InflightReservation.Enabled = true
-	apiKey.Group = &service.Group{SubscriptionType: service.SubscriptionTypeSubscription}
-	done, err = reserveInflightBalance(newInflightTestGinContext(), billing, est, apiKey, &service.UserSubscription{}, tokenInflightEstimate("m", []byte(`{}`)))
-	require.NoError(t, err)
-	done()
-	require.Equal(t, 0, est.calls, "subscription mode must be unaffected")
+func TestReserveInflightBalance_UnknownPriceIsNotFree(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		enabled      bool
+		subscription bool
+	}{
+		{"reservation disabled", false, false},
+		{"wallet", true, false},
+		{"subscription", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &config.Config{}
+			cfg.Billing.InflightReservation.Enabled = tc.enabled
+			billing := service.NewBillingCacheService(newHandlerInflightCache(10), nil, nil, nil, nil, nil, cfg, nil)
+			t.Cleanup(billing.Stop)
+			key := &service.APIKey{User: &service.User{ID: 1}}
+			var subscription *service.UserSubscription
+			if tc.subscription {
+				key.Group = &service.Group{SubscriptionType: service.SubscriptionTypeSubscription}
+				subscription = &service.UserSubscription{}
+			}
+			estimator := &countingEstimator{priced: false}
+			_, err := reserveInflightBalance(newInflightTestGinContext(), billing, estimator, key, subscription, tokenInflightEstimate("unpriced", nil))
+			require.ErrorIs(t, err, service.ErrBillingServiceUnavailable)
+			require.Equal(t, 1, estimator.calls)
+		})
+	}
 }
 
-func TestReserveInflightBalance_UnpricedFailOpenByDefaultFailClosedOptIn(t *testing.T) {
-	cache := newHandlerInflightCache(10)
+func TestReserveInflightBalance_ExplicitZeroPriceRemainsFree(t *testing.T) {
 	cfg := &config.Config{}
-	cfg.Billing.InflightReservation = config.InflightReservationConfig{Enabled: true, TTLSeconds: 60}
+	cfg.Billing.InflightReservation.Enabled = true
+	cache := newHandlerInflightCache(10)
 	billing := service.NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
 	t.Cleanup(billing.Stop)
-	apiKey := &service.APIKey{User: &service.User{ID: 1}}
-	est := &countingEstimator{priced: false}
-
-	done, err := reserveInflightBalance(newInflightTestGinContext(), billing, est, apiKey, nil, tokenInflightEstimate("unknown", nil))
+	estimator := &countingEstimator{priced: true, cost: 0}
+	done, err := reserveInflightBalance(newInflightTestGinContext(), billing, estimator, &service.APIKey{User: &service.User{ID: 1}}, nil, tokenInflightEstimate("free", nil))
 	require.NoError(t, err)
 	done()
-
-	cfg.Billing.InflightReservation.FailClosedOnUnpriced = true
-	_, err = reserveInflightBalance(newInflightTestGinContext(), billing, est, apiKey, nil, tokenInflightEstimate("unknown", nil))
-	require.ErrorIs(t, err, service.ErrInsufficientBalance)
+	require.Zero(t, cache.count())
 }
 
 // handlerInflightCache 内存版余额缓存 + 在途预留（语义同 Redis Lua）。

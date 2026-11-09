@@ -182,7 +182,9 @@ func parseStaticTier(expression string) (staticTier, error) {
 		if price.IsPositive() && rounded.IsZero() {
 			return staticTier{}, errors.New("positive source per-token price rounds to zero in native numeric(20,12)")
 		}
-		price = rounded
+		if !price.Equal(rounded) {
+			return staticTier{}, errors.New("source per-token price cannot be exactly stored in native numeric(20,12); supply an explicit native pricing mapping")
+		}
 		if price.GreaterThanOrEqual(decimal.NewFromInt(100000000)) {
 			return staticTier{}, errors.New("per-token price exceeds native numeric(20,12)")
 		}
