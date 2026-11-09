@@ -910,26 +910,23 @@ func normalizeProxyProbeURLs(targets []ProbeURLConfig) ([]ProbeURLConfig, error)
 type BillingConfig struct {
 	CircuitBreaker CircuitBreakerConfig `mapstructure:"circuit_breaker"`
 	// MinimumBalanceReserve is the conservative preflight floor for balance billing.
-	// Requests in balance mode are rejected when the cached balance is below this
+	// Requests in balance mode are rejected when the committed PG balance is below this
 	// amount, even if it is still positive. Set to 0 to keep the legacy balance > 0 gate.
 	MinimumBalanceReserve float64 `mapstructure:"minimum_balance_reserve"`
-	// UserPlatformQuotaCacheTTLSeconds 用户 × 平台 quota 缓存 TTL（秒），默认 86400=1天，覆盖典型 daily 窗口。
-	// 消费点：
-	//   - billing_cache_service.cacheWriteWorker 异步累加
-	//   - billing_cache_service.checkUserPlatformQuotaEligibility 首次缓存装载
-	// 读写两端必须共用同一 TTL，避免缓存生命周期不一致导致 quota 计数漂移。
+	// UserPlatformQuotaCacheTTLSeconds 用户 × 平台派生用量缓存 TTL（秒）。
+	// 资金准入直接读取 PG，不读取该缓存。
 	UserPlatformQuotaCacheTTLSeconds int `mapstructure:"user_platform_quota_cache_ttl_seconds"`
-	// UserPlatformQuotaSentinelTTLSeconds sentinel(无 limit 占位)entry 的 TTL,
-	// 显著短于 quota cache 默认 86400s 以控 Redis 内存;默认 3600=1h。
+	// UserPlatformQuotaSentinelTTLSeconds 保留已有配置解析契约；资金准入不再缓存无行占位。
 	UserPlatformQuotaSentinelTTLSeconds int `mapstructure:"user_platform_quota_sentinel_ttl_seconds"`
-	// InflightReservation 余额模式在途请求预留（Redis），防止并发请求在预检时看到同一份余额而集体透支。
+	// InflightReservation 余额模式在途请求预留（Redis），减少并发请求重复占用余额。
 	InflightReservation InflightReservationConfig `mapstructure:"inflight_reservation"`
 }
 
 // InflightReservationConfig 余额模式在途预留配置。
 // 准入时按 输入估算 + 输出单价 × max_tokens 估算单请求费用，在 Redis 中原子地
-// 校验 缓存余额 - 在途预留合计 >= 估算 后登记预留，请求结束（任意路径）释放。
-// 估算失败或 Redis 不可用时 fail-open，退回旧的仅余额 > 阈值检查。
+// 校验 PG 余额 - 在途预留合计 >= 估算 后登记预留；首笔仍保留既有超估算放行语义。
+// 预留在 handler 及其计费任务结束后释放；估算不构成实际费用硬上限。
+// 未知收费价拒绝准入；Redis 预留不可用时保留 fail-open，仅依赖基础计费资格检查。
 type InflightReservationConfig struct {
 	Enabled bool `mapstructure:"enabled"`
 	// TTLSeconds 单条预留的最长存活时间；进程崩溃等泄漏的预留到期自动失效。

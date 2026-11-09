@@ -63,6 +63,35 @@ func TestMonetaryAdmissionRechecksTotalQuotaAfterStaleAuthentication(t *testing.
 	require.ErrorIs(t, err, ErrAPIKeyQuotaExhausted)
 }
 
+func TestMonetaryPlatformAdmissionRejectsStaleSnapshotsAndUnavailableLedger(t *testing.T) {
+	limit := 10.0
+	today := currentDayStart()
+	for _, tc := range []struct {
+		name string
+		err  error
+		want error
+	}{
+		{"stale usage", nil, ErrUserPlatformDailyQuotaExhausted},
+		{"unavailable ledger", errors.New("ledger unavailable"), ErrBillingServiceUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
+				DailyLimitCNY: &limit, DailyUsageCNY: limit, DailyWindowStart: today,
+			}, err: tc.err}
+			for _, entry := range []*UserPlatformQuotaCacheEntry{
+				{SchemaVersion: UserPlatformQuotaCacheSchemaV1, DailyLimitCNY: &limit, DailyWindowStart: today},
+				{SchemaVersion: UserPlatformQuotaCacheSchemaV1},
+			} {
+				svc := newServiceForPreflight(t, repo, &fakeFullCache{entry: entry})
+				err := svc.checkUserPlatformQuotaEligibility(context.Background(), 1, PlatformAnthropic)
+				require.ErrorIs(t, err, tc.want)
+				require.True(t, svc.HasUserPlatformQuotaLimit(context.Background(), 1, PlatformAnthropic),
+					"a stale missing-row sentinel must not hide a configured limit")
+			}
+		})
+	}
+}
+
 func TestMonetaryWindowAdmissionRejectsStaleCacheAndUnavailableLedger(t *testing.T) {
 	now := time.Now()
 	for _, tc := range []struct {

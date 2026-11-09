@@ -5,7 +5,6 @@ package service
 import (
 	"context"
 	"errors"
-	"sync"
 	"testing"
 	"time"
 
@@ -63,10 +62,11 @@ func TestIncrementUserPlatformQuotaUsage_SyncCallsCache(t *testing.T) {
 // fakeQuotaRepo 实现 UserPlatformQuotaRepository 最小子集
 type fakeQuotaRepo struct {
 	rec *UserPlatformQuotaRecord
+	err error
 }
 
 func (f *fakeQuotaRepo) GetByUserPlatform(_ context.Context, _ int64, _ string) (*UserPlatformQuotaRecord, error) {
-	return f.rec, nil
+	return f.rec, f.err
 }
 
 func (f *fakeQuotaRepo) BulkInsertInitial(_ context.Context, _ []UserPlatformQuotaRecord) error {
@@ -93,121 +93,14 @@ func (f *fakeQuotaRepo) BatchSnapshotUsage(_ context.Context, _ []UserPlatformQu
 	return nil
 }
 
-// fakeFullCache 同时支持 Get + Set + Incr + Delete + Pop/Readd/BatchGet（脏集读写）。
-// mu 保护 entry 和 deleteCalls，防止异步 goroutine 与主 goroutine 之间的 data race。
+// fakeFullCache supplies deliberately stale snapshots for admission regressions.
 type fakeFullCache struct {
 	BillingCache
-	mu          sync.Mutex
-	entry       *UserPlatformQuotaCacheEntry
-	deleteCalls int
-	setCalls    int           // SetUserPlatformQuotaCache 调用次数
-	lastSetTTL  time.Duration // 最近一次 Set 的 ttl
-	getErr      error         // 非 nil 时 Get 先返回 (nil,false,getErr)
-	setErr      error         // 非 nil 时 Set 返回该 err(setCalls 仍+1)
-	// dirty 模拟脏集，供 flusher 测试使用。
-	dirty map[UserPlatformQuotaKey]struct{}
+	entry *UserPlatformQuotaCacheEntry
 }
 
-// getDeleteCalls 线程安全地读取 deleteCalls。
-func (f *fakeFullCache) getDeleteCalls() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.deleteCalls
-}
-
-// getEntry 线程安全地读取 entry。
-func (f *fakeFullCache) getEntry() *UserPlatformQuotaCacheEntry {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.entry
-}
-
-// getSetCalls 线程安全地读取 setCalls。
-func (f *fakeFullCache) getSetCalls() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.setCalls
-}
-
-// getLastSetTTL 线程安全地读取 lastSetTTL。
-func (f *fakeFullCache) getLastSetTTL() time.Duration {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.lastSetTTL
-}
-
-func (f *fakeFullCache) GetUserPlatformQuotaCache(_ context.Context, _ int64, _ string) (*UserPlatformQuotaCacheEntry, bool, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.getErr != nil {
-		return nil, false, f.getErr
-	}
-	if f.entry == nil {
-		return nil, false, nil
-	}
-	return f.entry, true, nil
-}
-
-func (f *fakeFullCache) SetUserPlatformQuotaCache(_ context.Context, _ int64, _ string, e *UserPlatformQuotaCacheEntry, ttl time.Duration) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.setCalls++
-	if f.setErr != nil {
-		return f.setErr
-	}
-	f.entry = e
-	f.lastSetTTL = ttl
-	return nil
-}
-
-func (f *fakeFullCache) DeleteUserPlatformQuotaCache(_ context.Context, _ int64, _ string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.deleteCalls++
-	f.entry = nil
-	return nil
-}
-
-func (f *fakeFullCache) PopDirtyUserPlatformQuotaKeys(_ context.Context, n int) ([]UserPlatformQuotaKey, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if len(f.dirty) == 0 {
-		return nil, nil
-	}
-	keys := make([]UserPlatformQuotaKey, 0, n)
-	for k := range f.dirty {
-		if len(keys) >= n {
-			break
-		}
-		keys = append(keys, k)
-		delete(f.dirty, k)
-	}
-	return keys, nil
-}
-
-func (f *fakeFullCache) ReaddDirtyUserPlatformQuotaKeys(_ context.Context, keys []UserPlatformQuotaKey) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.dirty == nil {
-		f.dirty = make(map[UserPlatformQuotaKey]struct{})
-	}
-	for _, k := range keys {
-		f.dirty[k] = struct{}{}
-	}
-	return nil
-}
-
-// BatchGetUserPlatformQuotaCache 对每个 key 返回 f.entry（MISS → nil），
-// 保持与输入 keys 顺序/长度对齐。注意此处所有 key 共享同一个 entry，
-// 仅用于测试场景。
-func (f *fakeFullCache) BatchGetUserPlatformQuotaCache(_ context.Context, keys []UserPlatformQuotaKey) ([]*UserPlatformQuotaCacheEntry, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	results := make([]*UserPlatformQuotaCacheEntry, len(keys))
-	for i := range keys {
-		results[i] = f.entry
-	}
-	return results, nil
+func (f *fakeFullCache) GetUserPlatformQuotaCache(context.Context, int64, string) (*UserPlatformQuotaCacheEntry, bool, error) {
+	return f.entry, f.entry != nil, nil
 }
 
 func newServiceForPreflight(t *testing.T, repo UserPlatformQuotaRepository, cache BillingCache) *BillingCacheService {
@@ -230,7 +123,7 @@ func currentDayStart() *time.Time {
 func TestCheckUserPlatformQuotaEligibility_AllowsWhenUnderLimit(t *testing.T) {
 	daily := 10.0
 	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
-		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily,
+		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily, DailyUsageCNY: 4.5, DailyWindowStart: currentDayStart(),
 	}}
 	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{
 		DailyUsageCNY:    4.5,
@@ -247,7 +140,7 @@ func TestCheckUserPlatformQuotaEligibility_AllowsWhenUnderLimit(t *testing.T) {
 func TestCheckUserPlatformQuotaEligibility_DailyExhausted(t *testing.T) {
 	daily := 5.0
 	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
-		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily,
+		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily, DailyUsageCNY: 5, DailyWindowStart: currentDayStart(),
 	}}
 	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{
 		DailyUsageCNY:    5.0,
@@ -305,31 +198,29 @@ func TestCheckUserPlatformQuotaEligibility_NoRecordMeansUnlimited(t *testing.T) 
 	}
 }
 
-// TestCheckUserPlatformQuotaEligibility_OldSchemaCacheMissTriggersDB 验证旧版 entry（SchemaVersion=0）
-// 触发 DB 回退路径，并在 DB 数据判断配额是否超限。
-// DB record 需设置有效的 window_start，否则 quotaWindowExpired 会将 usage 归零（nil 窗口视为已过期）。
-func TestCheckUserPlatformQuotaEligibility_OldSchemaCacheMissTriggersDB(t *testing.T) {
+// A lower cached usage must not hide exhaustion in the committed ledger.
+func TestCheckUserPlatformQuotaEligibility_StaleSnapshotDoesNotHideExhaustion(t *testing.T) {
 	daily := 5.0
 	dayStart := currentDayStart()
 	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
 		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily, DailyUsageCNY: 6.0,
 		DailyWindowStart: dayStart,
 	}}
-	// SchemaVersion=0（旧 entry），应走 DB 路径
+	// The cached snapshot predates the committed usage.
 	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{DailyUsageCNY: 1.0}}
 	s := newServiceForPreflight(t, repo, cache)
 	err := s.checkUserPlatformQuotaEligibility(context.Background(), 1, "anthropic")
 	if !errors.Is(err, ErrUserPlatformDailyQuotaExhausted) {
-		t.Errorf("旧版 entry 应走 DB 路径并报 daily exhausted, got %v", err)
+		t.Errorf("stale snapshot must not hide daily exhaustion, got %v", err)
 	}
 }
 
-// TestCheckUserPlatformQuotaEligibility_WindowExpiredInCache 验证 cache HIT 时若窗口已过期，usage 归零，用户放行。
-func TestCheckUserPlatformQuotaEligibility_WindowExpiredInCache(t *testing.T) {
+// Expired committed windows do not consume current-period headroom.
+func TestCheckUserPlatformQuotaEligibility_WindowExpiredInLedger(t *testing.T) {
 	daily := 5.0
 	past := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC) // 远古窗口起始，肯定已过期
 	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
-		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily,
+		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily, DailyUsageCNY: 10, DailyWindowStart: &past,
 	}}
 	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{
 		DailyUsageCNY:    10.0, // 超限，但窗口已过期
@@ -341,51 +232,6 @@ func TestCheckUserPlatformQuotaEligibility_WindowExpiredInCache(t *testing.T) {
 	err := s.checkUserPlatformQuotaEligibility(context.Background(), 1, "anthropic")
 	if err != nil {
 		t.Errorf("过期窗口应归零放行, got %v", err)
-	}
-}
-
-// TestCheckUserPlatformQuotaEligibility_WindowExpiredRefreshesCache 验证:
-// V1 HIT 路径检测到窗口过期时,用 reset 后的 entry 同步覆盖 Redis(而非 Delete):
-//  1. 当前请求以本地清零值判断 → 放行
-//  2. cache entry 被替换为新 entry: usage 清零 + window_start 更新到当前窗口
-//     limit 保留;这样并发 IncrUserPlatformQuotaUsage 的 Lua INCR 可正确累加到新窗口。
-func TestCheckUserPlatformQuotaEligibility_WindowExpiredRefreshesCache(t *testing.T) {
-	daily := 5.0
-	// 远古窗口起始,确保 quotaWindowExpired 返回 true
-	past := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
-	repo := &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{
-		UserID: 1, Platform: "anthropic", DailyLimitCNY: &daily,
-	}}
-	cache := &fakeFullCache{entry: &UserPlatformQuotaCacheEntry{
-		DailyUsageCNY:    10.0, // 超限,但窗口已过期 → 应被本地清零后放行
-		DailyLimitCNY:    &daily,
-		DailyWindowStart: &past,
-		SchemaVersion:    UserPlatformQuotaCacheSchemaV1,
-	}}
-	s := newServiceForPreflight(t, repo, cache)
-
-	// 本次 check 应放行(本地清零后 usage=0 < limit=5)
-	err := s.checkUserPlatformQuotaEligibility(context.Background(), 1, "anthropic")
-	if err != nil {
-		t.Errorf("过期窗口应归零放行, got %v", err)
-	}
-
-	// 验证 cache entry 已被刷新:usage 清零、limit 保留、window_start 更新到当前窗口
-	refreshed := cache.getEntry()
-	if refreshed == nil {
-		t.Fatal("窗口过期后 cache entry 不应为 nil(应被 SetCache 覆盖,而非 Delete)")
-	}
-	if refreshed.DailyUsageCNY != 0 {
-		t.Errorf("刷新后 DailyUsageCNY = %v, want 0", refreshed.DailyUsageCNY)
-	}
-	if refreshed.DailyLimitCNY == nil || *refreshed.DailyLimitCNY != daily {
-		t.Errorf("刷新后 DailyLimitCNY = %v, want %v(保留)", refreshed.DailyLimitCNY, daily)
-	}
-	if refreshed.SchemaVersion != UserPlatformQuotaCacheSchemaV1 {
-		t.Errorf("刷新后 SchemaVersion = %d, want V1", refreshed.SchemaVersion)
-	}
-	if refreshed.DailyWindowStart == nil || refreshed.DailyWindowStart.Equal(past) {
-		t.Errorf("刷新后 DailyWindowStart = %v, 应更新到当前窗口而非保留 past=%v", refreshed.DailyWindowStart, past)
 	}
 }
 
@@ -496,121 +342,30 @@ func TestIncrementUserPlatformQuotaUsage_GuardsAgainstEmpty(t *testing.T) {
 // 此处用单元测试直接验证底层 checkUserPlatformQuotaEligibility 的行为（quota 超限确实拦截），
 // 而 subscription bypass 逻辑则在 CheckBillingEligibility 中通过条件判断保证，不绕过 sub eligibility 内部复杂依赖。
 
-// fakeZeroQuotaCache 模拟 cache 命中且 daily limit=0（quota 耗尽）。
-type fakeZeroQuotaCache struct {
-	BillingCache
-	called bool
-}
-
-func (f *fakeZeroQuotaCache) GetUserPlatformQuotaCache(_ context.Context, _ int64, _ string) (*UserPlatformQuotaCacheEntry, bool, error) {
-	f.called = true
-	daily := 0.0
-	entry := &UserPlatformQuotaCacheEntry{
-		DailyUsageCNY:    0,
-		DailyLimitCNY:    &daily,
-		DailyWindowStart: func() *time.Time { t := time.Now().UTC(); return &t }(),
-		SchemaVersion:    UserPlatformQuotaCacheSchemaV1,
-	}
-	return entry, true, nil
-}
-
-func (f *fakeZeroQuotaCache) DeleteUserPlatformQuotaCache(_ context.Context, _ int64, _ string) error {
-	return nil
-}
-
-// SetUserPlatformQuotaCache 在 weekly/monthly window_start 为 nil 时,checkUserPlatform...
-// 会触发"窗口过期 → SetCache 刷新"分支。fake 用 noop 避免 panic。
-func (f *fakeZeroQuotaCache) SetUserPlatformQuotaCache(_ context.Context, _ int64, _ string, _ *UserPlatformQuotaCacheEntry, _ time.Duration) error {
-	return nil
-}
-
-// GetSubscriptionCache 返回有效订阅（active、未过期、usage 远低于 limit），
-// 用于支持 checkSubscriptionEligibility 通过，以便验证 quota 检查不被触发。
-func (f *fakeZeroQuotaCache) GetSubscriptionCache(_ context.Context, _ int64, _ int64) (*SubscriptionCacheData, error) {
-	return &SubscriptionCacheData{
-		Status:       SubscriptionStatusActive,
-		ExpiresAt:    time.Now().Add(30 * 24 * time.Hour),
-		DailyUsage:   0,
-		WeeklyUsage:  0,
-		MonthlyUsage: 0,
-	}, nil
-}
-
-func (f *fakeZeroQuotaCache) GetUserBalanceCache(_ context.Context, _ int64) (float64, bool, error) {
-	return 100.0, true, nil
-}
-
-// TestCheckUserPlatformQuotaEligibility_StandardMode_BlocksWhenLimitZero 验证：
-// standard 模式下 limit=0 的 platform quota 确实会被拦截（守卫底层逻辑正确）。
-func TestCheckUserPlatformQuotaEligibility_StandardMode_BlocksWhenLimitZero(t *testing.T) {
-	fake := &fakeZeroQuotaCache{}
-	cfg := &config.Config{}
-	cfg.Billing.UserPlatformQuotaCacheTTLSeconds = 60
-	s := &BillingCacheService{
-		cache:                 fake,
-		cfg:                   cfg,
-		userPlatformQuotaRepo: &fakeQuotaRepo{},
-	}
-	err := s.checkUserPlatformQuotaEligibility(context.Background(), 1, "anthropic")
-	if !errors.Is(err, ErrUserPlatformDailyQuotaExhausted) {
-		t.Errorf("standard mode with limit=0 should return ErrUserPlatformDailyQuotaExhausted, got: %v", err)
-	}
-	if !fake.called {
-		t.Error("GetUserPlatformQuotaCache should have been called in standard mode")
-	}
-}
-
 // TestCheckBillingEligibility_SubscriptionMode_BypassesPlatformQuota 验证（C-NEW-2）：
 // 订阅模式用户不受 user×platform quota 拦截，GetUserPlatformQuotaCache 不应被调用。
 func TestCheckBillingEligibility_SubscriptionMode_BypassesPlatformQuota(t *testing.T) {
-	fake := &fakeZeroQuotaCache{} // GetUserPlatformQuotaCache 返回 limit=0，若被调用则拦截
-	cfg := &config.Config{}
-	cfg.Billing.UserPlatformQuotaCacheTTLSeconds = 60
-	s := &BillingCacheService{
-		cache:                 fake,
-		cfg:                   cfg,
-		userPlatformQuotaRepo: &fakeQuotaRepo{},
-		subRepo: &authoritativeSubscriptionRepo{subscription: &UserSubscription{
-			Status: SubscriptionStatusActive, ExpiresAt: time.Now().Add(time.Hour),
-		}},
-	}
-
-	subGroup := &Group{
-		ID:               10,
-		SubscriptionType: "subscription",
-		Status:           "active",
-		// 无 DailyLimitCNY → checkSubscriptionEligibility 不会因超限失败
-	}
-	sub := &UserSubscription{Status: "active"}
-	user := &User{ID: 42}
-
-	err := s.CheckBillingEligibility(context.Background(), user, nil, subGroup, sub, "anthropic")
+	zero := 0.0
+	s := newServiceForPreflight(t, &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{DailyLimitCNY: &zero}}, nil)
+	s.subRepo = &authoritativeSubscriptionRepo{subscription: &UserSubscription{
+		Status: SubscriptionStatusActive, ExpiresAt: time.Now().Add(time.Hour),
+	}}
+	group := &Group{ID: 10, SubscriptionType: SubscriptionTypeSubscription}
+	err := s.CheckBillingEligibility(context.Background(), &User{ID: 42}, nil, group, &UserSubscription{ID: 1}, PlatformAnthropic)
 	if err != nil {
-		t.Errorf("valid subscription should be eligible regardless of platform quota, got: %v", err)
-	}
-	// GetUserPlatformQuotaCache 不应被调用
-	if fake.called {
-		t.Error("GetUserPlatformQuotaCache must NOT be called in subscription mode (C-NEW-2)")
+		t.Errorf("valid subscription should bypass platform quota, got: %v", err)
 	}
 }
 
 // TestCheckBillingEligibility_NonSubscriptionGroup_AppliesQuota 验证：
 // 非订阅模式（group=nil）用户 platform quota 超限时被拦截，quota cache 被查询。
 func TestCheckBillingEligibility_NonSubscriptionGroup_AppliesQuota(t *testing.T) {
-	called := &fakeZeroQuotaCache{}
-	cfg := &config.Config{}
-	cfg.Billing.UserPlatformQuotaCacheTTLSeconds = 60
-	s := &BillingCacheService{
-		cache:                 called,
-		cfg:                   cfg,
-		userPlatformQuotaRepo: &fakeQuotaRepo{},
-	}
-	err := s.checkUserPlatformQuotaEligibility(context.Background(), 99, "openai")
+	zero := 0.0
+	s := newServiceForPreflight(t, &fakeQuotaRepo{rec: &UserPlatformQuotaRecord{DailyLimitCNY: &zero}}, nil)
+	s.userRepo = &balanceLoadUserRepoStub{balance: 100}
+	err := s.CheckBillingEligibility(context.Background(), &User{ID: 99}, nil, nil, nil, PlatformOpenAI)
 	if !errors.Is(err, ErrUserPlatformDailyQuotaExhausted) {
-		t.Errorf("non-subscription mode quota check should block, got: %v", err)
-	}
-	if !called.called {
-		t.Error("GetUserPlatformQuotaCache should be consulted in non-subscription mode")
+		t.Errorf("wallet admission must enforce committed platform quota, got: %v", err)
 	}
 }
 
@@ -669,163 +424,30 @@ func TestMonthlyQuotaWindowExpired_BoundaryTable(t *testing.T) {
 	}
 }
 
-// TestCheckUserPlatformQuotaEligibility_NoRow_WritesSentinel 验证:
-// cache MISS + DB 无行时,回填 sentinel entry(三 limit 全 nil,三 window_start 全 non-nil),
-// TTL = UserPlatformQuotaSentinelTTLSeconds,函数返回 nil(fail-open)。
-func TestCheckUserPlatformQuotaEligibility_NoRow_WritesSentinel(t *testing.T) {
-	repo := &fakeQuotaRepo{rec: nil} // DB 无行
-	cache := &fakeFullCache{}        // entry=nil → Get 返回 MISS
-	svc := newServiceForPreflight(t, repo, cache)
-	svc.cfg.Billing.UserPlatformQuotaSentinelTTLSeconds = 3600
-
-	if err := svc.checkUserPlatformQuotaEligibility(context.Background(), 1, "anthropic"); err != nil {
-		t.Fatalf("expected nil (fail-open), got %v", err)
-	}
-	if cache.getSetCalls() != 1 {
-		t.Fatalf("expected 1 SetUserPlatformQuotaCache call for sentinel, got %d", cache.getSetCalls())
-	}
-	sentinel := cache.getEntry()
-	if sentinel == nil {
-		t.Fatal("expected sentinel entry backfilled")
-	}
-	if sentinel.DailyLimitCNY != nil || sentinel.WeeklyLimitCNY != nil || sentinel.MonthlyLimitCNY != nil {
-		t.Errorf("sentinel must have all-nil limits")
-	}
-	if sentinel.DailyWindowStart == nil || sentinel.WeeklyWindowStart == nil || sentinel.MonthlyWindowStart == nil {
-		t.Errorf("sentinel must have non-nil window_start to avoid refresh churn")
-	}
-	if sentinel.SchemaVersion != UserPlatformQuotaCacheSchemaV1 {
-		t.Errorf("sentinel schema = %d, want V1", sentinel.SchemaVersion)
-	}
-	if cache.getLastSetTTL() != 3600*time.Second {
-		t.Errorf("sentinel ttl = %v, want 3600s", cache.getLastSetTTL())
-	}
-}
-
-// TestCheckUserPlatformQuotaEligibility_RedisGetError_NoSentinelBackfill 验证:
-// Redis GET 故障(cacheErr!=nil)+ DB 无行时,不应回填 sentinel(与 "Redis 故障时不回填" 一致),且 fail-open。
-func TestCheckUserPlatformQuotaEligibility_RedisGetError_NoSentinelBackfill(t *testing.T) {
-	repo := &fakeQuotaRepo{rec: nil}
-	cache := &fakeFullCache{getErr: errors.New("redis get down")}
-	svc := newServiceForPreflight(t, repo, cache)
-	svc.cfg.Billing.UserPlatformQuotaSentinelTTLSeconds = 3600
-
-	if err := svc.checkUserPlatformQuotaEligibility(context.Background(), 1, "anthropic"); err != nil {
-		t.Fatalf("redis 故障应 fail-open, got %v", err)
-	}
-	if cache.getSetCalls() != 0 {
-		t.Errorf("redis-get-error 时不应回填 sentinel, got %d set calls", cache.getSetCalls())
-	}
-}
-
-// TestCheckUserPlatformQuotaEligibility_NoRow_SentinelSetFailsFailOpen 验证:
-// sentinel SET 失败时 fail-open(返回 nil)且计 metric。
-func TestCheckUserPlatformQuotaEligibility_NoRow_SentinelSetFailsFailOpen(t *testing.T) {
-	before := userPlatformQuotaSentinelSetCacheErrorTotal.Load()
-	repo := &fakeQuotaRepo{rec: nil}
-	cache := &fakeFullCache{setErr: errors.New("redis set timeout")}
-	svc := newServiceForPreflight(t, repo, cache)
-	svc.cfg.Billing.UserPlatformQuotaSentinelTTLSeconds = 3600
-
-	if err := svc.checkUserPlatformQuotaEligibility(context.Background(), 1, "anthropic"); err != nil {
-		t.Fatalf("sentinel set 失败应 fail-open, got %v", err)
-	}
-	if cache.getSetCalls() != 1 {
-		t.Errorf("应尝试 set sentinel 恰好一次, got %d", cache.getSetCalls())
-	}
-	if got := userPlatformQuotaSentinelSetCacheErrorTotal.Load() - before; got != 1 {
-		t.Errorf("set 失败应使 metric +1, got delta %d", got)
-	}
-}
-
-// TestCheckUserPlatformQuotaEligibility_SentinelCrossDay_NoRefresh 验证:
-// 命中 sentinel(三 limit 全 nil)且跨窗口(daily/weekly 过期)时,不应触发 refresh SetCache
-// (否则会把短 sentinel TTL 误升级为 quota cache 默认 86400s)。
-func TestCheckUserPlatformQuotaEligibility_SentinelCrossDay_NoRefresh(t *testing.T) {
-	yesterday := timezone.StartOfDay(time.Now().AddDate(0, 0, -1))
-	lastWeek := timezone.StartOfWeek(time.Now().AddDate(0, 0, -7))
-	monthAgoOK := time.Now().AddDate(0, 0, -5) // <30d, monthly 不过期
-	sentinel := &UserPlatformQuotaCacheEntry{
-		SchemaVersion:      UserPlatformQuotaCacheSchemaV1,
-		DailyWindowStart:   &yesterday, // 跨日 → daily windowExpired = true
-		WeeklyWindowStart:  &lastWeek,  // 跨周 → weekly windowExpired = true
-		MonthlyWindowStart: &monthAgoOK,
-		// limits 全 nil → sentinel
-	}
-	cache := &fakeFullCache{entry: sentinel} // entry 非 nil → Get HIT
-	svc := newServiceForPreflight(t, &fakeQuotaRepo{}, cache)
-
-	if err := svc.checkUserPlatformQuotaEligibility(context.Background(), 1, "anthropic"); err != nil {
-		t.Fatalf("sentinel = no limit, expected nil, got %v", err)
-	}
-	if cache.getSetCalls() != 0 {
-		t.Errorf("sentinel cross-window must NOT trigger refresh SetCache, got %d calls", cache.getSetCalls())
-	}
-}
-
 // ── TestHasUserPlatformQuotaLimit ────────────────────────────────────────────
 
 func TestHasUserPlatformQuotaLimit(t *testing.T) {
 	daily := 5.0
-
-	tests := []struct {
-		name  string
-		setup func() *BillingCacheService
-		want  bool
+	for _, tc := range []struct {
+		name   string
+		record *UserPlatformQuotaRecord
+		err    error
+		simple bool
+		want   bool
 	}{
-		{
-			name: "has_limit",
-			setup: func() *BillingCacheService {
-				entry := &UserPlatformQuotaCacheEntry{DailyLimitCNY: &daily}
-				svc := newServiceForPreflight(t, &fakeQuotaRepo{}, &fakeFullCache{entry: entry})
-				return svc
-			},
-			want: true,
-		},
-		{
-			name: "sentinel_no_limit",
-			setup: func() *BillingCacheService {
-				entry := &UserPlatformQuotaCacheEntry{} // 三个 limit 字段全 nil
-				svc := newServiceForPreflight(t, &fakeQuotaRepo{}, &fakeFullCache{entry: entry})
-				return svc
-			},
-			want: false,
-		},
-		{
-			name: "cache_miss",
-			setup: func() *BillingCacheService {
-				// entry==nil → GetUserPlatformQuotaCache 返回 (nil,false,nil)
-				svc := newServiceForPreflight(t, &fakeQuotaRepo{}, &fakeFullCache{})
-				return svc
-			},
-			want: true, // fail-safe
-		},
-		{
-			name: "redis_err",
-			setup: func() *BillingCacheService {
-				svc := newServiceForPreflight(t, &fakeQuotaRepo{}, &fakeFullCache{getErr: errors.New("redis down")})
-				return svc
-			},
-			want: true, // fail-safe
-		},
-		{
-			name: "simple_mode",
-			setup: func() *BillingCacheService {
-				entry := &UserPlatformQuotaCacheEntry{DailyLimitCNY: &daily}
-				svc := newServiceForPreflight(t, &fakeQuotaRepo{}, &fakeFullCache{entry: entry})
+		{"has limit", &UserPlatformQuotaRecord{DailyLimitCNY: &daily}, nil, false, true},
+		{"unlimited row", &UserPlatformQuotaRecord{}, nil, false, false},
+		{"absent row", nil, nil, false, false},
+		{"unavailable ledger", nil, errors.New("ledger unavailable"), false, true},
+		{"simple mode", &UserPlatformQuotaRecord{DailyLimitCNY: &daily}, nil, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := newServiceForPreflight(t, &fakeQuotaRepo{rec: tc.record, err: tc.err}, nil)
+			if tc.simple {
 				svc.cfg.RunMode = config.RunModeSimple
-				return svc
-			},
-			want: false, // simple 模式始终跳过
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			svc := tt.setup()
-			got := svc.HasUserPlatformQuotaLimit(context.Background(), 1, "anthropic")
-			if got != tt.want {
-				t.Errorf("HasUserPlatformQuotaLimit() = %v, want %v", got, tt.want)
+			}
+			if got := svc.HasUserPlatformQuotaLimit(context.Background(), 1, PlatformAnthropic); got != tc.want {
+				t.Errorf("HasUserPlatformQuotaLimit = %v, want %v", got, tc.want)
 			}
 		})
 	}

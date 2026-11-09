@@ -38,6 +38,7 @@ func TestReasoningEffortBillingSupportsAllModelsAndLevels(t *testing.T) {
 			bs, resolver := newTokenCostTestEnv(t, PlatformOpenAI, []ChannelModelPricing{{
 				Platform: PlatformOpenAI, Models: []string{model}, BillingMode: BillingModeToken,
 				InputPrice: testPtrFloat64(1e-6), OutputPrice: testPtrFloat64(2e-6),
+				CacheWritePrice: testPtrFloat64(0), CacheReadPrice: testPtrFloat64(0),
 				ReasoningEffortMultipliers: map[string]float64{"none": 0.5, "high": 1.5, "max": 3},
 			}}, nil)
 			group := &Group{ID: 100, Platform: PlatformOpenAI}
@@ -111,12 +112,14 @@ func TestReasoningEffortBillingGroupOverrideAndUnitBilling(t *testing.T) {
 		t.Run(string(mode), func(t *testing.T) {
 			bs, resolver := newTokenCostTestEnv(t, PlatformOpenAI, []ChannelModelPricing{{
 				Platform: PlatformOpenAI, Models: []string{"custom-model"}, BillingMode: mode,
-				InputPrice: testPtrFloat64(1e-6), PerRequestPrice: testPtrFloat64(0.1),
+				InputPrice: testPtrFloat64(1e-6), OutputPrice: testPtrFloat64(0), PerRequestPrice: testPtrFloat64(0.1),
+				CacheWritePrice: testPtrFloat64(0), CacheReadPrice: testPtrFloat64(0),
 				ReasoningEffortMultipliers: map[string]float64{"high": 2, "max": 3},
 			}}, nil)
 			group := &Group{ID: 100, Platform: PlatformOpenAI, ModelPricing: []ChannelModelPricing{{
 				Models: []string{"custom-model"}, BillingMode: mode,
-				InputPrice: testPtrFloat64(1e-6), PerRequestPrice: testPtrFloat64(0.1),
+				InputPrice: testPtrFloat64(1e-6), OutputPrice: testPtrFloat64(0), PerRequestPrice: testPtrFloat64(0.1),
+				CacheWritePrice: testPtrFloat64(0), CacheReadPrice: testPtrFloat64(0),
 				ReasoningEffortMultipliers: map[string]float64{"high": 1.25},
 			}}}
 			for effort, multiplier := range map[string]float64{"high": 1.25, "max": 1} {

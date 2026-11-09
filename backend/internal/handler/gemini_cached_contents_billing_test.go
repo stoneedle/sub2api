@@ -668,11 +668,28 @@ func (c *cachedBillingReservationCache) ReleaseInflightScope(_ context.Context, 
 	return nil
 }
 
+type cachedBillingKeyRepo struct {
+	service.APIKeyRepository
+}
+
+func (*cachedBillingKeyRepo) GetRateLimitData(context.Context, int64) (*service.APIKeyRateLimitData, error) {
+	return &service.APIKeyRateLimitData{}, nil
+}
+
+type cachedBillingSubscriptionRepo struct {
+	service.UserSubscriptionRepository
+}
+
+func (*cachedBillingSubscriptionRepo) GetActiveByUserIDAndGroupID(_ context.Context, userID, groupID int64) (*service.UserSubscription, error) {
+	return &service.UserSubscription{ID: 1, UserID: userID, GroupID: groupID,
+		Status: service.SubscriptionStatusActive, ExpiresAt: time.Now().Add(time.Hour)}, nil
+}
+
 func enableCachedBillingReservations(t *testing.T, env *cachedBillingEnv, cache *cachedBillingReservationCache) {
 	t.Helper()
 	cfg := &config.Config{}
 	cfg.Billing.InflightReservation.Enabled = true
-	bcs := service.NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	bcs := service.NewBillingCacheService(cache, &cachedBillingUserRepo{balance: cache.balance}, &cachedBillingSubscriptionRepo{}, &cachedBillingKeyRepo{}, nil, nil, cfg, nil)
 	t.Cleanup(bcs.Stop)
 	env.h.billingCacheService = bcs
 }
