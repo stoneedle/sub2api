@@ -570,6 +570,9 @@ func TestCheckBillingEligibility_SubscriptionMode_BypassesPlatformQuota(t *testi
 		cache:                 fake,
 		cfg:                   cfg,
 		userPlatformQuotaRepo: &fakeQuotaRepo{},
+		subRepo: &authoritativeSubscriptionRepo{subscription: &UserSubscription{
+			Status: SubscriptionStatusActive, ExpiresAt: time.Now().Add(time.Hour),
+		}},
 	}
 
 	subGroup := &Group{
@@ -582,11 +585,8 @@ func TestCheckBillingEligibility_SubscriptionMode_BypassesPlatformQuota(t *testi
 	user := &User{ID: 42}
 
 	err := s.CheckBillingEligibility(context.Background(), user, nil, subGroup, sub, "anthropic")
-	// 订阅模式下不应收到任何 user×platform quota 错误
-	if errors.Is(err, ErrUserPlatformDailyQuotaExhausted) ||
-		errors.Is(err, ErrUserPlatformWeeklyQuotaExhausted) ||
-		errors.Is(err, ErrUserPlatformMonthlyQuotaExhausted) {
-		t.Errorf("subscription mode should bypass user×platform quota, got: %v", err)
+	if err != nil {
+		t.Errorf("valid subscription should be eligible regardless of platform quota, got: %v", err)
 	}
 	// GetUserPlatformQuotaCache 不应被调用
 	if fake.called {

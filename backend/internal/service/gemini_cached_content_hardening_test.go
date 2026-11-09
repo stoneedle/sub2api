@@ -382,15 +382,15 @@ func (r *fixedChargeSubscriptionRepoStub) GetActiveByUserIDAndGroupID(context.Co
 func TestReserveFixedCharge(t *testing.T) {
 	ctx := context.Background()
 	user := &User{ID: 1}
-	newSvc := func(cache *fixedChargeCacheStub) *BillingCacheService {
-		svc := NewBillingCacheService(cache, nil, nil, nil, nil, nil, &config.Config{}, nil)
+	newSvc := func(balance float64, sub *UserSubscription, data *APIKeyRateLimitData) *BillingCacheService {
+		svc := NewBillingCacheService(&fixedChargeCacheStub{balance: balance}, &balanceLoadUserRepoStub{balance: balance}, &fixedChargeSubscriptionRepoStub{sub: sub}, &fixedChargeAPIKeyRepoStub{data: data}, nil, nil, &config.Config{}, nil)
 		t.Cleanup(svc.Stop)
 		return svc
 	}
 	reservingSvc := func(cache *fixedChargeCacheStub, subRepo UserSubscriptionRepository, apiKeyRepo APIKeyRepository) *BillingCacheService {
 		cfg := &config.Config{}
 		cfg.Billing.InflightReservation.Enabled = true
-		svc := NewBillingCacheService(cache, nil, subRepo, apiKeyRepo, nil, nil, cfg, nil)
+		svc := NewBillingCacheService(cache, &balanceLoadUserRepoStub{balance: cache.balance}, subRepo, apiKeyRepo, nil, nil, cfg, nil)
 		t.Cleanup(svc.Stop)
 		return svc
 	}
@@ -401,7 +401,7 @@ func TestReserveFixedCharge(t *testing.T) {
 	}
 
 	t.Run("balance must cover the amount", func(t *testing.T) {
-		svc := newSvc(&fixedChargeCacheStub{balance: 10})
+		svc := newSvc(10, nil, nil)
 		require.NoError(t, reserve(svc, nil, nil, nil, 10))
 		require.ErrorIs(t, reserve(svc, nil, nil, nil, 10.01), ErrInsufficientBalance)
 		require.NoError(t, reserve(svc, nil, nil, nil, 0))
@@ -410,18 +410,17 @@ func TestReserveFixedCharge(t *testing.T) {
 	t.Run("subscription windows must cover the amount", func(t *testing.T) {
 		daily := 5.0
 		group := &Group{ID: 2, SubscriptionType: SubscriptionTypeSubscription, DailyLimitCNY: &daily}
-		svc := newSvc(&fixedChargeCacheStub{sub: &SubscriptionCacheData{
-			Status: SubscriptionStatusActive, ExpiresAt: time.Now().Add(time.Hour), DailyUsage: 3,
-		}})
+		svc := newSvc(0, &UserSubscription{
+			Status: SubscriptionStatusActive, ExpiresAt: time.Now().Add(time.Hour), DailyUsageCNY: 3,
+		}, nil)
 		sub := &UserSubscription{ID: 1}
 		require.NoError(t, reserve(svc, nil, group, sub, 2))
 		require.ErrorIs(t, reserve(svc, nil, group, sub, 2.5), ErrDailyLimitExceeded)
 	})
 
 	t.Run("api key quota and rate windows include the amount", func(t *testing.T) {
-		svc := newSvc(&fixedChargeCacheStub{balance: 100, rate: &APIKeyRateLimitCacheData{
-			Usage1d: 8, Window1d: time.Now().Unix(),
-		}})
+		now := time.Now()
+		svc := newSvc(100, nil, &APIKeyRateLimitData{QuotaUsed: 9, Usage1d: 8, Window1dStart: &now})
 		quotaKey := &APIKey{ID: 5, Quota: 10, QuotaUsed: 9}
 		require.NoError(t, reserve(svc, quotaKey, nil, nil, 1))
 		require.ErrorIs(t, reserve(svc, quotaKey, nil, nil, 1.5), ErrAPIKeyQuotaExhausted)
@@ -450,7 +449,10 @@ func TestReserveFixedCharge(t *testing.T) {
 		group := &Group{ID: 2, SubscriptionType: SubscriptionTypeSubscription, DailyLimitCNY: &daily}
 		sub := &UserSubscription{ID: 1}
 		cache := &fixedChargeCacheStub{balance: 1000, sub: &SubscriptionCacheData{Status: SubscriptionStatusActive}}
-		svc := reservingSvc(cache, nil, nil)
+		svc := reservingSvc(cache,
+			&fixedChargeSubscriptionRepoStub{sub: &UserSubscription{Status: SubscriptionStatusActive}},
+			&fixedChargeAPIKeyRepoStub{data: &APIKeyRateLimitData{}},
+		)
 		first, err := svc.ReserveFixedCharge(ctx, user, nil, group, sub, 103.5)
 		require.NoError(t, err)
 		_, err = svc.ReserveFixedCharge(ctx, user, nil, group, sub, 103.5)

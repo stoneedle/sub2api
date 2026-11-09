@@ -39,23 +39,20 @@ var (
 	ErrUserPlatformMonthlyQuotaExhausted = infraerrors.TooManyRequests("USER_PLATFORM_MONTHLY_QUOTA_EXHAUSTED", "Monthly usage quota exhausted for this platform.")
 )
 
-// subscriptionCacheData 订阅缓存数据结构（内部使用）
-type subscriptionCacheData struct {
+// subscriptionBillingState 已提交的订阅计费状态
+type subscriptionBillingState struct {
 	Status       string
 	ExpiresAt    time.Time
 	DailyUsage   float64
 	WeeklyUsage  float64
 	MonthlyUsage float64
-	Version      int64
 }
 
 // 缓存写入任务类型
 type cacheWriteKind int
 
 const (
-	cacheWriteSetBalance cacheWriteKind = iota
-	cacheWriteSetSubscription
-	cacheWriteUpdateSubscriptionUsage
+	cacheWriteUpdateSubscriptionUsage cacheWriteKind = iota
 	cacheWriteDeductBalance
 	cacheWriteUpdateRateLimitUsage
 )
@@ -78,18 +75,16 @@ const (
 	cacheWriteBufferSize      = 1000            // 任务队列缓冲大小
 	cacheWriteTimeout         = 2 * time.Second // 单个写入操作超时
 	cacheWriteDropLogInterval = 5 * time.Second // 丢弃日志节流间隔
-	balanceLoadTimeout        = 3 * time.Second
+	billingStateLoadTimeout   = 3 * time.Second
 )
 
 // cacheWriteTask 缓存写入任务
 type cacheWriteTask struct {
-	kind             cacheWriteKind
-	userID           int64
-	groupID          int64
-	apiKeyID         int64
-	balance          float64
-	amount           float64
-	subscriptionData *subscriptionCacheData
+	kind     cacheWriteKind
+	userID   int64
+	groupID  int64
+	apiKeyID int64
+	amount   float64
 }
 
 // apiKeyRateLimitLoader defines the interface for loading rate limit data from DB.
@@ -103,7 +98,7 @@ type subscriptionCacheInvalidationPubSub interface {
 }
 
 // BillingCacheService 计费缓存服务
-// 负责余额和订阅数据的缓存管理，提供高性能的计费资格检查
+// 余额、订阅、Key 资金准入读取 PG；Redis 负责在途预留、RPM 与派生缓存失效。
 type BillingCacheService struct {
 	cache                 BillingCache
 	userRepo              UserRepository
@@ -121,7 +116,6 @@ type BillingCacheService struct {
 	cacheWriteStopOnce sync.Once
 	cacheWriteMu       sync.RWMutex
 	stopped            atomic.Bool
-	balanceLoadSF      singleflight.Group
 	quotaLoadSF        singleflight.Group
 	// 丢弃日志节流计数器（减少高负载下日志噪音）
 	cacheWriteDropFullCount     uint64
@@ -220,10 +214,6 @@ func (s *BillingCacheService) cacheWriteWorker(ch <-chan cacheWriteTask) {
 	for task := range ch {
 		ctx, cancel := context.WithTimeout(context.Background(), cacheWriteTimeout)
 		switch task.kind {
-		case cacheWriteSetBalance:
-			s.setBalanceCache(ctx, task.userID, task.balance)
-		case cacheWriteSetSubscription:
-			s.setSubscriptionCache(ctx, task.userID, task.groupID, task.subscriptionData)
 		case cacheWriteUpdateSubscriptionUsage:
 			if s.cache != nil {
 				if err := s.cache.UpdateSubscriptionUsage(ctx, task.userID, task.groupID, task.amount); err != nil {
@@ -250,10 +240,6 @@ func (s *BillingCacheService) cacheWriteWorker(ch <-chan cacheWriteTask) {
 // cacheWriteKindName 用于日志中的任务类型标识，便于排查丢弃原因。
 func cacheWriteKindName(kind cacheWriteKind) string {
 	switch kind {
-	case cacheWriteSetBalance:
-		return "set_balance"
-	case cacheWriteSetSubscription:
-		return "set_subscription"
 	case cacheWriteUpdateSubscriptionUsage:
 		return "update_subscription_usage"
 	case cacheWriteDeductBalance:
@@ -309,64 +295,23 @@ func (s *BillingCacheService) logCacheWriteDrop(task cacheWriteTask, reason stri
 // 余额缓存方法
 // ============================================
 
-// GetUserBalance 获取用户余额（优先从缓存读取）
+// GetUserBalance reads the authoritative balance. A queued cache fill can outlive a debit's invalidation.
 func (s *BillingCacheService) GetUserBalance(ctx context.Context, userID int64) (float64, error) {
-	if s.cache == nil {
-		// Redis不可用，直接查询数据库
-		return s.getUserBalanceFromDB(ctx, userID)
-	}
-
-	// 尝试从缓存读取
-	balance, err := s.cache.GetUserBalance(ctx, userID)
-	if err == nil {
-		return balance, nil
-	}
-
-	// 缓存未命中：singleflight 合并同一 userID 的并发回源请求。
-	value, err, _ := s.balanceLoadSF.Do(strconv.FormatInt(userID, 10), func() (any, error) {
-		loadCtx, cancel := context.WithTimeout(context.Background(), balanceLoadTimeout)
-		defer cancel()
-
-		balance, err := s.getUserBalanceFromDB(loadCtx, userID)
-		if err != nil {
-			return nil, err
-		}
-
-		// 异步建立缓存
-		_ = s.enqueueCacheWrite(cacheWriteTask{
-			kind:    cacheWriteSetBalance,
-			userID:  userID,
-			balance: balance,
-		})
-		return balance, nil
-	})
-	if err != nil {
-		return 0, err
-	}
-	balance, ok := value.(float64)
-	if !ok {
-		return 0, fmt.Errorf("unexpected balance type: %T", value)
-	}
-	return balance, nil
+	ctx, cancel := context.WithTimeout(ctx, billingStateLoadTimeout)
+	defer cancel()
+	return s.getUserBalanceFromDB(ctx, userID)
 }
 
 // getUserBalanceFromDB 从数据库获取用户余额
 func (s *BillingCacheService) getUserBalanceFromDB(ctx context.Context, userID int64) (float64, error) {
+	if s.userRepo == nil {
+		return 0, ErrBillingServiceUnavailable
+	}
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
 		return 0, fmt.Errorf("get user balance: %w", err)
 	}
 	return user.Balance, nil
-}
-
-// setBalanceCache 设置余额缓存
-func (s *BillingCacheService) setBalanceCache(ctx context.Context, userID int64, balance float64) {
-	if s.cache == nil {
-		return
-	}
-	if err := s.cache.SetUserBalance(ctx, userID, balance); err != nil {
-		logger.LegacyPrintf("service.billing_cache", "Warning: set balance cache failed for user %d: %v", userID, err)
-	}
 }
 
 // DeductBalanceCache 扣减余额缓存（同步调用）
@@ -413,82 +358,30 @@ func (s *BillingCacheService) InvalidateUserBalance(ctx context.Context, userID 
 // 订阅缓存方法
 // ============================================
 
-// GetSubscriptionStatus 获取订阅状态（优先从缓存读取）
-func (s *BillingCacheService) GetSubscriptionStatus(ctx context.Context, userID, groupID int64) (*subscriptionCacheData, error) {
-	if s.cache == nil {
-		return s.getSubscriptionFromDB(ctx, userID, groupID)
-	}
-
-	// 尝试从缓存读取
-	cacheData, err := s.cache.GetSubscriptionCache(ctx, userID, groupID)
-	if err == nil && cacheData != nil {
-		return s.convertFromPortsData(cacheData), nil
-	}
-
-	// 缓存未命中，从数据库读取
-	data, err := s.getSubscriptionFromDB(ctx, userID, groupID)
-	if err != nil {
-		return nil, err
-	}
-
-	// 异步建立缓存
-	_ = s.enqueueCacheWrite(cacheWriteTask{
-		kind:             cacheWriteSetSubscription,
-		userID:           userID,
-		groupID:          groupID,
-		subscriptionData: data,
-	})
-
-	return data, nil
-}
-
-func (s *BillingCacheService) convertFromPortsData(data *SubscriptionCacheData) *subscriptionCacheData {
-	return &subscriptionCacheData{
-		Status:       data.Status,
-		ExpiresAt:    data.ExpiresAt,
-		DailyUsage:   data.DailyUsage,
-		WeeklyUsage:  data.WeeklyUsage,
-		MonthlyUsage: data.MonthlyUsage,
-		Version:      data.Version,
-	}
-}
-
-func (s *BillingCacheService) convertToPortsData(data *subscriptionCacheData) *SubscriptionCacheData {
-	return &SubscriptionCacheData{
-		Status:       data.Status,
-		ExpiresAt:    data.ExpiresAt,
-		DailyUsage:   data.DailyUsage,
-		WeeklyUsage:  data.WeeklyUsage,
-		MonthlyUsage: data.MonthlyUsage,
-		Version:      data.Version,
-	}
+// GetSubscriptionStatus reads committed usage rather than a potentially stale cache snapshot.
+func (s *BillingCacheService) GetSubscriptionStatus(ctx context.Context, userID, groupID int64) (*subscriptionBillingState, error) {
+	ctx, cancel := context.WithTimeout(ctx, billingStateLoadTimeout)
+	defer cancel()
+	return s.getSubscriptionFromDB(ctx, userID, groupID)
 }
 
 // getSubscriptionFromDB 从数据库获取订阅数据
-func (s *BillingCacheService) getSubscriptionFromDB(ctx context.Context, userID, groupID int64) (*subscriptionCacheData, error) {
+func (s *BillingCacheService) getSubscriptionFromDB(ctx context.Context, userID, groupID int64) (*subscriptionBillingState, error) {
+	if s.subRepo == nil {
+		return nil, ErrBillingServiceUnavailable
+	}
 	sub, err := s.subRepo.GetActiveByUserIDAndGroupID(ctx, userID, groupID)
 	if err != nil {
 		return nil, fmt.Errorf("get subscription: %w", err)
 	}
 
-	return &subscriptionCacheData{
+	return &subscriptionBillingState{
 		Status:       sub.Status,
 		ExpiresAt:    sub.ExpiresAt,
 		DailyUsage:   sub.DailyUsageCNY,
 		WeeklyUsage:  sub.WeeklyUsageCNY,
 		MonthlyUsage: sub.MonthlyUsageCNY,
-		Version:      sub.UpdatedAt.Unix(),
 	}, nil
-}
-
-// setSubscriptionCache 设置订阅缓存
-func (s *BillingCacheService) setSubscriptionCache(ctx context.Context, userID, groupID int64, data *subscriptionCacheData) {
-	if s.cache == nil || data == nil {
-		return
-	}
-	if err := s.cache.SetSubscriptionCache(ctx, userID, groupID, s.convertToPortsData(data)); err != nil {
-		logger.LegacyPrintf("service.billing_cache", "Warning: set subscription cache failed for user %d group %d: %v", userID, groupID, err)
-	}
 }
 
 // UpdateSubscriptionUsage 更新订阅用量缓存（同步调用）
@@ -570,9 +463,21 @@ func (s *BillingCacheService) InvalidateAPIKeyRateLimit(ctx context.Context, key
 // API Key 限速缓存方法
 // ============================================
 
-// checkAPIKeyRateLimits checks rate limit windows for an API key.
-// It loads usage from Redis cache (falling back to DB on cache miss),
-// resets expired windows in-memory and triggers async DB reset,
+func (s *BillingCacheService) loadAPIKeyUsage(ctx context.Context, keyID int64) (*APIKeyRateLimitData, error) {
+	if s.apiKeyRateLimitLoader == nil {
+		return nil, ErrBillingServiceUnavailable
+	}
+	ctx, cancel := context.WithTimeout(ctx, billingStateLoadTimeout)
+	defer cancel()
+	data, err := s.apiKeyRateLimitLoader.GetRateLimitData(ctx, keyID)
+	if err != nil || data == nil {
+		return nil, ErrBillingServiceUnavailable.WithCause(err)
+	}
+	return data, nil
+}
+
+// checkAPIKeyRateLimits checks total monetary quota and rate limit windows for an API key.
+// It reads committed usage from PG and evaluates expired windows as empty,
 // and returns an error if any window limit is exceeded.
 func (s *BillingCacheService) checkAPIKeyRateLimits(ctx context.Context, apiKey *APIKey) error {
 	return s.checkAPIKeyRateLimitsWithPending(ctx, apiKey, 0)
@@ -580,118 +485,28 @@ func (s *BillingCacheService) checkAPIKeyRateLimits(ctx context.Context, apiKey 
 
 // checkAPIKeyRateLimitsWithPending 在窗口用量上叠加 pending（即将扣除的金额）后检查限速窗口。
 func (s *BillingCacheService) checkAPIKeyRateLimitsWithPending(ctx context.Context, apiKey *APIKey, pending float64) error {
-	if s.cache == nil {
-		// No cache: fall back to reading from DB directly
-		if s.apiKeyRateLimitLoader == nil {
-			return nil
-		}
-		data, err := s.apiKeyRateLimitLoader.GetRateLimitData(ctx, apiKey.ID)
-		if err != nil {
-			return nil // Don't block requests on DB errors
-		}
-		return s.evaluateRateLimits(ctx, apiKey, data.Usage5h, data.Usage1d, data.Usage7d,
-			data.Window5hStart, data.Window1dStart, data.Window7dStart, pending)
-	}
-
-	cacheData, err := s.cache.GetAPIKeyRateLimit(ctx, apiKey.ID)
+	data, err := s.loadAPIKeyUsage(ctx, apiKey.ID)
 	if err != nil {
-		// Cache miss: load from DB and populate cache
-		if s.apiKeyRateLimitLoader == nil {
-			return nil
-		}
-		dbData, dbErr := s.apiKeyRateLimitLoader.GetRateLimitData(ctx, apiKey.ID)
-		if dbErr != nil {
-			return nil // Don't block requests on DB errors
-		}
-		// Build cache entry from DB data
-		cacheEntry := &APIKeyRateLimitCacheData{
-			Usage5h: dbData.Usage5h,
-			Usage1d: dbData.Usage1d,
-			Usage7d: dbData.Usage7d,
-		}
-		if dbData.Window5hStart != nil {
-			cacheEntry.Window5h = dbData.Window5hStart.Unix()
-		}
-		if dbData.Window1dStart != nil {
-			cacheEntry.Window1d = dbData.Window1dStart.Unix()
-		}
-		if dbData.Window7dStart != nil {
-			cacheEntry.Window7d = dbData.Window7dStart.Unix()
-		}
-		_ = s.cache.SetAPIKeyRateLimit(ctx, apiKey.ID, cacheEntry)
-		cacheData = cacheEntry
+		return err
 	}
-
-	var w5h, w1d, w7d *time.Time
-	if cacheData.Window5h > 0 {
-		t := time.Unix(cacheData.Window5h, 0)
-		w5h = &t
+	if apiKey.Quota > 0 && (data.QuotaUsed >= apiKey.Quota || data.QuotaUsed+pending > apiKey.Quota) {
+		return ErrAPIKeyQuotaExhausted
 	}
-	if cacheData.Window1d > 0 {
-		t := time.Unix(cacheData.Window1d, 0)
-		w1d = &t
-	}
-	if cacheData.Window7d > 0 {
-		t := time.Unix(cacheData.Window7d, 0)
-		w7d = &t
-	}
-	return s.evaluateRateLimits(ctx, apiKey, cacheData.Usage5h, cacheData.Usage1d, cacheData.Usage7d, w5h, w1d, w7d, pending)
+	return checkAPIKeyMonetaryWindows(apiKey, data, pending)
 }
 
-// evaluateRateLimits checks usage (plus pending) against limits, triggering async resets for expired windows.
-func (s *BillingCacheService) evaluateRateLimits(ctx context.Context, apiKey *APIKey, usage5h, usage1d, usage7d float64, w5h, w1d, w7d *time.Time, pending float64) error {
-	needsReset := false
-
-	// Reset expired windows in-memory for check purposes
-	if IsWindowExpired(w5h, RateLimitWindow5h) {
-		usage5h = 0
-		needsReset = true
-	}
-	if IsWindowExpired(w1d, RateLimitWindow1d) {
-		usage1d = 0
-		needsReset = true
-	}
-	if IsWindowExpired(w7d, RateLimitWindow7d) {
-		usage7d = 0
-		needsReset = true
-	}
-
-	// Trigger async DB reset if any window expired
-	if needsReset {
-		keyID := apiKey.ID
-		go func() {
-			resetCtx, cancel := context.WithTimeout(context.Background(), cacheWriteTimeout)
-			defer cancel()
-			if s.apiKeyRateLimitLoader != nil {
-				// Use the repo directly - reset then reload cache
-				if loader, ok := s.apiKeyRateLimitLoader.(interface {
-					ResetRateLimitWindows(ctx context.Context, id int64) error
-				}); ok {
-					if err := loader.ResetRateLimitWindows(resetCtx, keyID); err != nil {
-						logger.LegacyPrintf("service.billing_cache", "Warning: reset rate limit windows failed for api key %d: %v", keyID, err)
-					}
-				}
-			}
-			// Invalidate cache so next request loads fresh data
-			if s.cache != nil {
-				if err := s.cache.InvalidateAPIKeyRateLimit(resetCtx, keyID); err != nil {
-					logger.LegacyPrintf("service.billing_cache", "Warning: invalidate rate limit cache failed for api key %d: %v", keyID, err)
-				}
-			}
-		}()
-	}
-
-	// Check limits
+// checkAPIKeyMonetaryWindows evaluates committed windows without changing them.
+// The atomic billing transaction resets an expired window when applying its next cost.
+func checkAPIKeyMonetaryWindows(apiKey *APIKey, data *APIKeyRateLimitData, pending float64) error {
 	exceeds := func(usage, limit float64) bool {
 		return limit > 0 && (usage >= limit || usage+pending > limit)
 	}
-	if exceeds(usage5h, apiKey.RateLimit5h) {
+	switch {
+	case exceeds(data.EffectiveUsage5h(), apiKey.RateLimit5h):
 		return ErrAPIKeyRateLimit5hExceeded
-	}
-	if exceeds(usage1d, apiKey.RateLimit1d) {
+	case exceeds(data.EffectiveUsage1d(), apiKey.RateLimit1d):
 		return ErrAPIKeyRateLimit1dExceeded
-	}
-	if exceeds(usage7d, apiKey.RateLimit7d) {
+	case exceeds(data.EffectiveUsage7d(), apiKey.RateLimit7d):
 		return ErrAPIKeyRateLimit7dExceeded
 	}
 	return nil
@@ -782,8 +597,8 @@ func (s *BillingCacheService) CheckBillingEligibility(ctx context.Context, user 
 		}
 	}
 
-	// Check API Key rate limits (applies to both billing modes)
-	if apiKey != nil && apiKey.HasRateLimits() {
+	// Revalidate monetary use in PG even if the auth snapshot predates quota exhaustion.
+	if apiKey != nil && (apiKey.Quota > 0 || apiKey.HasRateLimits()) {
 		if err := s.checkAPIKeyRateLimits(ctx, apiKey); err != nil {
 			return err
 		}
@@ -800,7 +615,7 @@ func (s *BillingCacheService) CheckBillingEligibility(ctx context.Context, user 
 
 // ReserveFixedCharge 为扣费前即可确定金额的费用（倍率后 CNY，如显式缓存存储费）做准入并登记在途预留。
 //
-// 余额模式要求缓存余额覆盖 amount 及用户的其他在途预留；订阅模式要求日 / 周 / 月剩余额度覆盖 amount；
+// 余额模式要求库中余额覆盖 amount 及用户的其他在途预留；订阅模式要求日 / 周 / 月剩余额度覆盖 amount；
 // API Key 总额度与限速窗口同样叠加 amount。订阅与 API Key 的用量取库中权威值，并叠加同一订阅 / Key 上其他
 // 在途预留：先登记本次预留再读用量，并发的两笔费用中后读用量的一方必然看到另一方（预留或已落库的扣费）。
 // 返回的句柄可能为 nil（未登记任何预留）；调用方须在 handler 结束时调用 HandlerDone，预留在计费任务落库后释放。
@@ -848,11 +663,7 @@ func (s *BillingCacheService) ReserveFixedCharge(ctx context.Context, user *User
 
 // checkFixedChargeSubscription 按库中订阅用量校验日 / 周 / 月剩余额度覆盖 pending。
 func (s *BillingCacheService) checkFixedChargeSubscription(ctx context.Context, userID int64, group *Group, pending float64) error {
-	read := s.GetSubscriptionStatus
-	if s.subRepo != nil {
-		read = s.getSubscriptionFromDB
-	}
-	subData, err := read(ctx, userID, group.ID)
+	subData, err := s.GetSubscriptionStatus(ctx, userID, group.ID)
 	if err != nil {
 		return ErrBillingServiceUnavailable.WithCause(err)
 	}
@@ -868,38 +679,19 @@ func (s *BillingCacheService) checkFixedChargeSubscription(ctx context.Context, 
 	return nil
 }
 
-// checkFixedChargeAPIKey 按库中 Key 用量校验总额度与限速窗口覆盖 pending；未接入仓储时使用请求上下文与限速缓存中的用量。
+// checkFixedChargeAPIKey 按库中 Key 用量校验总额度与限速窗口覆盖 pending。
 func (s *BillingCacheService) checkFixedChargeAPIKey(ctx context.Context, apiKey *APIKey, pending float64) error {
 	if apiKey.Quota <= 0 && !apiKey.HasRateLimits() {
 		return nil
 	}
-	if s.apiKeyRateLimitLoader == nil {
-		if apiKey.Quota > 0 && apiKey.QuotaUsed+pending > apiKey.Quota {
-			return ErrAPIKeyQuotaExhausted
-		}
-		if apiKey.HasRateLimits() {
-			return s.checkAPIKeyRateLimitsWithPending(ctx, apiKey, pending)
-		}
-		return nil
-	}
-	data, err := s.apiKeyRateLimitLoader.GetRateLimitData(ctx, apiKey.ID)
+	data, err := s.loadAPIKeyUsage(ctx, apiKey.ID)
 	if err != nil {
-		return ErrBillingServiceUnavailable.WithCause(err)
+		return err
 	}
-	exceeds := func(usage, limit float64) bool {
-		return limit > 0 && usage+pending > limit
-	}
-	switch {
-	case exceeds(data.QuotaUsed, apiKey.Quota):
+	if apiKey.Quota > 0 && data.QuotaUsed+pending > apiKey.Quota {
 		return ErrAPIKeyQuotaExhausted
-	case exceeds(data.EffectiveUsage5h(), apiKey.RateLimit5h):
-		return ErrAPIKeyRateLimit5hExceeded
-	case exceeds(data.EffectiveUsage1d(), apiKey.RateLimit1d):
-		return ErrAPIKeyRateLimit1dExceeded
-	case exceeds(data.EffectiveUsage7d(), apiKey.RateLimit7d):
-		return ErrAPIKeyRateLimit7dExceeded
 	}
-	return nil
+	return checkAPIKeyMonetaryWindows(apiKey, data, pending)
 }
 
 // checkSimpleModeAPIKeyRateLimits is deliberately DB-authoritative. Redis
@@ -911,23 +703,11 @@ func (s *BillingCacheService) checkSimpleModeAPIKeyRateLimits(ctx context.Contex
 	if apiKey == nil || !apiKey.HasRateLimits() {
 		return nil
 	}
-	if s.apiKeyRateLimitLoader == nil {
-		return ErrBillingServiceUnavailable
+	data, err := s.loadAPIKeyUsage(ctx, apiKey.ID)
+	if err != nil {
+		return err
 	}
-	data, err := s.apiKeyRateLimitLoader.GetRateLimitData(ctx, apiKey.ID)
-	if err != nil || data == nil {
-		return ErrBillingServiceUnavailable
-	}
-	if apiKey.RateLimit5h > 0 && data.EffectiveUsage5h() >= apiKey.RateLimit5h {
-		return ErrAPIKeyRateLimit5hExceeded
-	}
-	if apiKey.RateLimit1d > 0 && data.EffectiveUsage1d() >= apiKey.RateLimit1d {
-		return ErrAPIKeyRateLimit1dExceeded
-	}
-	if apiKey.RateLimit7d > 0 && data.EffectiveUsage7d() >= apiKey.RateLimit7d {
-		return ErrAPIKeyRateLimit7dExceeded
-	}
-	return nil
+	return checkAPIKeyMonetaryWindows(apiKey, data, 0)
 }
 
 // checkRPM 执行并行 RPM 限流，所有适用的限制同时生效，任一超限即拒绝：
@@ -1052,7 +832,7 @@ func (s *BillingCacheService) checkBalanceEligibility(ctx context.Context, userI
 
 // checkSubscriptionEligibility 检查订阅模式资格
 func (s *BillingCacheService) checkSubscriptionEligibility(ctx context.Context, userID int64, group *Group, subscription *UserSubscription) error {
-	// 获取订阅缓存数据
+	// 获取库中已提交的订阅状态及用量
 	subData, err := s.GetSubscriptionStatus(ctx, userID, group.ID)
 	if err != nil {
 		if s.circuitBreaker != nil {

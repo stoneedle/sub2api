@@ -85,6 +85,15 @@ func TestReserveInflightBalance_ExplicitZeroPriceRemainsFree(t *testing.T) {
 	require.Zero(t, cache.count())
 }
 
+type handlerInflightUserRepo struct {
+	service.UserRepository
+	balance float64
+}
+
+func (r *handlerInflightUserRepo) GetByID(_ context.Context, id int64) (*service.User, error) {
+	return &service.User{ID: id, Balance: r.balance}, nil
+}
+
 // handlerInflightCache 内存版余额缓存 + 在途预留（语义同 Redis Lua）。
 type handlerInflightCache struct {
 	service.BillingCache
@@ -138,7 +147,7 @@ func TestWrapUsageRecordTaskContext_HandsReservationToBillingTask(t *testing.T) 
 	cache := newHandlerInflightCache(1)
 	cfg := &config.Config{}
 	cfg.Billing.InflightReservation = config.InflightReservationConfig{Enabled: true, TTLSeconds: 60}
-	billing := service.NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	billing := service.NewBillingCacheService(cache, &handlerInflightUserRepo{balance: 1}, nil, nil, nil, nil, cfg, nil)
 	t.Cleanup(billing.Stop)
 	apiKey := &service.APIKey{User: &service.User{ID: 5}}
 
@@ -172,7 +181,7 @@ func TestWebSearch_RejectsWhenInflightExceedsBalance(t *testing.T) {
 	cache := newHandlerInflightCache(1.5)
 	cfg := &config.Config{}
 	cfg.Billing.InflightReservation = config.InflightReservationConfig{Enabled: true, TTLSeconds: 60}
-	billingCache := service.NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	billingCache := service.NewBillingCacheService(cache, &handlerInflightUserRepo{balance: 1.5}, nil, nil, nil, nil, cfg, nil)
 	t.Cleanup(billingCache.Stop)
 	billing := service.NewBillingService(cfg, nil)
 	gw := service.NewGatewayService(

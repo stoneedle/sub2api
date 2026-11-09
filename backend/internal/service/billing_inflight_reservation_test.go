@@ -252,7 +252,9 @@ func newInflightSvc(t *testing.T, cache BillingCache, ttlSeconds int) *BillingCa
 	t.Helper()
 	cfg := &config.Config{}
 	cfg.Billing.InflightReservation = config.InflightReservationConfig{Enabled: true, TTLSeconds: ttlSeconds}
-	svc := NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	balance, err := cache.GetUserBalance(context.Background(), 1)
+	require.NoError(t, err)
+	svc := NewBillingCacheService(cache, &balanceLoadUserRepoStub{balance: balance}, nil, nil, nil, nil, cfg, nil)
 	t.Cleanup(svc.Stop)
 	return svc
 }

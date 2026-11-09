@@ -13,6 +13,25 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+type balanceLoadUserRepoStub struct {
+	mockUserRepo
+	calls   atomic.Int64
+	balance float64
+}
+
+func (s *balanceLoadUserRepoStub) GetByID(context.Context, int64) (*User, error) {
+	s.calls.Add(1)
+	return &User{Balance: s.balance}, nil
+}
+
+func (s *balanceLoadUserRepoStub) ListUserAuthIdentities(context.Context, int64) ([]UserAuthIdentityRecord, error) {
+	return nil, nil
+}
+
+func (s *balanceLoadUserRepoStub) UnbindUserAuthProvider(context.Context, int64, string) error {
+	return nil
+}
+
 type balanceEligibilityCacheStub struct {
 	billingCacheWorkerStub
 
@@ -45,7 +64,7 @@ func TestCheckBillingEligibility_RejectsBalanceBelowMinimumReserve(t *testing.T)
 	cache := &balanceEligibilityCacheStub{balance: 0.005}
 	cfg := &config.Config{}
 	cfg.Billing.MinimumBalanceReserve = 0.01
-	svc := NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	svc := NewBillingCacheService(cache, &balanceLoadUserRepoStub{balance: 0.005}, nil, nil, nil, nil, cfg, nil)
 	t.Cleanup(svc.Stop)
 
 	err := svc.CheckBillingEligibility(context.Background(), &User{ID: 1}, nil, nil, nil, "")
@@ -56,7 +75,7 @@ func TestCheckBillingEligibility_AllowsBalanceAtMinimumReserve(t *testing.T) {
 	cache := &balanceEligibilityCacheStub{balance: 0.01}
 	cfg := &config.Config{}
 	cfg.Billing.MinimumBalanceReserve = 0.01
-	svc := NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	svc := NewBillingCacheService(cache, &balanceLoadUserRepoStub{balance: 0.01}, nil, nil, nil, nil, cfg, nil)
 	t.Cleanup(svc.Stop)
 
 	err := svc.CheckBillingEligibility(context.Background(), &User{ID: 1}, nil, nil, nil, "")

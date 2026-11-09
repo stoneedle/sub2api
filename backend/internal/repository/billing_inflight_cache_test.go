@@ -15,7 +15,24 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func newInflightTestEnv(t *testing.T, enabled bool, ttlSeconds int) (*miniredis.Miniredis, *billingCache, *service.BillingCacheService) {
+type inflightBalanceRepoStub struct {
+	service.UserRepository
+	balance float64
+}
+
+func (r *inflightBalanceRepoStub) GetByID(_ context.Context, id int64) (*service.User, error) {
+	return &service.User{ID: id, Balance: r.balance}, nil
+}
+
+type inflightMonetaryKeyRepoStub struct {
+	service.APIKeyRepository
+}
+
+func (*inflightMonetaryKeyRepoStub) GetRateLimitData(context.Context, int64) (*service.APIKeyRateLimitData, error) {
+	return &service.APIKeyRateLimitData{}, nil
+}
+
+func newInflightTestEnv(t *testing.T, enabled bool, ttlSeconds int, balance float64) (*miniredis.Miniredis, *billingCache, *service.BillingCacheService) {
 	t.Helper()
 	mr := miniredis.RunT(t)
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
@@ -27,7 +44,7 @@ func newInflightTestEnv(t *testing.T, enabled bool, ttlSeconds int) (*miniredis.
 		TTLSeconds:       ttlSeconds,
 		DefaultMaxTokens: 8192,
 	}
-	svc := service.NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	svc := service.NewBillingCacheService(cache, &inflightBalanceRepoStub{balance: balance}, nil, &inflightMonetaryKeyRepoStub{}, nil, nil, cfg, nil)
 	t.Cleanup(svc.Stop)
 	return mr, cache, svc
 }
@@ -41,7 +58,7 @@ func inflightCount(t *testing.T, cache *billingCache, userID int64) int64 {
 }
 
 func TestInflightReservation_ConcurrentAdmitsOnlyWhatBalanceCovers(t *testing.T) {
-	_, cache, svc := newInflightTestEnv(t, true, 60)
+	_, cache, svc := newInflightTestEnv(t, true, 60, 1)
 	ctx := context.Background()
 	user := &service.User{ID: 42}
 	require.NoError(t, cache.SetUserBalance(ctx, user.ID, 1.0))
@@ -90,7 +107,7 @@ func TestInflightReservation_ConcurrentAdmitsOnlyWhatBalanceCovers(t *testing.T)
 }
 
 func TestInflightReservation_FirstRequestAlwaysAdmitted(t *testing.T) {
-	_, cache, svc := newInflightTestEnv(t, true, 60)
+	_, cache, svc := newInflightTestEnv(t, true, 60, 0.01)
 	ctx := context.Background()
 	user := &service.User{ID: 7}
 	require.NoError(t, cache.SetUserBalance(ctx, user.ID, 0.01))
@@ -106,7 +123,7 @@ func TestInflightReservation_FirstRequestAlwaysAdmitted(t *testing.T) {
 }
 
 func TestInflightReservation_TTLExpiryFreesLeakedReservation(t *testing.T) {
-	_, cache, svc := newInflightTestEnv(t, true, 1)
+	_, cache, svc := newInflightTestEnv(t, true, 1, 1)
 	ctx := context.Background()
 	user := &service.User{ID: 9}
 	require.NoError(t, cache.SetUserBalance(ctx, user.ID, 1.0))
@@ -124,7 +141,7 @@ func TestInflightReservation_TTLExpiryFreesLeakedReservation(t *testing.T) {
 }
 
 func TestInflightReservation_DisabledKeepsLegacyBehavior(t *testing.T) {
-	_, cache, svc := newInflightTestEnv(t, false, 60)
+	_, cache, svc := newInflightTestEnv(t, false, 60, 1)
 	ctx := context.Background()
 	user := &service.User{ID: 11}
 	require.NoError(t, cache.SetUserBalance(ctx, user.ID, 0.01))
@@ -137,7 +154,7 @@ func TestInflightReservation_DisabledKeepsLegacyBehavior(t *testing.T) {
 }
 
 func TestInflightReservation_SubscriptionUnaffected(t *testing.T) {
-	_, cache, svc := newInflightTestEnv(t, true, 60)
+	_, cache, svc := newInflightTestEnv(t, true, 60, 1)
 	ctx := context.Background()
 	user := &service.User{ID: 12}
 	require.NoError(t, cache.SetUserBalance(ctx, user.ID, 0))
@@ -151,7 +168,7 @@ func TestInflightReservation_SubscriptionUnaffected(t *testing.T) {
 }
 
 func TestInflightReservation_ZeroEstimateSkips(t *testing.T) {
-	_, cache, svc := newInflightTestEnv(t, true, 60)
+	_, cache, svc := newInflightTestEnv(t, true, 60, 1)
 	ctx := context.Background()
 	user := &service.User{ID: 13}
 	require.NoError(t, cache.SetUserBalance(ctx, user.ID, 1))
@@ -188,7 +205,7 @@ func TestInflightReservation_RedisDownFailsOpen(t *testing.T) {
 
 	cfg := &config.Config{}
 	cfg.Billing.InflightReservation = config.InflightReservationConfig{Enabled: true, TTLSeconds: 60}
-	svc := service.NewBillingCacheService(&downReserveCache{BillingCache: up, down: &billingCache{rdb: downRDB}}, nil, nil, nil, nil, nil, cfg, nil)
+	svc := service.NewBillingCacheService(&downReserveCache{BillingCache: up, down: &billingCache{rdb: downRDB}}, &inflightBalanceRepoStub{balance: 0.01}, nil, nil, nil, nil, cfg, nil)
 	t.Cleanup(svc.Stop)
 
 	user := &service.User{ID: 5}
@@ -214,7 +231,7 @@ func TestInflightReservation_ScriptErrorSurfaces(t *testing.T) {
 // 窗口内的顺序请求看到「在途=0 且余额未扣」全部放行（余额 $1、5×$0.9 → -4.40）。
 // 现在预留由计费任务在余额缓存扣减之后才释放。
 func TestInflightReservation_SequentialInBillingWindowAdmitsOnlyWhatBalanceCovers(t *testing.T) {
-	_, cache, svc := newInflightTestEnv(t, true, 60)
+	_, cache, svc := newInflightTestEnv(t, true, 60, 1)
 	ctx := context.Background()
 	user := &service.User{ID: 77}
 	require.NoError(t, cache.SetUserBalance(ctx, user.ID, 1.0))
@@ -248,7 +265,7 @@ func TestInflightReservation_SequentialInBillingWindowAdmitsOnlyWhatBalanceCover
 }
 
 func TestInflightReservation_RenewalKeepsStreamingReservationAlive(t *testing.T) {
-	_, cache, svc := newInflightTestEnv(t, true, 1)
+	_, cache, svc := newInflightTestEnv(t, true, 1, 1)
 	ctx := context.Background()
 	user := &service.User{ID: 78}
 	require.NoError(t, cache.SetUserBalance(ctx, user.ID, 1.0))
@@ -269,7 +286,7 @@ func TestInflightReservation_RenewalKeepsStreamingReservationAlive(t *testing.T)
 }
 
 func TestInflightReservation_RenewDoesNotResurrectExpiredMember(t *testing.T) {
-	_, cache, _ := newInflightTestEnv(t, true, 60)
+	_, cache, _ := newInflightTestEnv(t, true, 60, 1)
 	ctx := context.Background()
 	userID := int64(79)
 	zkey, hkey := billingInflightKeys(userID)
@@ -287,7 +304,7 @@ func TestInflightReservation_RenewDoesNotResurrectExpiredMember(t *testing.T) {
 }
 
 func TestInflightScopeReservation_ReturnsOthersAndReleases(t *testing.T) {
-	mr, cache, _ := newInflightTestEnv(t, true, 60)
+	mr, cache, _ := newInflightTestEnv(t, true, 60, 1)
 	ctx := context.Background()
 
 	others, err := cache.ReserveInflightScope(ctx, "apikey:7", "r1", 3, time.Minute)
@@ -313,7 +330,7 @@ func TestInflightScopeReservation_ReturnsOthersAndReleases(t *testing.T) {
 }
 
 func TestReserveFixedCharge_ConcurrentChargesAdmitOnlyWhatAPIKeyQuotaCovers(t *testing.T) {
-	_, cache, svc := newInflightTestEnv(t, true, 60)
+	_, cache, svc := newInflightTestEnv(t, true, 60, 100)
 	ctx := context.Background()
 	user := &service.User{ID: 42}
 	apiKey := &service.APIKey{ID: 9, UserID: user.ID, Quota: 1.0}
