@@ -40,6 +40,8 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set a new Redis password}
       REDIS_DB: "0"
       REDIS_POOL_SIZE: "64"
+      REDIS_MIN_IDLE_CONNS: "8"
+      BILLING_INFLIGHT_RESERVATION_ENABLED: "true"
       JWT_SECRET: ${JWT_SECRET:?Set a new JWT secret}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?Set a new TOTP encryption key}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Set the new administrator email}
