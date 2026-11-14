@@ -23,7 +23,7 @@ services:
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: "8080"
       SERVER_MODE: release
-      SERVER_FRONTEND_URL: https://cs.xltqy.com
+      SERVER_FRONTEND_URL: https://sm.xltqy.com
       SERVER_TRUSTED_PROXIES: ${CS_NETWORK_SUBNET:-172.30.111.0/24}
       RUN_MODE: standard
       TZ: Asia/Shanghai
@@ -135,10 +135,10 @@ volumes:
   redis_data:
   certificates:
     external: true
-    name: ${TLS_CERTIFICATES_VOLUME:?Set the existing cs.xltqy.com certificate volume}
+    name: ${TLS_CERTIFICATES_VOLUME:?Set the existing test-site certificate volume}
   acme:
     external: true
-    name: ${TLS_ACME_VOLUME:?Set the existing cs.xltqy.com ACME volume}
+    name: ${TLS_ACME_VOLUME:?Set the existing test-site ACME volume}
 
 networks:
   backend:
