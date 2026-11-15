@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lib/pq"
+	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/require"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -80,6 +81,42 @@ func TestUsageBillingRepositoryApply_DeduplicatesBalanceBilling(t *testing.T) {
 	var dedupCount int
 	require.NoError(t, integrationDB.QueryRowContext(ctx, "SELECT COUNT(*) FROM usage_billing_dedup WHERE request_id = $1 AND api_key_id = $2", requestID, apiKey.ID).Scan(&dedupCount))
 	require.Equal(t, 1, dedupCount)
+}
+
+func TestUsageBillingRepositoryApplyWithUsageLog_MatchesLedgerPrecisionWithoutJournal(t *testing.T) {
+	ctx := context.Background()
+	client := testEntClient(t)
+	repo := NewUsageBillingRepository(client, integrationDB).(*usageBillingRepository)
+	user := mustCreateUser(t, client, &service.User{Email: "usage-precision-" + uuid.NewString() + "@example.com", PasswordHash: "hash", Balance: 100})
+	key := mustCreateApiKey(t, client, &service.APIKey{UserID: user.ID, Key: "sk-precision-" + uuid.NewString(), Name: "precision", Quota: 1})
+	account := mustCreateAccount(t, client, &service.Account{Name: "precision-" + uuid.NewString(), Type: service.AccountTypeAPIKey})
+	t.Cleanup(func() {
+		_, err := integrationDB.ExecContext(ctx, "DELETE FROM usage_logs WHERE api_key_id=$1", key.ID)
+		require.NoError(t, err)
+		_, err = integrationDB.ExecContext(ctx, "DELETE FROM usage_billing_dedup WHERE api_key_id=$1", key.ID)
+		require.NoError(t, err)
+		require.NoError(t, client.APIKey.DeleteOneID(key.ID).Exec(ctx))
+		require.NoError(t, client.Account.DeleteOneID(account.ID).Exec(ctx))
+		require.NoError(t, client.User.DeleteOneID(user.ID).Exec(ctx))
+	})
+	const rawCost = 0.000078125
+	cmd := &service.UsageBillingCommand{
+		RequestID: uuid.NewString(), UserID: user.ID, APIKeyID: key.ID, AccountID: account.ID,
+		AccountType: service.AccountTypeAPIKey, BalanceCost: rawCost, APIKeyQuotaCost: rawCost,
+	}
+	usage := &service.UsageLog{RequestID: cmd.RequestID, UserID: user.ID, APIKeyID: key.ID, AccountID: account.ID, Model: "precision", ActualCost: rawCost}
+	result, err := repo.ApplyWithUsageLog(ctx, cmd, usage)
+	require.NoError(t, err)
+	require.True(t, result.Applied)
+	var debit, quota, logged string
+	require.NoError(t, integrationDB.QueryRowContext(ctx, `
+		SELECT (100-u.balance)::text, k.quota_used::text, l.actual_cost::text
+		FROM users u JOIN api_keys k ON k.user_id=u.id
+		JOIN usage_logs l ON l.api_key_id=k.id
+		WHERE u.id=$1 AND k.id=$2 AND l.request_id=$3`, user.ID, key.ID, cmd.RequestID).Scan(&debit, &quota, &logged))
+	for _, amount := range []string{debit, quota, logged} {
+		require.Equal(t, "0.00007813", decimal.RequireFromString(amount).String())
+	}
 }
 
 func TestUsageBillingRepositoryApply_DeduplicatesSubscriptionBilling(t *testing.T) {

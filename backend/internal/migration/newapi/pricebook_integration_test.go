@@ -156,7 +156,7 @@ func TestNativePriceBookBindingsReconciliationAndAtomicReplacement(t *testing.T)
 		assert.Equal(t, service.PricingSourceChannel, resolved.Source, "scopes must not fall back to the catalog")
 		cost, err := billing.CalculateCostUnified(service.CostInput{Ctx: requestCtx, Model: "migration-token", GroupID: &g.ID, Group: &g, Resolver: resolver, RateMultiplier: 0.25, Tokens: service.UsageTokens{InputTokens: 100, OutputTokens: 20}})
 		require.NoError(t, err)
-		assert.InDelta(t, 0.00004, cost.ActualCost, 1e-12)
+		assert.InDelta(t, 0.00008, cost.ActualCost, 1e-12, "(100 input * 2 CNY/M + 20 output * 6 CNY/M) * 0.25")
 	}
 	cost, err := billing.CalculateCostUnified(service.CostInput{Ctx: ctx, Model: "migration-image", GroupID: &base.ID, Group: &base, Resolver: resolver, RequestCount: 3, SizeTier: "4K", RateMultiplier: 0.25})
 	require.NoError(t, err)

@@ -67,6 +67,9 @@ func TestNativeTargetCLIReportsIndependentRoutingVerification(t *testing.T) {
 		t.Skip("requires the existing authorized sub2api_dev target")
 	}
 	bundle, mapping := os.Getenv("NEWAPI_ROUTING_BUNDLE_FILE"), os.Getenv("NEWAPI_ROUTING_MAPPING_FILE")
+	if bundle == "" && mapping == "" {
+		t.Skip("set NEWAPI_ROUTING_BUNDLE_FILE and NEWAPI_ROUTING_MAPPING_FILE for existing private routing verification")
+	}
 	require.NotEmpty(t, bundle)
 	require.NotEmpty(t, mapping)
 	t.Chdir("../..")

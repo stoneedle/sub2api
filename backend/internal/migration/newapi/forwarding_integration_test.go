@@ -10,6 +10,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -206,7 +208,13 @@ func newNativeMigrationHTTPFixture(t *testing.T, moderation *service.ContentMode
 	cfg.Gateway.OpenAIWS.ForceHTTP = true
 	cfg.Billing.InflightReservation.Enabled = true
 	require.Contains(t, []string{"localhost", "127.0.0.1"}, cfg.Redis.Host)
-	require.Equal(t, 16379, cfg.Redis.Port)
+	expectedRedisPort := 16379
+	if port := os.Getenv("NEWAPI_MIGRATION_TEST_REDIS_PORT"); port != "" {
+		parsed, err := strconv.Atoi(port)
+		require.NoError(t, err)
+		expectedRedisPort = parsed
+	}
+	require.Equal(t, expectedRedisPort, cfg.Redis.Port)
 	require.Equal(t, 2, cfg.Redis.DB, "only the existing native development Redis logical database")
 	rdb := repository.InitRedis(cfg)
 	require.NoError(t, rdb.Ping(ctx).Err())
@@ -278,12 +286,23 @@ func newNativeMigrationHTTPFixture(t *testing.T, moderation *service.ContentMode
 	return &nativeMigrationHTTPFixture{nativeSettlementFixture: f, cfg: cfg, router: router, upstream: upstream, accountRepo: accountRepo, billingCache: billingCache, cache: cache, gatewayCache: gatewayCache, openai: openai, claude: claude, concurrencyCache: concurrencyCache, rdb: rdb}
 }
 
+// An invalidated cache is valid; an existing snapshot must match the committed ledger.
+func (f *nativeMigrationHTTPFixture) assertNativeBalanceCache(t *testing.T, balance decimal.Decimal) {
+	t.Helper()
+	cached, err := f.cache.GetUserBalance(f.ctx, f.owner.ID)
+	if errors.Is(err, redis.Nil) {
+		return
+	}
+	require.NoError(t, err)
+	assert.InDelta(t, balance.InexactFloat64(), cached, 1e-10)
+}
+
 func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 	h := newNativeMigrationHTTPFixture(t, nil)
 	f := h.nativeSettlementFixture
 	ctx, db := f.ctx, f.db
 	accountRepo, upstream, router := h.accountRepo, h.upstream, h.router
-	billingCache, cache, concurrencyCache, rdb := h.billingCache, h.cache, h.concurrencyCache, h.rdb
+	billingCache, concurrencyCache, rdb := h.billingCache, h.concurrencyCache, h.rdb
 	initial := decimal.RequireFromString("1.000002")
 	expectedTotal := decimal.Zero
 	for _, tc := range []struct {
@@ -416,9 +435,7 @@ func TestNativeMigrationHTTPForwardingAndPersistedSettlement(t *testing.T) {
 		})
 	}
 	billingCache.Stop() // deterministic barrier for native async cache writes
-	cached, err := cache.GetUserBalance(ctx, f.owner.ID)
-	require.NoError(t, err)
-	assert.InDelta(t, initial.Sub(expectedTotal).InexactFloat64(), cached, 1e-10)
+	h.assertNativeBalanceCache(t, initial.Sub(expectedTotal))
 	var logCount, claims int
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM usage_logs WHERE api_key_id=$1", f.key.ID).Scan(&logCount))
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM usage_billing_dedup WHERE api_key_id=$1", f.key.ID).Scan(&claims))

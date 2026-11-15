@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -671,7 +672,7 @@ SELECT po.id,
        COALESCE(invitee.username, ''),
        po.amount::double precision,
        po.pay_amount::double precision,
-       COALESCE(po.currency, ''),
+       po.provider_snapshot,
        ual.amount::double precision,
        COALESCE(po.payment_type, ''),
        COALESCE(po.status, ''),
@@ -691,6 +692,7 @@ LIMIT $`+fmt.Sprint(len(args)-1)+` OFFSET $`+fmt.Sprint(len(args)), args...)
 		var inviteeID sql.NullInt64
 		var orderAmount sql.NullFloat64
 		var payAmount sql.NullFloat64
+		var providerSnapshot []byte
 		if err := rows.Scan(
 			&orderID,
 			&item.OutTradeNo,
@@ -702,7 +704,7 @@ LIMIT $`+fmt.Sprint(len(args)-1)+` OFFSET $`+fmt.Sprint(len(args)), args...)
 			&item.InviteeUsername,
 			&orderAmount,
 			&payAmount,
-			&item.Currency,
+			&providerSnapshot,
 			&item.RebateAmount,
 			&item.PaymentType,
 			&item.OrderStatus,
@@ -714,6 +716,15 @@ LIMIT $`+fmt.Sprint(len(args)-1)+` OFFSET $`+fmt.Sprint(len(args)), args...)
 		item.InviteeID = nullableInt64Ptr(inviteeID)
 		item.OrderAmount = nullableFloat64Ptr(orderAmount)
 		item.PayAmount = nullableFloat64Ptr(payAmount)
+		if item.OrderID != nil {
+			order := &dbent.PaymentOrder{}
+			if len(providerSnapshot) > 0 {
+				if err := json.Unmarshal(providerSnapshot, &order.ProviderSnapshot); err != nil {
+					return nil, 0, fmt.Errorf("decode affiliate payment provider snapshot: %w", err)
+				}
+			}
+			item.Currency = service.PaymentOrderCurrency(order)
+		}
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {

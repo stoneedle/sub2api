@@ -799,4 +799,44 @@ func TestAffiliateRepository_ListAffiliateRebateRecords_IncludesNonOrderAccruals
 	require.NotNil(t, record.InviteeID)
 	require.Equal(t, invitee.ID, *record.InviteeID)
 	require.InDelta(t, 2.0, record.RebateAmount, 1e-9)
+	require.Empty(t, record.Currency, "non-order accruals have no provider transaction currency")
+
+	for _, tc := range []struct {
+		name     string
+		snapshot map[string]any
+		currency string
+	}{
+		{"foreign-provider", map[string]any{"currency": "USD"}, "USD"},
+		{"legacy-order", nil, "CNY"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			orderTag := fmt.Sprintf("rebate-%d-%s", inviter.ID, tc.name)
+			builder := client.PaymentOrder.Create().
+				SetUserID(invitee.ID).SetUserEmail(invitee.Email).SetUserName(invitee.Username).
+				SetAmount(70).SetPayAmount(10).SetRechargeCode(orderTag).
+				SetOutTradeNo(orderTag).SetPaymentType("stripe").SetPaymentTradeNo(orderTag).
+				SetClientIP("127.0.0.1").SetSrcHost("rebate.example.test").
+				SetExpiresAt(time.Now().Add(time.Hour))
+			if tc.snapshot != nil {
+				builder.SetProviderSnapshot(tc.snapshot)
+			}
+			order, err := builder.Save(txCtx)
+			require.NoError(t, err)
+			applied, err := repo.AccrueQuota(txCtx, inviter.ID, invitee.ID, 2, 0, &order.ID)
+			require.NoError(t, err)
+			require.True(t, applied)
+			records, _, err := repo.ListAffiliateRebateRecords(txCtx, service.AffiliateRecordFilter{Search: invitee.Email, Page: 1, PageSize: 20})
+			require.NoError(t, err)
+			for _, item := range records {
+				if item.OrderID != nil && *item.OrderID == order.ID {
+					require.Equal(t, tc.currency, item.Currency)
+					require.Equal(t, 70.0, *item.OrderAmount)
+					require.Equal(t, 10.0, *item.PayAmount)
+					require.Equal(t, 2.0, item.RebateAmount)
+					return
+				}
+			}
+			t.Fatal("order-backed rebate missing from records")
+		})
+	}
 }

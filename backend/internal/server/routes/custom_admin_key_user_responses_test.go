@@ -29,7 +29,7 @@ func scopedUserFixture() *service.User {
 		Balance: 123, FrozenBalance: 12, TotalRecharged: 456, Notes: "内部敏感备注",
 		AllowedGroups: []int64{3}, RestrictPublicGroups: true, GroupRates: map[int64]float64{3: 0.8},
 		APIKeys: []service.APIKey{{ID: 8, Key: "绝不返回的用户密钥"}},
-		Subscriptions: []service.UserSubscription{{ID: 2, DailyUsageUSD: 11, WeeklyUsageUSD: 22, MonthlyUsageUSD: 33,
+		Subscriptions: []service.UserSubscription{{ID: 2, DailyUsageCNY: 11, WeeklyUsageCNY: 22, MonthlyUsageCNY: 33,
 			Group: &service.Group{ID: 3, Name: "内部定价分组", RateMultiplier: 2}}},
 	}
 }
@@ -116,7 +116,7 @@ func TestScopedAdminUserResponsesRequireIndependentPermissions(t *testing.T) {
 						require.Equal(t, tc.name == "同时授权分组", data[field] != nil, field)
 					}
 					require.Equal(t, !balanceWrite, data["email"] != nil)
-					require.NotContains(t, w.Body.String(), "daily_usage_usd")
+					require.NotContains(t, w.Body.String(), "daily_usage_cny")
 					require.NotContains(t, w.Body.String(), "内部定价分组")
 				})
 			}

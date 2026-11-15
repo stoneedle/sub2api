@@ -268,8 +268,10 @@ func (r *usageBillingRepository) ApplyWithUsageLog(ctx context.Context, cmd *ser
 			return nil, errors.New("usage billing amounts must be finite and nonnegative")
 		}
 	}
+	settledUsage := *usage
+	settledUsage.ActualCost = service.QuantizeUsageBillingAmount(usage.ActualCost)
 	if r.recovery == nil {
-		return r.apply(ctx, cmd, usage)
+		return r.apply(ctx, cmd, &settledUsage)
 	}
 	name := usageBillingPendingName(cmd)
 	unlock := r.recovery.lock(name)
@@ -283,13 +285,12 @@ func (r *usageBillingRepository) ApplyWithUsageLog(ctx context.Context, cmd *ser
 		if !errors.Is(err, os.ErrNotExist) {
 			return nil, err
 		}
-		pending = &pendingUsageBilling{Command: *cmd, Usage: *usage}
+		pending = &pendingUsageBilling{Command: *cmd, Usage: settledUsage}
 		pending.Usage.User = nil
 		pending.Usage.APIKey = nil
 		pending.Usage.Account = nil
 		pending.Usage.Group = nil
 		pending.Usage.Subscription = nil
-		pending.Usage.ActualCost = service.QuantizeUsageBillingAmount(usage.ActualCost)
 		if pending.Usage.CreatedAt.IsZero() {
 			pending.Usage.CreatedAt = time.Now()
 		}

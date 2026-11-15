@@ -189,9 +189,8 @@ func TestNativeMigrationFailoverSettlesOnlyCompletedAttempt(t *testing.T) {
 	}{
 		{"force-cc-switch", "force-cc", "0.00007813", []int{401, 200}, 200, 2, 1, false},
 		{"responses-switch", "responses", "0.00007813", []int{401, 200}, 200, 2, 1, false},
-		// Existing native sticky failover converts ordinary Anthropic input to
-		// cache-read billing. This is evidence, NOT financial-policy approval.
-		{"claude-bound-switch-cache-billing", "claude", "0.00009", []int{401, 200}, 200, 2, 1, false},
+		// Account switching preserves actual upstream usage, not synthetic cache hits.
+		{"claude-bound-switch", "claude", "0.00010438", []int{401, 200}, 200, 2, 1, false},
 		{"force-cc-candidates-exhausted", "force-cc", "0", []int{500, 500}, 502, 2, 0, false},
 		{"force-cc-invalid-request-no-retry", "force-cc", "0", []int{400, 200}, 400, 1, 0, false},
 		{"native-pool-same-account-retry", "force-cc", "0.00007813", []int{401, 200}, 200, 2, 1, true},
@@ -249,6 +248,12 @@ func TestNativeMigrationFailoverSettlesOnlyCompletedAttempt(t *testing.T) {
 				var chargedAccount int64
 				require.NoError(t, h.db.QueryRowContext(h.ctx, "SELECT account_id FROM usage_logs WHERE api_key_id=$1", h.key.ID).Scan(&chargedAccount))
 				assert.Equal(t, bound, chargedAccount, "failed attempts never acquire a paid usage row")
+				if tc.protocol == "claude" {
+					var inputTokens, cacheReadTokens int
+					require.NoError(t, h.db.QueryRowContext(h.ctx, "SELECT input_tokens,cache_read_tokens FROM usage_logs WHERE api_key_id=$1", h.key.ID).Scan(&inputTokens, &cacheReadTokens))
+					assert.Equal(t, 10, inputTokens)
+					assert.Equal(t, 20, cacheReadTokens)
+				}
 			}
 			h.assertNativeHTTPSettlement(t, decimal.RequireFromString(tc.charge), tc.entries)
 		})
@@ -272,9 +277,7 @@ func (h *nativeMigrationHTTPFixture) assertNativeHTTPSettlement(t *testing.T, de
 	assert.True(t, decimal.RequireFromString(logged).Equal(debit))
 	assert.Equal(t, entries, logs)
 	assert.Equal(t, entries, claims)
-	cached, err := h.cache.GetUserBalance(h.ctx, h.owner.ID)
-	require.NoError(t, err)
-	assert.InDelta(t, decimal.RequireFromString(balance).InexactFloat64(), cached, 1e-10)
+	h.assertNativeBalanceCache(t, decimal.RequireFromString(balance))
 	userSlots, err := h.concurrencyCache.GetUserConcurrency(h.ctx, h.owner.ID)
 	require.NoError(t, err)
 	assert.Zero(t, userSlots)
