@@ -35,7 +35,7 @@ func runAuthAction(action string, b newapi.Bundle, mappingPath string, options m
 	if err != nil {
 		return nil, err
 	}
-	defer target.db.Close()
+	defer func() { _ = target.db.Close() }()
 	switch action {
 	case "auth-map":
 		return target.report(newapi.PrepareAuthMapping(ctx, target.db, b, target.cfg))

@@ -383,7 +383,7 @@ func convertAccount(c sourceChannel, platform string, concurrency int, retired m
 		if !allowed[k] {
 			return p, nil, fmt.Errorf("non-default setting %q needs a native owner", k)
 		}
-		if k != "force_format" && k != "pass_through_body_enabled" && !(k == "http_protocol" && v == "auto") {
+		if k != "force_format" && k != "pass_through_body_enabled" && (k != "http_protocol" || v != "auto") {
 			return p, nil, fmt.Errorf("non-default setting %q requires explicit translation", k)
 		}
 		changes = append(changes, Finding{Code: "NATIVE_REQUEST_POLICY", Detail: fmt.Sprintf("channel %d uses native protocol handling instead of source %s; native passthrough is not enabled because it bypasses account model filtering", c.ID, k)})

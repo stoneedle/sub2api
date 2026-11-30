@@ -52,7 +52,7 @@ func runDataAction(action, bundlePath, mappingPath string, options migrationTarg
 	if err != nil {
 		return nil, err
 	}
-	defer bundle.Close()
+	defer func() { _ = bundle.Close() }()
 	if action == "moderation-map" || strings.HasSuffix(action, "moderation") {
 		return runModerationAction(action, bundle, mappingPath, options)
 	}

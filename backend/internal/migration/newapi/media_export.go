@@ -64,7 +64,7 @@ func ExportMediaObjects(ctx context.Context, b Bundle, dir string, open func(con
 		path := mediaArchivePath(dir, a.SourceID)
 		f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 		if err != nil {
-			r.Close()
+			_ = r.Close()
 			return nil, err
 		}
 		digest := sha256.New()

@@ -134,10 +134,10 @@ func TestUserPlanRefusesToGuessIdentityOrPermissions(t *testing.T) {
 }
 
 func TestPrivateBundleRequiresCompleteCountsAndWalletOwnerValues(t *testing.T) {
-	b, m := userBundleFixture(t)
+	b, _ := userBundleFixture(t)
 	delete(b.Tables, "tokens")
 	require.Error(t, b.Validate())
-	b, m = userBundleFixture(t)
+	b, m := userBundleFixture(t)
 	var u sourceUser
 	require.NoError(t, json.Unmarshal(b.Tables["users"].rows[0], &u))
 	u.Quota++

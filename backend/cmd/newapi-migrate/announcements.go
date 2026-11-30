@@ -25,7 +25,7 @@ func runAnnouncementsAction(action string, b newapi.Bundle, mappingPath string, 
 	if err != nil {
 		return nil, err
 	}
-	defer target.db.Close()
+	defer func() { _ = target.db.Close() }()
 	if action == "verify-announcements" {
 		return target.report(newapi.VerifyAnnouncements(ctx, target.db, b, mapping))
 	}

@@ -44,7 +44,7 @@ type UsageBillingRecovery struct {
 }
 
 func NewDurableUsageBillingRepository(client *dbent.Client, db *sql.DB, cache service.BillingCache, dataDir string) (service.UsageBillingRepository, *UsageBillingRecovery, error) {
-	repo := NewUsageBillingRepository(client, db).(*usageBillingRepository)
+	repo, _ := NewUsageBillingRepository(client, db).(*usageBillingRepository)
 	recovery := &UsageBillingRecovery{
 		repo: repo, cache: cache, dir: filepath.Join(dataDir, "usage-billing-pending"),
 		failed: make(map[string]int64),
@@ -127,7 +127,7 @@ func syncUsageBillingDirectory(dir string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	return f.Sync()
 }
 
@@ -140,13 +140,13 @@ func (r *UsageBillingRecovery) stage(name string, pending *pendingUsageBilling) 
 	if err != nil {
 		return err
 	}
-	defer os.Remove(file.Name())
+	defer func() { _ = os.Remove(file.Name()) }()
 	if _, err := file.Write(data); err != nil {
-		file.Close()
+		_ = file.Close()
 		return err
 	}
 	if err := file.Sync(); err != nil {
-		file.Close()
+		_ = file.Close()
 		return err
 	}
 	if err := file.Close(); err != nil {

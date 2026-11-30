@@ -181,7 +181,7 @@ func Collect(ctx context.Context, db *sql.DB, schema string) (Inventory, error) 
 	if err != nil {
 		return Inventory{}, fmt.Errorf("begin source read-only snapshot: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.ExecContext(ctx, "SET LOCAL statement_timeout = '30s'"); err != nil {
 		return Inventory{}, fmt.Errorf("set inventory timeout: %w", err)
 	}

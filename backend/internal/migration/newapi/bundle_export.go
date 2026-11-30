@@ -26,7 +26,7 @@ func Export(ctx context.Context, db *sql.DB, schema string, out io.Writer) error
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if _, err = tx.ExecContext(ctx, "SET LOCAL statement_timeout = '90s'"); err != nil {
 		return err
 	}

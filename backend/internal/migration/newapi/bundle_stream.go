@@ -121,8 +121,8 @@ func scanBundleRows(d *json.Decoder, visit func(json.RawMessage) error) (bundleR
 		if len(row) == 0 || row[0] != '{' {
 			return stats, errors.New("source table rows must be JSON objects")
 		}
-		h.Write(row)
-		h.Write([]byte{0})
+		_, _ = h.Write(row)
+		_, _ = h.Write([]byte{0})
 		stats.count++
 		if visit != nil {
 			if err := visit(row); err != nil {

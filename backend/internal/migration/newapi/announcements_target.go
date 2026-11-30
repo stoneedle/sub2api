@@ -34,7 +34,7 @@ func ImportAnnouncements(ctx context.Context, db *sql.DB, b Bundle, m Announceme
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	c, txctx := tx.Client(), ent.NewTxContext(ctx, tx)
 	if _, err := c.ExecContext(txctx, "LOCK TABLE announcements, announcement_reads IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 		return nil, err
@@ -81,7 +81,7 @@ func VerifyAnnouncements(ctx context.Context, db *sql.DB, b Bundle, m Announceme
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifyAnnouncements(ent.NewTxContext(ctx, tx), tx.Client(), p)
 }
 

@@ -35,7 +35,7 @@ func runBrandingAction(action string, b newapi.Bundle, mappingPath string, optio
 	if err != nil {
 		return nil, err
 	}
-	defer target.db.Close()
+	defer func() { _ = target.db.Close() }()
 	switch action {
 	case "branding-map":
 		return target.report(newapi.PrepareBrandingMapping(ctx, target.db, b))

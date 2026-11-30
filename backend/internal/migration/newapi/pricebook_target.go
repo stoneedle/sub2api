@@ -218,7 +218,7 @@ func priceBookGroups(ctx context.Context, db *sql.DB, b PricingBook, p *PriceBoo
 		if !strings.HasPrefix(g.Name, "New API / ") || g.Platform != service.PlatformComposite || (!base[id] && !g.IsExclusive) || g.SubscriptionType != service.SubscriptionTypeStandard || !g.LongContextPricingEnabled || len(g.ModelPricing) > 0 || g.ImagePrice1K != nil || g.ImagePrice2K != nil || g.ImagePrice4K != nil || g.ImageRateIndependent || g.PeakRateEnabled {
 			return nil, fmt.Errorf("group %d has higher-priority or incompatible native pricing; refusing fallback or double billing", id)
 		}
-		if !g.ModelAllowlist.Enabled && !(g.Status == service.StatusDisabled && !base[id]) {
+		if !g.ModelAllowlist.Enabled && (g.Status != service.StatusDisabled || base[id]) {
 			return nil, errors.New("price coverage requires a closed native model allowlist")
 		}
 		routes, err := repository.NewCompositeModelRouteRepository(client).ListByGroup(ctx, id, false)

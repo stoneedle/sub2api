@@ -224,7 +224,7 @@ func (r *usageLogRepository) CreateBestEffortSync(ctx context.Context, log *serv
 	if log == nil {
 		return nil
 	}
-	var executor sqlExecutor = r.sql
+	executor := r.sql
 	if tx := dbent.TxFromContext(ctx); tx != nil {
 		executor = tx.Client()
 	}

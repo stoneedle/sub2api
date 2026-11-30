@@ -23,7 +23,7 @@ func mediaArchiveFile(bundleFile, sourceEnv, dir string, export bool) (*newapi.M
 	if err != nil {
 		return nil, err
 	}
-	defer bundle.Close()
+	defer func() { _ = bundle.Close() }()
 	if !export {
 		return newapi.VerifyMediaExport(bundle, dir)
 	}

@@ -247,13 +247,14 @@ func TestMCPGroupLimitsReachNativeCNYFields(t *testing.T) {
 				c.JSON(http.StatusOK, gin.H{"data": gin.H{"id": 42}})
 			})
 			r, _ := newTestEndpoint(inner)
-			args := map[string]any{"body": map[string]any{
+			body := map[string]any{
 				"name": "CNY subscription", "platform": "anthropic", "rate_multiplier": 1,
 				"subscription_type": "subscription", "daily_limit_cny": 7, "weekly_limit_cny": 35, "monthly_limit_cny": 140,
-			}}
+			}
+			args := map[string]any{"body": body}
 			if tc.method == http.MethodPut {
 				args["id"] = 42
-				delete(args["body"].(map[string]any), "platform")
+				delete(body, "platform")
 			}
 			_, result := rpc(t, r, "admin", "tools/call", map[string]any{"name": tc.tool, "arguments": args})
 			require.NotContains(t, result, "error")

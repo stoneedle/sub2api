@@ -48,7 +48,7 @@ func ImportAccess(ctx context.Context, db *sql.DB, b Bundle, m AccessMapping, co
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	ctx = ent.NewTxContext(ctx, tx)
 	c := tx.Client()
 	if _, err = c.ExecContext(ctx, "LOCK TABLE users, api_keys, groups, user_group_rate_multipliers IN SHARE ROW EXCLUSIVE MODE"); err != nil {
@@ -192,7 +192,7 @@ func VerifyAccess(ctx context.Context, db *sql.DB, b Bundle, m AccessMapping) (*
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifyAccess(ent.NewTxContext(ctx, tx), tx.Client(), db, b, m, p)
 }
 
@@ -435,7 +435,7 @@ func accessRPMOverridesAbsent(ctx context.Context, c *ent.Client, userID int64) 
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	if !rows.Next() {
 		return errors.New("cannot verify native request-limit overrides")
 	}
@@ -454,7 +454,7 @@ func accessPriceChannel(ctx context.Context, c *ent.Client, id int64) (int64, er
 	if err != nil {
 		return 0, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var channel int64
 	if rows.Next() {
 		if err = rows.Scan(&channel); err != nil {
@@ -472,7 +472,7 @@ func accessBindings(ctx context.Context, c *ent.Client, id int64) (map[int64]int
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := map[int64]int{}
 	for rows.Next() {
 		var id int64

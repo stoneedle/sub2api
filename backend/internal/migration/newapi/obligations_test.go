@@ -152,6 +152,8 @@ func TestObligationPlanDoesNotReplayPaymentsOrHistoricalReferralCredit(t *testin
 	require.NoError(t, err)
 	assert.NotContains(t, string(raw), "SECRET-")
 	assert.NotContains(t, string(raw), "DO-NOT-EXPORT")
-	assert.NotContains(t, string(raw), owner["password"].(string))
+	password, ok := owner["password"].(string)
+	require.True(t, ok)
+	assert.NotContains(t, string(raw), password)
 	assert.Contains(t, plan.Stage, "NOT an entitlement import")
 }
