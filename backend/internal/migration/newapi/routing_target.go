@@ -46,7 +46,7 @@ func ImportRouting(ctx context.Context, db *sql.DB, b Bundle, m RoutingMapping, 
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	ctx = ent.NewTxContext(ctx, tx)
 	c := tx.Client()
 	if _, err := c.ExecContext(ctx, "LOCK TABLE groups, accounts, account_groups, composite_model_routes IN SHARE ROW EXCLUSIVE MODE"); err != nil {
@@ -140,7 +140,7 @@ func VerifyRouting(ctx context.Context, db *sql.DB, b Bundle, m RoutingMapping) 
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifyRouting(ent.NewTxContext(ctx, tx), tx.Client(), db, plan)
 }
 
@@ -153,7 +153,7 @@ func verifyRoutingDefaultExposure(ctx context.Context, c *ent.Client, groups map
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	if !rows.Next() {
 		return errors.New("cannot verify native public group exposure")
 	}
@@ -205,13 +205,13 @@ func verifyRouting(ctx context.Context, c *ent.Client, db *sql.DB, p *RoutingPla
 		}
 		var id int64
 		if !rows.Next() {
-			rows.Close()
+			_ = rows.Close()
 			return nil, fmt.Errorf("missing native account for source channel %d", a.SourceID)
 		}
 		err = rows.Scan(&id)
 		duplicate := rows.Next()
 		rowsErr := rows.Err()
-		rows.Close()
+		_ = rows.Close()
 		if err != nil {
 			return nil, err
 		}
@@ -297,12 +297,12 @@ func verifyRouting(ctx context.Context, c *ent.Client, db *sql.DB, p *RoutingPla
 			return nil, err
 		}
 		if !rows.Next() {
-			rows.Close()
+			_ = rows.Close()
 			return nil, errors.New("cannot read native base route count")
 		}
 		var count int
 		err = rows.Scan(&count)
-		rows.Close()
+		_ = rows.Close()
 		if err != nil {
 			return nil, err
 		}

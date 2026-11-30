@@ -187,16 +187,16 @@ func priceBookGroups(ctx context.Context, db *sql.DB, b PricingBook, p *PriceBoo
 		for rows.Next() {
 			var id int64
 			if err = rows.Scan(&id); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, err
 			}
 			if _, ok := b.ScopeBaseIDs[id]; !ok {
-				rows.Close()
+				_ = rows.Close()
 				return nil, errors.New("migration key scope is missing from the price binding receipt")
 			}
 		}
 		err = rows.Err()
-		rows.Close()
+		_ = rows.Close()
 		if err != nil {
 			return nil, err
 		}
@@ -250,16 +250,16 @@ func priceBookGroups(ctx context.Context, db *sql.DB, b PricingBook, p *PriceBoo
 		for rows.Next() {
 			var existing int64
 			if err = rows.Scan(&existing); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, err
 			}
 			if existing != channelID {
-				rows.Close()
+				_ = rows.Close()
 				return nil, errors.New("group already belongs to another price channel; refusing to steal its binding")
 			}
 		}
 		err = rows.Err()
-		rows.Close()
+		_ = rows.Close()
 		if err != nil {
 			return nil, err
 		}

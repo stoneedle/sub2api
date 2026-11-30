@@ -34,7 +34,7 @@ func runModerationAction(action string, b newapi.Bundle, mappingPath string, opt
 	if err != nil {
 		return nil, err
 	}
-	defer target.db.Close()
+	defer func() { _ = target.db.Close() }()
 	switch action {
 	case "moderation-map":
 		return target.report(newapi.PrepareModerationMapping(ctx, target.db, b))

@@ -48,7 +48,7 @@ func PrepareOperationsMapping(ctx context.Context, db *sql.DB, b Bundle) (*Opera
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	values, err := settings.GetMultiple(ctx, operationsSettingKeys())
 	if err != nil {
 		return nil, err
@@ -68,7 +68,7 @@ func operationsPreactivation(ctx context.Context, tx *ent.Tx) error {
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	if !rows.Next() {
 		return errors.New("cannot read native operations preconditions")
 	}
@@ -135,7 +135,7 @@ func ImportOperations(ctx context.Context, db *sql.DB, b Bundle, m OperationsMap
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if err := operationsPreactivation(ctx, tx); err != nil {
 		return nil, err
 	}
@@ -185,6 +185,6 @@ func VerifyOperations(ctx context.Context, db *sql.DB, b Bundle, m OperationsMap
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifyOperations(ctx, settings, repository.NewChannelMonitorV2Repository(db), p, m, cfg)
 }

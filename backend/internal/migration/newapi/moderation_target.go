@@ -103,7 +103,7 @@ func PrepareModerationMapping(ctx context.Context, db *sql.DB, b Bundle) (*Moder
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	values, view, err := moderationReader(ctx, repo)
 	if err != nil {
 		return nil, err
@@ -168,7 +168,7 @@ func ImportModeration(ctx context.Context, db *sql.DB, b Bundle, m ModerationMap
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Client().ExecContext(ctx, "LOCK TABLE users, api_keys, accounts, channel_groups IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 		return nil, err
 	}
@@ -177,7 +177,7 @@ func ImportModeration(ctx context.Context, db *sql.DB, b Bundle, m ModerationMap
 		return nil, err
 	}
 	if !rows.Next() {
-		rows.Close()
+		_ = rows.Close()
 		return nil, errors.New("cannot read native moderation preconditions")
 	}
 	var blocked bool
@@ -244,6 +244,6 @@ func VerifyModeration(ctx context.Context, db *sql.DB, b Bundle, m ModerationMap
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifyModeration(ctx, repo, p, m)
 }

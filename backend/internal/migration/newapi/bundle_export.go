@@ -84,13 +84,13 @@ func exportBundleTable(ctx context.Context, tx *sql.Tx, schema, table string, ex
 	for keys.Next() {
 		var name string
 		if err = keys.Scan(&name); err != nil {
-			keys.Close()
+			_ = keys.Close()
 			return err
 		}
 		columns = append(columns, "t."+pq.QuoteIdentifier(name))
 	}
 	err = keys.Err()
-	keys.Close()
+	_ = keys.Close()
 	if err != nil {
 		return err
 	}
@@ -106,7 +106,7 @@ func exportBundleTable(ctx context.Context, tx *sql.Tx, schema, table string, ex
 	}
 	// Cancel before Close on sink failure, so the driver does not drain a giant
 	// result into a failed archive just to release its read-only transaction.
-	defer func() { cancel(); rows.Close() }()
+	defer func() { cancel(); _ = rows.Close() }()
 	var count int64
 	for rows.Next() {
 		var raw json.RawMessage

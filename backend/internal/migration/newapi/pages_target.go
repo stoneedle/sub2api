@@ -51,7 +51,7 @@ func importNativePages(ctx context.Context, db *sql.DB, dataDir string, p *Pages
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	raw, err := nativePageMenus(ctx, repo)
 	if err != nil {
 		return nil, err
@@ -120,7 +120,7 @@ func VerifyPages(ctx context.Context, db *sql.DB, dataDir string, b Bundle, m Pa
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifyPages(ctx, repo, dataDir, p)
 }
 

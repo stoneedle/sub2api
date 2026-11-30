@@ -34,7 +34,7 @@ func PrepareRoutingDefaults(ctx context.Context, db *sql.DB, b Bundle, m Routing
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	_, hash, err := routingDefaultsSnapshot(ctx, tx.Client(), db, p)
 	if err != nil {
 		return nil, err
@@ -64,7 +64,7 @@ func ConfigureRoutingDefaults(ctx context.Context, db *sql.DB, b Bundle, m Routi
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	ctx = ent.NewTxContext(ctx, tx)
 	c := tx.Client()
 	if _, err := c.ExecContext(ctx, "LOCK TABLE groups, accounts, account_groups, composite_model_routes, users, api_keys, user_group_rate_multipliers, channel_groups IN SHARE ROW EXCLUSIVE MODE"); err != nil {
@@ -76,11 +76,11 @@ func ConfigureRoutingDefaults(ctx context.Context, db *sql.DB, b Bundle, m Routi
 		return nil, err
 	}
 	if !rows.Next() {
-		rows.Close()
+		_ = rows.Close()
 		return nil, errors.New("cannot read routing default configuration preconditions")
 	}
 	err = rows.Scan(&blocked)
-	rows.Close()
+	_ = rows.Close()
 	if err != nil {
 		return nil, err
 	}

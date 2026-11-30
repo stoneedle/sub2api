@@ -221,7 +221,7 @@ func collectFromFile(path, schema string) (newapi.Inventory, error) {
 	if err != nil {
 		return newapi.Inventory{}, err
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	inv, err := newapi.Collect(ctx, db, schema)

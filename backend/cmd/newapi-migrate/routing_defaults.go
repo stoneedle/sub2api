@@ -26,7 +26,7 @@ func runRoutingDefaultsAction(action string, b newapi.Bundle, mappingPath string
 	if err != nil {
 		return nil, err
 	}
-	defer target.db.Close()
+	defer func() { _ = target.db.Close() }()
 	if action == "prepare-routing-defaults" {
 		return target.report(newapi.PrepareRoutingDefaults(ctx, target.db, b, m))
 	}

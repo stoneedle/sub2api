@@ -133,11 +133,11 @@ func openMigrationTarget(ctx context.Context, o migrationTargetOptions, access t
 	// Both products have channels. Source-only tables identify the wrong DB;
 	// connection startup enforces read-only on EVERY pooled verification session.
 	if err = db.QueryRowContext(ctx, `SELECT current_database(), EXISTS(SELECT 1 FROM pg_tables WHERE schemaname='public' AND tablename IN ('tokens','abilities')), current_setting('transaction_read_only')='on'`).Scan(&name, &sourceTables, &readOnly); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, errors.New("cannot verify target database identity/access (credentials suppressed)")
 	}
 	if name != cfg.Database.DBName || sourceTables || (access == targetReadOnly && !readOnly) || (access == targetWrite && readOnly) {
-		db.Close()
+		_ = db.Close()
 		return nil, errors.New("refusing source New API schema, unexpected database or incorrect read/write session")
 	}
 	return &migrationTarget{db: db, cfg: cfg, identity: targetIdentity{Environment: o.Environment, Database: name, Access: access, SessionReadOnly: readOnly}}, nil
@@ -150,7 +150,7 @@ func initializeDevelopmentTarget() (*targetReport, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer target.db.Close()
+	defer func() { _ = target.db.Close() }()
 	if err = repository.ApplyMigrations(ctx, target.db); err != nil {
 		return nil, err
 	}

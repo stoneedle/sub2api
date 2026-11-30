@@ -32,7 +32,7 @@ func PrepareBrandingMapping(ctx context.Context, db *sql.DB, b Bundle) (*Brandin
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	values, err := nativeBrandingValues(ctx, repo)
 	if err != nil {
 		return nil, err
@@ -52,7 +52,7 @@ func ImportBranding(ctx context.Context, db *sql.DB, b Bundle, m BrandingMapping
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	current, err := nativeBrandingValues(ctx, repo)
 	if err != nil {
 		return nil, err
@@ -93,7 +93,7 @@ func VerifyBranding(ctx context.Context, db *sql.DB, b Bundle, m BrandingMapping
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifyBranding(ctx, repo, p)
 }
 

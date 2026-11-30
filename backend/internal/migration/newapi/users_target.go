@@ -44,7 +44,7 @@ func ImportUsers(ctx context.Context, db *sql.DB, b Bundle, mapping UserMapping,
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	ctx = ent.NewTxContext(ctx, tx)
 	c := tx.Client()
 	if _, err := c.ExecContext(ctx, "LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE"); err != nil {
@@ -97,7 +97,7 @@ func VerifyUsers(ctx context.Context, db *sql.DB, b Bundle, mapping UserMapping)
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifyUsers(ent.NewTxContext(ctx, tx), tx.Client(), plan)
 }
 
@@ -129,11 +129,11 @@ func verifyUsers(ctx context.Context, c *ent.Client, plan *UserPlan) (*UserRecei
 		}
 		var amount string
 		if !rows.Next() {
-			rows.Close()
+			_ = rows.Close()
 			return nil, errors.New("imported user balance row is missing")
 		}
 		err = rows.Scan(&amount)
-		rows.Close()
+		_ = rows.Close()
 		if err != nil {
 			return nil, err
 		}

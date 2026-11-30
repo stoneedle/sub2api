@@ -24,7 +24,7 @@ func runGiftsAction(action string, b newapi.Bundle, mappingPath string, options 
 	if err != nil {
 		return nil, err
 	}
-	defer target.db.Close()
+	defer func() { _ = target.db.Close() }()
 	if action == "verify-gifts" {
 		return target.report(newapi.VerifyGifts(ctx, target.db, b, mapping))
 	}

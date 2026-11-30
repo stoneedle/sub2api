@@ -31,7 +31,7 @@ func exportSourceBundle(envFile, schema string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
 	if err := newapi.Export(ctx, db, schema, out); err != nil {
@@ -144,7 +144,7 @@ func runDataAction(action, bundlePath, mappingPath string, options migrationTarg
 	if err != nil {
 		return nil, err
 	}
-	defer target.db.Close()
+	defer func() { _ = target.db.Close() }()
 	db := target.db
 	switch action {
 	case "verify-access":
@@ -167,7 +167,7 @@ func readDataJSON(path string, dst any) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	decoder := json.NewDecoder(f)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {

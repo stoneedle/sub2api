@@ -30,7 +30,7 @@ func PrepareSMTPMapping(ctx context.Context, db *sql.DB, b Bundle) (*SMTPMapping
 	if err != nil {
 		return nil, errors.New("native SMTP baseline transaction failed; credentials suppressed")
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	values, err := repo.GetMultiple(ctx, smtpSettingKeys())
 	if err != nil {
 		return nil, errors.New("native SMTP baseline read failed; credentials suppressed")
@@ -50,7 +50,7 @@ func ImportSMTP(ctx context.Context, db *sql.DB, b Bundle, m SMTPMapping, commit
 	if err != nil {
 		return nil, errors.New("native SMTP import transaction failed; credentials suppressed")
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	current, err := repo.GetMultiple(ctx, smtpSettingKeys())
 	if err != nil {
 		return nil, errors.New("native SMTP import baseline read failed; credentials suppressed")
@@ -94,7 +94,7 @@ func VerifySMTP(ctx context.Context, db *sql.DB, b Bundle, m SMTPMapping) (*SMTP
 	if err != nil {
 		return nil, errors.New("native SMTP verification transaction failed; credentials suppressed")
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifySMTP(ctx, repo, p)
 }
 

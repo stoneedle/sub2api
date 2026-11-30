@@ -147,16 +147,16 @@ func OpenBundle(path string) (Bundle, error) {
 	}
 	stat, err := file.Stat()
 	if err != nil {
-		file.Close()
+		_ = file.Close()
 		return Bundle{}, err
 	}
 	if !stat.Mode().IsRegular() {
-		file.Close()
+		_ = file.Close()
 		return Bundle{}, errors.New("private bundle must be a regular seekable file")
 	}
 	b, err := readBundle(file, stat.Size())
 	if err != nil {
-		file.Close()
+		_ = file.Close()
 		return Bundle{}, err
 	}
 	b.file = file

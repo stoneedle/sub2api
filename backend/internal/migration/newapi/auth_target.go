@@ -37,7 +37,7 @@ func PrepareAuthMapping(ctx context.Context, db *sql.DB, b Bundle, cfg *config.C
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	values, err := repo.GetMultiple(ctx, authSettingKeys())
 	if err != nil {
 		return nil, err
@@ -75,7 +75,7 @@ func ImportAuth(ctx context.Context, db *sql.DB, b Bundle, m AuthMapping, cfg *c
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	current, err := repo.GetMultiple(ctx, authSettingKeys())
 	if err != nil {
 		return nil, err
@@ -114,7 +114,7 @@ func VerifyAuth(ctx context.Context, db *sql.DB, b Bundle, m AuthMapping, cfg *c
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifyAuth(ctx, repo, p, m, cfg)
 }
 

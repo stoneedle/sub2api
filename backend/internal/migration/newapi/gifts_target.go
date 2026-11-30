@@ -39,7 +39,7 @@ func ImportGifts(ctx context.Context, db *sql.DB, b Bundle, m GiftMapping, commi
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	c := tx.Client()
 	txctx := ent.NewTxContext(ctx, tx)
 	if _, err := c.ExecContext(txctx, "LOCK TABLE redeem_codes IN SHARE ROW EXCLUSIVE MODE"); err != nil {
@@ -87,7 +87,7 @@ func VerifyGifts(ctx context.Context, db *sql.DB, b Bundle, m GiftMapping) (*Gif
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	return verifyGifts(ent.NewTxContext(ctx, tx), tx.Client(), p)
 }
 func verifyGifts(ctx context.Context, c *ent.Client, p *GiftPlan) (*GiftReceipt, error) {
@@ -112,11 +112,11 @@ func verifyGifts(ctx context.Context, c *ent.Client, p *GiftPlan) (*GiftReceipt,
 			return nil, err
 		}
 		if !rows.Next() {
-			rows.Close()
+			_ = rows.Close()
 			return nil, errors.New("native gift value disappeared during verification")
 		}
 		err = rows.Scan(&value)
-		rows.Close()
+		_ = rows.Close()
 		if err != nil {
 			return nil, err
 		}
