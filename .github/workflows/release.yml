@@ -80,8 +80,14 @@ jobs:
           path: backend/cmd/server/VERSION
           retention-days: 1
 
-  build-frontend:
+  verify:
     needs: prepare
+    uses: ./.github/workflows/backend-ci.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+
+  build-frontend:
+    needs: [prepare, verify]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -191,7 +197,7 @@ jobs:
           key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
   release:
-    needs: [prepare, build-binaries]
+    needs: [prepare, verify, build-binaries]
     runs-on: ubuntu-latest
     permissions:
       contents: write
